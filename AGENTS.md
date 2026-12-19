@@ -15,3 +15,9 @@ machine only. To put the app online without an account, follow
 work.
 
 <!-- END:convex-agent-rules -->
+
+## Fonts
+
+- Headings: `font-display` (Shackleton, bold only). Use `font-stretch-*` for its condensed, narrow and wide styles. It only has letters, numbers and `,-.`; avoid other punctuation.
+- Subheads: `font-subhead` (Bestie Anime).
+- Body: Tailwind's default sans.

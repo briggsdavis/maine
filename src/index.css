@@ -1,1 +1,86 @@
 @import "tailwindcss";
+
+@font-face {
+  font-family: "Shackleton";
+  src: url("/brand/fonts/shackletontest-regular-bf65c2f01d0f921.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-stretch: 100%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shackleton";
+  src: url("/brand/fonts/shackletontest-italic-bf65c2f01cb9aba.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+  font-stretch: 100%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shackleton";
+  src: url("/brand/fonts/shackletontest-narrow-bf65c2f01cc44a5.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-stretch: 87.5%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shackleton";
+  src: url("/brand/fonts/shackletontest-narrowitalic-bf65c2f01cd4c48.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+  font-stretch: 87.5%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shackleton";
+  src: url("/brand/fonts/shackletontest-condensed-bf65c2f01c0ea02.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-stretch: 75%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shackleton";
+  src: url("/brand/fonts/shackletontest-condenseditalic-bf65c2f01c9af29.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+  font-stretch: 75%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shackleton";
+  src: url("/brand/fonts/shackletontest-wide-bf65c2f01d041a5.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-stretch: 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shackleton";
+  src: url("/brand/fonts/shackletontest-wideitalic-bf65c2f01d04ab2.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+  font-stretch: 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bestie Anime";
+  src: url("/brand/fonts/bestie-anime.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-display: "Shackleton", ui-sans-serif, system-ui, sans-serif;
+  --font-subhead: "Bestie Anime", cursive;
+}
