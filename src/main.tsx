@@ -1,10 +1,27 @@
+import { ConvexAuthProvider } from "@convex-dev/auth/react"
+import { ConvexReactClient } from "convex/react"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
+import { BrowserRouter } from "react-router"
+import { api } from "../convex/_generated/api"
 import "./index.css"
 import App from "./app.tsx"
 
+const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string)
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ConvexAuthProvider
+      client={convex}
+      api={{
+        refreshSession: api.auth.refreshSession,
+        signOut: api.auth.signOut,
+        isAuthenticated: api.auth.isAuthenticated,
+      }}
+    >
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </ConvexAuthProvider>
   </StrictMode>,
 )
