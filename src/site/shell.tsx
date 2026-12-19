@@ -37,11 +37,11 @@ const tones: Record<Tone, string> = {
   red: "border-red bg-red text-cream hover:bg-cream hover:text-red",
   cream: "border-cream bg-cream text-red hover:bg-red hover:text-cream",
 }
-const pill =
+export const pill =
   "inline-flex items-center justify-center rounded-full border px-6 py-3 text-sm font-medium tracking-wide transition-colors duration-500 ease-out disabled:opacity-50"
 
 export function Button({ tone = "red", className = "", ...props }: { tone?: Tone } & ComponentProps<"button">) {
-  return <button data-cuelume-tap="" className={`${pill} ${tones[tone]} ${className}`} {...props} />
+  return <button data-cuelume-tap="" data-hover-sound className={`${pill} ${tones[tone]} ${className}`} {...props} />
 }
 
 export function LinkButton({
@@ -56,7 +56,7 @@ export function LinkButton({
   children: ReactNode
 }) {
   return (
-    <TLink data-cuelume-tap="" to={to} className={`${pill} ${tones[tone]} ${className}`}>
+    <TLink data-cuelume-tap="" data-hover-sound to={to} className={`${pill} ${tones[tone]} ${className}`}>
       {children}
     </TLink>
   )
@@ -64,7 +64,7 @@ export function LinkButton({
 
 /* ---------- nav ---------- */
 
-const pages = [
+export const pages = [
   { to: "/", label: "Home" },
   { to: "/about", label: "About" },
   { to: "/services", label: "Services" },
@@ -122,6 +122,7 @@ export function Nav() {
         <div className="pointer-events-auto flex items-center gap-4">
           <button
             data-cuelume-tap=""
+            data-hover-sound
             onClick={() => {
               setOpen(false)
               go("/contact")
@@ -375,49 +376,5 @@ export function Rulers() {
         </span>
       ))}
     </div>
-  )
-}
-
-/* ---------- footer ---------- */
-
-export function Footer() {
-  return (
-    <footer data-theme="dark" className="grain relative bg-red px-6 pb-10 pt-24 text-cream md:px-12">
-      <div data-exit className="grid gap-12 md:grid-cols-12">
-        <div className="md:col-span-5">
-          <Logo className="w-64 md:w-80" />
-        </div>
-        <ul className="space-y-2 text-sm md:col-span-2">
-          {pages.map((p) => (
-            <li key={p.to}>
-              <TLink to={p.to} className="opacity-80 transition-opacity hover:opacity-100">
-                {p.label}
-              </TLink>
-            </li>
-          ))}
-          <li>
-            <TLink to="/faq" className="opacity-80 transition-opacity hover:opacity-100">
-              FAQ
-            </TLink>
-          </li>
-        </ul>
-        <div className="space-y-2 text-sm md:col-span-3">
-          <a data-cuelume-tap="" className="block opacity-80 hover:opacity-100" href={`tel:${contact.phone}`}>{contact.phone}</a>
-          <a data-cuelume-tap="" className="block opacity-80 hover:opacity-100" href={`mailto:${contact.email}`}>{contact.email}</a>
-          <p className="opacity-80">{contact.address}</p>
-          <p className="opacity-80">{contact.hours}</p>
-        </div>
-        <div className="md:col-span-2 md:text-right">
-          <LinkButton to="/contact" tone="cream">Free inspection</LinkButton>
-        </div>
-      </div>
-      <div className="mt-24 flex flex-wrap justify-between gap-4 pt-6 text-xs opacity-70">
-        <span>© {new Date().getFullYear()} Maine Storm Roofing and Restoration</span>
-        <span>PA License 000000</span>
-        <a data-cuelume-tap="" href="https://socialsatisfaction.agency" target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-100">
-          Made by Social Satisfaction
-        </a>
-      </div>
-    </footer>
   )
 }

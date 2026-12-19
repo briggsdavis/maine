@@ -130,6 +130,8 @@ export function useScrollToTopOnRoute() {
  * - [data-reveal]      blocks fade and lift in
  * - [data-count]       numbers count up
  * - [data-parallax]    elements drift at a speed relative to scroll
+ * - [data-parallax-in] elements rise by N px into place as their section arrives
+ * - [data-stagger]     items marked [data-stagger-item] rise in turn; [data-line] rules draw in
  * Things that enter together are staggered in DOM order.
  */
 export function usePageMotion() {
@@ -154,12 +156,42 @@ export function usePageMotion() {
         )
       })
 
+      // a pinned section can't drift while held, so it rises into place as it arrives instead
+      q("[data-parallax-in]").forEach((p) => {
+        const by = parseFloat(p.dataset.parallaxIn || "80")
+        gsap.fromTo(
+          p,
+          { y: by },
+          { y: 0, ease: "none", scrollTrigger: { trigger: p.parentElement ?? p, start: "top bottom", end: "top top", scrub: true } },
+        )
+      })
+
       const rises = q(".rise > span")
       const reveals = q("[data-reveal]")
       gsap.set(rises, { yPercent: 110 })
       gsap.set(reveals, { opacity: 0, y: 40 })
+      gsap.set(q("[data-line]"), { scaleX: 0 })
 
-      const targets = [...q(".rise"), ...reveals].sort((a, b) =>
+      // lists whose items rise one after another, in order, once the list arrives
+      q("[data-stagger]").forEach((box) => {
+        const step = parseFloat(box.dataset.stagger || "0.06")
+        const items = Array.from(box.querySelectorAll<HTMLElement>("[data-stagger-item]"))
+        ScrollTrigger.create({
+          trigger: box,
+          start: "top 88%",
+          once: true,
+          onEnter: () =>
+            items.forEach((it, i) => {
+              // items past the first screenful are out of view in their scroller; bring them in together
+              const delay = 0.2 + Math.min(i, 16) * step
+              gsap.to(it.querySelectorAll(".rise > span"), { yPercent: 0, duration: 1, ease, delay, stagger: 0.04 })
+              gsap.to(it.querySelectorAll("[data-line]"), { scaleX: 1, duration: 1.2, ease, delay })
+            }),
+        })
+      })
+
+      const inStagger = (t: Element) => !!t.parentElement?.closest("[data-stagger]")
+      const targets = [...q(".rise"), ...reveals].filter((t) => !inStagger(t)).sort((a, b) =>
         a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
       )
       ScrollTrigger.batch(targets, {

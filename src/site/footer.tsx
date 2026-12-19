@@ -1,0 +1,182 @@
+import gsap from "gsap"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
+import { contact, services } from "./data"
+import { Rise, TLink, usePageMotion } from "./motion"
+import { LinkButton, Logo, pages, pill } from "./shell"
+import { buildScene, groups, VIEW } from "./sketch"
+
+const scene = buildScene()
+
+export function Footer() {
+  const root = usePageMotion()
+  return (
+    <footer className="relative overflow-hidden bg-cream text-red-deep">
+      <div ref={root}>
+        <div data-parallax="0.12" className="px-6 pt-24 text-center md:px-12 md:pt-32">
+          <h2 className="mx-auto font-display text-[2.4rem] leading-[0.98] tracking-tight md:text-[4.4rem]">
+            <Rise>Start with a free</Rise>
+            <Rise>roof inspection.</Rise>
+          </h2>
+          <p data-reveal className="mx-auto mt-6 max-w-md text-lg opacity-80">
+            We climb up, photograph what we find and tell you straight what your roof needs. No pressure, no obligation.
+          </p>
+          <div data-reveal className="mt-9 flex flex-wrap items-center justify-center gap-3">
+            <LinkButton to="/contact">Contact us</LinkButton>
+            <a
+              data-cuelume-tap=""
+              data-hover-sound
+              href={`tel:${contact.phone}`}
+              className={`${pill} border-red text-red hover:bg-red hover:text-cream`}
+            >
+              {contact.phone}
+            </a>
+          </div>
+        </div>
+
+        <div className="mt-24 flex flex-col gap-12 px-6 text-sm md:mt-32 md:flex-row md:justify-between md:px-12">
+          <div data-reveal>
+            <Logo className="w-52 text-red md:w-60" />
+            <p className="mt-6 max-w-xs opacity-75">
+              Three generations of Pittsburgh roofers. Storm repair, replacement and restoration across Allegheny County since 1990.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-x-10 gap-y-12 sm:flex sm:gap-16 lg:gap-24">
+          <FooterColumn title="Pages" className="shrink-0">
+            {[...pages, { to: "/faq", label: "FAQ" }].map((p) => (
+              <li key={p.to}>
+                <TLink to={p.to} className="opacity-75 transition-opacity hover:opacity-100">
+                  {p.label}
+                </TLink>
+              </li>
+            ))}
+          </FooterColumn>
+          <FooterColumn title="Services" className="shrink-0">
+            {services.map((s) => (
+              <li key={s.slug}>
+                <TLink to={`/services/${s.slug}`} className="opacity-75 transition-opacity hover:opacity-100">
+                  {s.name}
+                </TLink>
+              </li>
+            ))}
+          </FooterColumn>
+          <FooterColumn title="Contact" className="max-w-[17rem]">
+            <li>
+              <a data-cuelume-tap="" className="opacity-75 transition-opacity hover:opacity-100" href={`tel:${contact.phone}`}>
+                {contact.phone}
+              </a>
+            </li>
+            <li>
+              <a data-cuelume-tap="" className="opacity-75 transition-opacity hover:opacity-100" href={`mailto:${contact.email}`}>
+                {contact.email}
+              </a>
+            </li>
+            <li className="opacity-75">{contact.address}</li>
+            <li className="opacity-75">{contact.hours}</li>
+          </FooterColumn>
+          </div>
+        </div>
+      </div>
+
+      <FooterSketch />
+
+      <div className="flex flex-wrap justify-between gap-4 px-6 pb-8 pt-3 text-xs opacity-70 md:px-12">
+        <span>© {new Date().getFullYear()} Maine Storm Roofing and Restoration</span>
+        <span>PA License 000000</span>
+        <a data-cuelume-tap="" href="https://socialsatisfaction.agency" target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-100">
+          Made by Social Satisfaction
+        </a>
+      </div>
+    </footer>
+  )
+}
+
+function FooterColumn({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) {
+  return (
+    <div data-reveal className={className}>
+      <p className="font-semibold">{title}</p>
+      <ul className="mt-4 space-y-2.5">{children}</ul>
+    </div>
+  )
+}
+
+/**
+ * Roofers on a Pittsburgh house, in red pencil on the cream sky. It draws itself as the footer
+ * scrolls in, stroke by stroke: the house first, the crew and trees next, the shading last, and is
+ * finished by the time the page reaches its end.
+ */
+function FooterSketch() {
+  const svg = useRef<SVGSVGElement>(null)
+
+  useLayoutEffect(() => {
+    const paths = Array.from(svg.current!.querySelectorAll<SVGPathElement>("path[data-g]"))
+    const lens = paths.map((p) => p.getTotalLength() + 2)
+    // each group's strokes start one after another across its window, overlapping
+    const byGroup = new Map<number, number[]>()
+    paths.forEach((p, i) => {
+      const g = Number(p.dataset.g)
+      byGroup.set(g, [...(byGroup.get(g) ?? []), i])
+    })
+    const start = new Float32Array(paths.length)
+    const end = new Float32Array(paths.length)
+    byGroup.forEach((idx, g) => {
+      const [s, e] = groups[g]
+      const dur = Math.min(0.14, (e - s) * 0.35)
+      idx.forEach((i, k) => {
+        start[i] = s + ((e - s - dur) * k) / Math.max(1, idx.length - 1)
+        end[i] = start[i] + dur
+      })
+    })
+    const shown = new Float32Array(paths.length).fill(-1)
+    const render = (p: number) => {
+      for (let i = 0; i < paths.length; i++) {
+        const t = Math.min(1, Math.max(0, (p - start[i]) / (end[i] - start[i])))
+        if (t === shown[i]) continue
+        shown[i] = t
+        const s = paths[i].style
+        s.strokeDashoffset = String((1 - t) * lens[i])
+        // an undrawn round-capped stroke still shows a dot, so hide it outright
+        s.visibility = t > 0 ? "visible" : "hidden"
+      }
+    }
+    paths.forEach((p, i) => (p.style.strokeDasharray = `${lens[i]} ${lens[i]}`))
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      render(1)
+      return
+    }
+    render(0)
+    const state = { p: 0 }
+    const tween = gsap.to(state, {
+      p: 1,
+      ease: "none",
+      onUpdate: () => render(state.p),
+      scrollTrigger: { trigger: svg.current, start: "top bottom", end: "bottom bottom", scrub: 0.8 },
+    })
+    return () => {
+      tween.scrollTrigger?.kill()
+      tween.kill()
+    }
+  }, [])
+
+  return (
+    <svg
+      ref={svg}
+      viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
+      aria-label="Pencil drawing of roofers at work on a Pittsburgh house"
+      role="img"
+      className="mt-10 block h-auto w-full text-red md:mt-4"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {scene.map((it, i) =>
+        it.fill ? (
+          <path key={i} d={it.d} fill="var(--color-cream)" stroke="none" />
+        ) : (
+          <path key={i} data-g={it.g} d={it.d} strokeWidth={it.w} strokeOpacity={it.o} />
+        ),
+      )}
+    </svg>
+  )
+}

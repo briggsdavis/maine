@@ -5,7 +5,8 @@ import { Admin } from "./site/admin.tsx"
 import { Contact } from "./site/contact.tsx"
 import { Home } from "./site/home.tsx"
 import { Rise, TransitionProvider, usePageMotion, useScrollToTopOnRoute, useSmoothScroll } from "./site/motion.tsx"
-import { Cursor, Footer, LinkButton, Nav, Rulers } from "./site/shell.tsx"
+import { Footer } from "./site/footer.tsx"
+import { Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 
 function App() {
   useSmoothScroll()
@@ -64,22 +65,23 @@ function Placeholder() {
 export default App
 
 /**
- * A quiet tick whenever the pointer moves onto something clickable (requested; cuelume's own
- * guidance avoids hover sounds, so this is kept soft and rate-limited).
+ * A tactile tick when the pointer moves onto something marked [data-hover-sound]: the pill
+ * buttons, the map's controls and the past work rows (requested; cuelume's own guidance avoids
+ * hover sounds, so it is kept to those and rate-limited).
  */
 function bindHoverSounds() {
-  const CLICKABLE = "a[href], button:not(:disabled), select, [role=button]"
+  const HOVERABLE = "[data-hover-sound]:not(:disabled)"
   let current: Element | null = null
   let last = 0
   const over = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return
-    const el = (e.target as Element).closest?.(CLICKABLE) ?? null
+    const el = (e.target as Element).closest?.(HOVERABLE) ?? null
     if (el === current) return
     current = el
     const now = performance.now()
     if (!el || now - last < 70) return
     last = now
-    play("tap", { emphasis: "subtle", theme: "mech", volume: 0.3 })
+    play("tap", { emphasis: "normal", theme: "mech", volume: 0.4 })
   }
   document.addEventListener("pointerover", over)
   return () => document.removeEventListener("pointerover", over)
