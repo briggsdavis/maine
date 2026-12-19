@@ -30,3 +30,6 @@ dist-ssr
 .env*
 !.env.example
 .cloudflare/
+
+# original photo exports (web copies live in public/images)
+source-images/

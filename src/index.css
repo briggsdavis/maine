@@ -84,3 +84,100 @@
   --font-display: "Shackleton", ui-sans-serif, system-ui, sans-serif;
   --font-subhead: "Bestie Anime", cursive;
 }
+
+@theme {
+  --color-red: #930000;
+  --color-red-deep: #720000;
+  --color-cream: #e5d79a;
+  --color-brown: #4c1c0f;
+  --color-tan: #e2b579;
+}
+
+:root {
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+html {
+  background: var(--color-cream);
+  color: var(--color-red-deep);
+  -webkit-font-smoothing: antialiased;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* paper grain over the whole page and on any coloured block */
+body::before,
+.grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--noise);
+  opacity: 0.1;
+  mix-blend-mode: multiply;
+  z-index: 60;
+}
+@layer base {
+:where(.grain) {
+  position: relative;
+}
+.grain {
+  isolation: isolate;
+}
+.grain::before {
+  position: absolute;
+  z-index: 0;
+  opacity: 0.18;
+  mix-blend-mode: soft-light;
+}
+:where(.grain > *) {
+  position: relative;
+}
+.grain > * {
+  z-index: 1;
+}
+
+}
+
+.rise {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.rise > span {
+  display: block;
+  will-change: transform;
+}
+
+@media (pointer: fine) {
+  html.has-cursor,
+  html.has-cursor * {
+    cursor: none !important;
+  }
+  html.has-cursor input,
+  html.has-cursor textarea {
+    cursor: text !important;
+  }
+}
+
+::selection {
+  background: var(--color-red);
+  color: var(--color-cream);
+}
+
+/* No italics anywhere on the site */
+*,
+*::before,
+*::after {
+  font-style: normal !important;
+  font-synthesis: none;
+}

@@ -1,0 +1,207 @@
+import gsap from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
+import Lenis from "lenis"
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type AnchorHTMLAttributes,
+  type ReactNode,
+} from "react"
+import { useLocation, useNavigate } from "react-router"
+
+gsap.registerPlugin(ScrollTrigger)
+
+export const ease = "expo.out"
+
+let lenis: Lenis | null = null
+
+export function useSmoothScroll() {
+  useEffect(() => {
+    lenis = new Lenis({ lerp: 0.1 })
+    lenis.on("scroll", ScrollTrigger.update)
+    const tick = (t: number) => lenis?.raf(t * 1000)
+    gsap.ticker.add(tick)
+    gsap.ticker.lagSmoothing(0)
+    return () => {
+      gsap.ticker.remove(tick)
+      lenis?.destroy()
+      lenis = null
+    }
+  }, [])
+}
+
+export function setScrollLocked(locked: boolean) {
+  if (locked) lenis?.stop()
+  else lenis?.start()
+}
+
+/* ---------- page transitions ---------- */
+
+type Go = (to: string) => void
+const TransitionCtx = createContext<Go>(() => {})
+let busy = false
+
+export function TransitionProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const go = useCallback<Go>(
+    (to) => {
+      if (busy) return
+      if (to === pathname) {
+        lenis?.scrollTo(0)
+        return
+      }
+      busy = true
+      const items = visibleExitTargets()
+      gsap.to(items, {
+        opacity: 0,
+        y: -24,
+        duration: 0.45,
+        ease: "power2.in",
+        stagger: { each: 0.05, from: "start" },
+        onComplete: () => {
+          navigate(to)
+          busy = false
+        },
+      })
+    },
+    [navigate, pathname],
+  )
+  return <TransitionCtx.Provider value={go}>{children}</TransitionCtx.Provider>
+}
+
+/* Everything inside <main> marked as a block, limited to what is on screen, in reading order. */
+function visibleExitTargets() {
+  const main = document.querySelector("main")
+  if (!main) return []
+  const all = Array.from(main.querySelectorAll<HTMLElement>(".rise, [data-reveal], [data-exit]"))
+  const vh = window.innerHeight
+  const onScreen = all.filter((el) => {
+    const r = el.getBoundingClientRect()
+    return r.bottom > 0 && r.top < vh
+  })
+  return onScreen.length ? onScreen : [main]
+}
+
+export function useGo() {
+  return useContext(TransitionCtx)
+}
+
+/** In-site link that plays the page transition. Clicks get a soft tap unless `silent` (used on image cards). */
+export function TLink({
+  to,
+  onClick,
+  silent,
+  ...props
+}: { to: string; silent?: boolean } & AnchorHTMLAttributes<HTMLAnchorElement>) {
+  const go = useGo()
+  return (
+    <a
+      href={to}
+      {...(silent ? {} : { "data-cuelume-tap": "" })}
+      onClick={(e) => {
+        onClick?.(e)
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return
+        e.preventDefault()
+        go(to)
+      }}
+      {...props}
+    />
+  )
+}
+
+/* ---------- per-page motion: rises, reveals, counters, parallax ---------- */
+
+export function useScrollToTopOnRoute() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+    lenis?.scrollTo(0, { immediate: true })
+  }, [pathname])
+}
+
+/**
+ * Wire up every motion attribute inside the page root. Runs once per page mount.
+ * - .rise > span       text lines rise from their baseline
+ * - [data-reveal]      blocks fade and lift in
+ * - [data-count]       numbers count up
+ * - [data-parallax]    elements drift at a speed relative to scroll
+ * Things that enter together are staggered in DOM order.
+ */
+export function usePageMotion() {
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    const ctx = gsap.context(() => {
+      const q = <T extends Element = HTMLElement>(s: string) => Array.from(el.querySelectorAll<T & HTMLElement>(s))
+
+      // parallax first so trigger positions account for it
+      q("[data-parallax]").forEach((p) => {
+        const speed = parseFloat(p.dataset.parallax || "0.15")
+        gsap.fromTo(
+          p,
+          { yPercent: -speed * 50 },
+          {
+            yPercent: speed * 50,
+            ease: "none",
+            scrollTrigger: { trigger: p.parentElement ?? p, start: "top bottom", end: "bottom top", scrub: true },
+          },
+        )
+      })
+
+      const rises = q(".rise > span")
+      const reveals = q("[data-reveal]")
+      gsap.set(rises, { yPercent: 110 })
+      gsap.set(reveals, { opacity: 0, y: 40 })
+
+      const targets = [...q(".rise"), ...reveals].sort((a, b) =>
+        a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      )
+      ScrollTrigger.batch(targets, {
+        start: "top 88%",
+        once: true,
+        onEnter: (batch) => {
+          batch.forEach((t, i) => {
+            const delay = 0.15 + i * 0.09
+            if (t.classList.contains("rise")) {
+              gsap.to(t.firstElementChild, { yPercent: 0, duration: 1.1, ease, delay })
+            } else {
+              gsap.to(t, { opacity: 1, y: 0, duration: 1.1, ease, delay })
+            }
+          })
+        },
+      })
+
+      q("[data-count]").forEach((n, i) => {
+        const end = parseFloat(n.dataset.count || "0")
+        const obj = { v: 0 }
+        n.textContent = "0"
+        gsap.to(obj, {
+          v: end,
+          duration: 2,
+          ease: "power3.out",
+          delay: 0.2 + i * 0.12,
+          scrollTrigger: { trigger: n, start: "top 88%", once: true },
+          onUpdate: () => (n.textContent = Math.round(obj.v).toLocaleString()),
+        })
+      })
+    }, el)
+    requestAnimationFrame(() => ScrollTrigger.refresh())
+    return () => ctx.revert()
+  }, [])
+  return root
+}
+
+/** One line of text that rises from its baseline. */
+export function Rise({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={`rise ${className}`}>
+      <span>{children}</span>
+    </span>
+  )
+}
