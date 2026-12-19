@@ -36,7 +36,6 @@ export function Select({
     <label className="block">
       <span className="sr-only">{label}</span>
       <select
-        data-cuelume-tap=""
         className={`w-full appearance-none border-b bg-transparent py-3 text-base outline-none transition-colors ${fieldCls[tone]}`}
         {...props}
       >

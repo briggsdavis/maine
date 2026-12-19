@@ -135,7 +135,6 @@ export function Nav() {
           </button>
           <button
             aria-label={open ? "Close menu" : "Open menu"}
-            data-cuelume-tap=""
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
             className="relative grid h-11 w-11 place-items-center"
@@ -223,7 +222,7 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
           <ul className="md:col-span-5">
             {pages.map((p) => (
               <li key={p.to}>
-                <button data-cuelume-tap="" onClick={() => nav(p.to)} className="group text-left">
+                <button onClick={() => nav(p.to)} className="group text-left">
                   <span className="rise">
                     <span className="font-display text-4xl leading-[1.05] transition-opacity duration-300 group-hover:opacity-60 md:text-5xl">
                       {p.label}
@@ -236,7 +235,7 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
           <ul className="md:col-span-4">
             {services.map((s) => (
               <li key={s.slug}>
-                <button data-cuelume-tap="" onClick={() => nav(`/services/${s.slug}`)} className="group text-left">
+                <button onClick={() => nav(`/services/${s.slug}`)} className="group text-left">
                   <span className="rise">
                     <span className="text-lg leading-8 transition-opacity duration-300 group-hover:opacity-60">
                       {s.name}
@@ -247,8 +246,8 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
             ))}
           </ul>
           <div data-menu-fade className="flex flex-col justify-end gap-1 text-sm opacity-80 md:col-span-3">
-            <a data-cuelume-tap="" href={`tel:${contact.phone}`}>{contact.phone}</a>
-            <a data-cuelume-tap="" href={`mailto:${contact.email}`}>{contact.email}</a>
+            <a href={`tel:${contact.phone}`}>{contact.phone}</a>
+            <a href={`mailto:${contact.email}`}>{contact.email}</a>
             <p>{contact.address}</p>
           </div>
         </div>

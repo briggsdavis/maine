@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { faqs, heroImage, metrics, neighborhoods, pastWork, services } from "./data"
 import { useAction, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
+import { FaqList } from "./faq"
 import { InspectionCard } from "./forms"
 import { defaultArea, insideArea, ZoneMap } from "./map"
 import { play } from "cuelume"
@@ -60,7 +61,7 @@ function Hero() {
             </LinkButton>
           </div>
         </div>
-        <div data-reveal className="w-full max-w-[582px]">
+        <div className="w-full max-w-[582px]">
           <InspectionCard />
         </div>
       </div>
@@ -171,7 +172,6 @@ function ServiceWheel() {
             <TLink
               key={s.slug}
               data-theme="dark"
-              silent
               to={`/services/${s.slug}`}
               aria-label={s.name}
               className="group absolute left-1/2 top-0 -ml-[28.5vw] block aspect-square h-auto w-[57vw] overflow-hidden [backface-visibility:hidden] md:-ml-[14.25vw] md:w-[28.5vw] md:max-w-[420px]"
@@ -316,7 +316,6 @@ function ServiceArea() {
                 <li key={n} data-stagger-item>
                   <Rise>
                     <button
-                      data-cuelume-tap=""
                       data-hover-sound
                       onClick={() => void finder.search(`${n}, Pittsburgh, PA`, n)}
                       className="flex w-full items-center justify-between rounded-full px-4 py-2.5 text-left transition-colors duration-300 hover:bg-red hover:text-cream"
@@ -500,7 +499,7 @@ function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ct
             <div className="rounded-2xl bg-cream p-4 text-red-deep shadow-xl">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-xs opacity-60">{found.label}</p>
-                <button data-cuelume-tap="" data-hover-sound aria-label="Close" onClick={finder.clear} className="-mr-1 -mt-1 px-1 text-lg leading-none opacity-60 hover:opacity-100">
+                <button data-hover-sound aria-label="Close" onClick={finder.clear} className="-mr-1 -mt-1 px-1 text-lg leading-none opacity-60 hover:opacity-100">
                   ×
                 </button>
               </div>
@@ -541,7 +540,6 @@ function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ct
         {status === "missing" && <p className="mt-2 text-xs">We could not find that address. Try adding the street number and zip.</p>}
       </form>
       <button
-        data-cuelume-tap=""
         data-hover-sound
         aria-label={ctl.expanded ? "Close map" : "Expand map"}
         onClick={ctl.expanded ? ctl.close : ctl.open}
@@ -563,7 +561,6 @@ function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ct
 }
 
 function Faq() {
-  const [open, setOpen] = useState<number | null>(0)
   return (
     // red, running straight on from Past work as one band (overlapping by a pixel so no seam shows)
     <section data-theme="dark" className="grain -mt-px bg-red px-6 pb-28 pt-14 text-cream md:px-12 md:pb-40 md:pt-20">
@@ -582,26 +579,7 @@ function Faq() {
             </LinkButton>
           </div>
         </div>
-        <ul className="md:col-span-7">
-          {faqs.map((f, i) => (
-            <li key={f.q} data-reveal className="border-t border-cream/20 last:border-b">
-              <button
-                data-cuelume-tap=""
-                onClick={() => setOpen(open === i ? null : i)} className="flex w-full items-center justify-between gap-6 py-6 text-left text-xl">
-                {f.q}
-                <span className={`relative h-4 w-4 shrink-0 transition-transform duration-500 ${open === i ? "rotate-45" : ""}`}>
-                  <span className="absolute left-0 top-1/2 h-px w-4 bg-current" />
-                  <span className="absolute left-1/2 top-0 h-4 w-px bg-current" />
-                </span>
-              </button>
-              <div className={`grid transition-[grid-template-rows] duration-500 ease-out ${open === i ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                <p className="overflow-hidden pr-10 opacity-75">
-                  <span className="block pb-6">{f.a}</span>
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <FaqList items={faqs} tone="dark" className="md:col-span-7" />
       </div>
       </Drift>
     </section>

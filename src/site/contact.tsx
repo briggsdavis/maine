@@ -44,8 +44,8 @@ export function Contact() {
           </p>
           <dl className="mt-14 space-y-7">
             {[
-              ["Phone", <a data-cuelume-tap="" href={`tel:${contact.phone}`}>{contact.phone}</a>],
-              ["Email", <a data-cuelume-tap="" href={`mailto:${contact.email}`}>{contact.email}</a>],
+              ["Phone", <a href={`tel:${contact.phone}`}>{contact.phone}</a>],
+              ["Email", <a href={`mailto:${contact.email}`}>{contact.email}</a>],
               ["Office", contact.address],
               ["Hours", contact.hours],
             ].map(([k, v]) => (
@@ -63,6 +63,7 @@ export function Contact() {
               <button
                 key={t.id}
                 data-cuelume-tap=""
+                data-hover-sound
                 onClick={() => {
                   setKind(t.id)
                   inspection.reset()

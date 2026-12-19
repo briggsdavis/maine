@@ -115,7 +115,6 @@ export function Admin() {
               {zones.map((z, i) => (
                 <li key={i}>
                   <button
-                    data-cuelume-tap=""
                     onClick={() => setSelected(i)}
                     className={`flex w-full justify-between rounded-full px-4 py-2 text-left text-sm transition-colors duration-300 ${
                       selected === i ? "bg-red text-cream" : "hover:bg-red/10"

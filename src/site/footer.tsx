@@ -33,7 +33,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-24 flex flex-col gap-12 px-6 text-sm md:mt-32 md:flex-row md:justify-between md:px-12">
+        <div className="mt-16 flex flex-col gap-12 px-6 text-sm md:mt-14 md:flex-row md:justify-between md:px-12">
           <div data-reveal>
             <Logo className="w-52 text-red md:w-60" />
             <p className="mt-6 max-w-xs opacity-75">
@@ -61,12 +61,12 @@ export function Footer() {
           </FooterColumn>
           <FooterColumn title="Contact" className="max-w-[17rem]">
             <li>
-              <a data-cuelume-tap="" className="opacity-75 transition-opacity hover:opacity-100" href={`tel:${contact.phone}`}>
+              <a className="opacity-75 transition-opacity hover:opacity-100" href={`tel:${contact.phone}`}>
                 {contact.phone}
               </a>
             </li>
             <li>
-              <a data-cuelume-tap="" className="opacity-75 transition-opacity hover:opacity-100" href={`mailto:${contact.email}`}>
+              <a className="opacity-75 transition-opacity hover:opacity-100" href={`mailto:${contact.email}`}>
                 {contact.email}
               </a>
             </li>
@@ -79,10 +79,10 @@ export function Footer() {
 
       <FooterSketch />
 
-      <div className="flex flex-wrap justify-between gap-4 px-6 pb-8 pt-3 text-xs opacity-70 md:px-12">
+      <div className="flex flex-wrap justify-between gap-4 px-6 pb-6 pt-2 text-xs opacity-70 md:px-12">
         <span>© {new Date().getFullYear()} Maine Storm Roofing and Restoration</span>
         <span>PA License 000000</span>
-        <a data-cuelume-tap="" href="https://socialsatisfaction.agency" target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-100">
+        <a href="https://socialsatisfaction.agency" target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-100">
           Made by Social Satisfaction
         </a>
       </div>
@@ -94,7 +94,7 @@ function FooterColumn({ title, className = "", children }: { title: string; clas
   return (
     <div data-reveal className={className}>
       <p className="font-semibold">{title}</p>
-      <ul className="mt-4 space-y-2.5">{children}</ul>
+      <ul className="mt-3 space-y-1.5">{children}</ul>
     </div>
   )
 }
@@ -161,10 +161,10 @@ function FooterSketch() {
   return (
     <svg
       ref={svg}
-      viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
+      viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
       aria-label="Pencil drawing of roofers at work on a Pittsburgh house"
       role="img"
-      className="mt-10 block h-auto w-full text-red md:mt-4"
+      className="mt-8 block h-auto w-full text-red md:mt-2"
       fill="none"
       stroke="currentColor"
       strokeLinecap="round"

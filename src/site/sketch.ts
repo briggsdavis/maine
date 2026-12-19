@@ -9,7 +9,8 @@
 type Pt = readonly [number, number]
 export type Item = { d: string; fill?: boolean; w?: number; o?: number; g: number }
 
-export const VIEW = { w: 1600, h: 560 }
+/* The drawing is cropped to the band with something in it: just above the chimney to the grass. */
+export const VIEW = { x: 0, y: 80, w: 1600, h: 448 }
 
 /** Draw windows, as fractions of the footer's scroll: outline first, shading last. */
 export const groups: Record<number, readonly [number, number]> = {
@@ -253,11 +254,11 @@ export function buildScene(): Item[] {
 
   /* ---------- background: sky, far hills and hillside houses ---------- */
 
-  stroke(seg([150, 70], [330, 64], 2, 0) + seg([180, 80], [300, 77], 1.5, 0), FAR, 0.8, 0.3)
-  stroke(seg([1250, 52], [1460, 46], 2, 0) + seg([1290, 62], [1420, 60], 1.5, 0), FAR, 0.8, 0.3)
+  stroke(seg([150, 100], [330, 94], 2, 0) + seg([180, 110], [300, 107], 1.5, 0), FAR, 0.8, 0.3)
+  stroke(seg([1250, 96], [1460, 90], 2, 0) + seg([1290, 106], [1420, 104], 1.5, 0), FAR, 0.8, 0.3)
   const bird = (x: number, y: number, s: number) =>
     `M${fp([x - 6 * s, y - 2 * s])}Q${fp([x - 3 * s, y - 4 * s])} ${fp([x, y])}Q${fp([x + 3 * s, y - 4 * s])} ${fp([x + 7 * s, y - 3 * s])}`
-  stroke(bird(420, 96, 1) + bird(446, 84, 0.8) + bird(1268, 120, 0.9), FAR, 1, 0.7)
+  stroke(bird(420, 122, 1) + bird(446, 110, 0.8) + bird(1268, 128, 0.9), FAR, 1, 0.7)
 
   const farHill: Pt[] = [[0, 330], [180, 300], [380, 318], [620, 292], [900, 304], [1180, 282], [1420, 300], [1600, 286]]
   const nearHill: Pt[] = [[0, 384], [140, 352], [330, 374], [560, 360], [820, 372], [1080, 352], [1340, 368], [1600, 346]]
@@ -277,10 +278,10 @@ export function buildScene(): Item[] {
 
   /* ---------- trees, back to front ---------- */
 
-  conifer(1004, 22, 470, 82)
-  canopy(612, 168, 118, 92, 150)
+  conifer(1004, 150, 470, 70)
+  canopy(612, 200, 118, 86, 140)
   conifer(296, 150, 470, 46, 0.85)
-  conifer(1206, 78, 470, 66)
+  conifer(1206, 112, 470, 62)
   canopy(196, 352, 86, 74, 90, 0.9)
   canopy(1522, 362, 82, 66, 80, 0.9)
   canopy(1362, 290, 116, 106, 190)

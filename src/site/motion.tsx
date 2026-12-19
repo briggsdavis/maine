@@ -34,6 +34,12 @@ export function useSmoothScroll() {
   }, [])
 }
 
+/** Smooth-scroll so the element sits `offset` px below the top of the screen. */
+export function scrollToElement(el: HTMLElement, offset = 120) {
+  if (lenis) lenis.scrollTo(el, { offset: -offset })
+  else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: "smooth" })
+}
+
 export function setScrollLocked(locked: boolean) {
   if (locked) lenis?.stop()
   else lenis?.start()
@@ -91,18 +97,12 @@ export function useGo() {
   return useContext(TransitionCtx)
 }
 
-/** In-site link that plays the page transition. Clicks get a soft tap unless `silent` (used on image cards). */
-export function TLink({
-  to,
-  onClick,
-  silent,
-  ...props
-}: { to: string; silent?: boolean } & AnchorHTMLAttributes<HTMLAnchorElement>) {
+/** In-site link that plays the page transition. Silent: only pill buttons click (see LinkButton). */
+export function TLink({ to, onClick, ...props }: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
   const go = useGo()
   return (
     <a
       href={to}
-      {...(silent ? {} : { "data-cuelume-tap": "" })}
       onClick={(e) => {
         onClick?.(e)
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return
