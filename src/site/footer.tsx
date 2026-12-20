@@ -33,7 +33,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-16 flex flex-col gap-12 px-6 text-sm md:mt-14 md:flex-row md:justify-between md:px-12">
+        <div className="mt-16 flex flex-col gap-12 px-6 text-sm md:mt-12 md:flex-row md:justify-between md:px-12">
           <div data-reveal>
             <Logo className="w-52 text-red md:w-60" />
             <p className="mt-6 max-w-xs opacity-75">
@@ -150,7 +150,7 @@ function FooterSketch() {
       p: 1,
       ease: "none",
       onUpdate: () => render(state.p),
-      scrollTrigger: { trigger: svg.current, start: "top bottom", end: "bottom bottom", scrub: 0.8 },
+      scrollTrigger: { trigger: svg.current, start: "top bottom", end: "bottom bottom", scrub: 1.2 },
     })
     return () => {
       tween.scrollTrigger?.kill()
@@ -164,7 +164,8 @@ function FooterSketch() {
       viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
       aria-label="Pencil drawing of roofers at work on a Pittsburgh house"
       role="img"
-      className="mt-8 block h-auto w-full text-red md:mt-2"
+      style={{ aspectRatio: `${VIEW.w} / ${VIEW.h}` }}
+      className="mx-auto mt-8 block h-auto w-full text-red md:mt-3 md:h-[clamp(140px,11vw,240px)] md:w-auto md:max-w-full md:[mask-image:linear-gradient(to_right,transparent,#000_14%,#000_86%,transparent)]"
       fill="none"
       stroke="currentColor"
       strokeLinecap="round"

@@ -154,7 +154,7 @@ function ServiceWheel() {
     <section
       ref={section}
       data-theme="dark"
-      className="grain relative flex min-h-[100svh] flex-col justify-center overflow-hidden bg-red pb-8 pt-32 text-cream md:pb-10 md:pt-36"
+      className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red pb-8 pt-32 text-cream md:pb-10 md:pt-[7.75rem]"
     >
       <div data-parallax-in="80" className="flex flex-wrap items-end justify-between gap-6 px-6 md:px-12">
         <h2 className="font-display text-[2.1rem] md:text-[3.15rem]">
