@@ -17,8 +17,8 @@ export function Footer() {
             <Rise>Start with a free</Rise>
             <Rise>roof inspection.</Rise>
           </h2>
-          <p data-reveal className="mx-auto mt-6 max-w-md text-lg opacity-80">
-            We climb up, photograph what we find and tell you straight what your roof needs. No pressure, no obligation.
+          <p data-reveal className="mx-auto mt-6 max-w-2xl text-lg opacity-80">
+            We climb up, photograph it and tell you straight. No obligation.
           </p>
           <div data-reveal className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <LinkButton to="/contact">Contact us</LinkButton>
