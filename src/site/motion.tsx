@@ -47,8 +47,9 @@ export function setScrollLocked(locked: boolean) {
 
 /* ---------- page transitions ---------- */
 
-type Go = (to: string) => void
-const TransitionCtx = createContext<Go>(() => {})
+/** Starts the page transition; false when one is already running (or it only scrolled to the top). */
+type Go = (to: string) => boolean
+const TransitionCtx = createContext<Go>(() => false)
 let busy = false
 
 export function TransitionProvider({ children }: { children: ReactNode }) {
@@ -56,10 +57,10 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const go = useCallback<Go>(
     (to) => {
-      if (busy) return
+      if (busy) return false
       if (to === pathname) {
         lenis?.scrollTo(0)
-        return
+        return false
       }
       busy = true
       const items = visibleExitTargets()
@@ -74,6 +75,7 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
           busy = false
         },
       })
+      return true
     },
     [navigate, pathname],
   )
@@ -97,7 +99,7 @@ export function useGo() {
   return useContext(TransitionCtx)
 }
 
-/** In-site link that plays the page transition. Silent: only pill buttons click (see LinkButton). */
+/** In-site link that plays the page transition. Silent: only buttons click (see LinkButton). */
 export function TLink({ to, onClick, ...props }: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
   const go = useGo()
   return (
@@ -112,6 +114,120 @@ export function TLink({ to, onClick, ...props }: { to: string } & AnchorHTMLAttr
       {...props}
     />
   )
+}
+
+/* ---------- shared image morph between pages ---------- */
+
+type Box = { left: number; top: number; width: number; height: number }
+let morph: { clone: HTMLImageElement; done: Promise<void>; owner?: object } | null = null
+
+/** Where a service page puts its image: the left half on wide screens, the top on narrow ones. */
+export function serviceImageBox(): Box {
+  const w = window.innerWidth
+  const h = window.innerHeight
+  return w >= 768 ? { left: 0, top: 0, width: w / 2, height: h } : { left: 0, top: 0, width: w, height: h * 0.6 }
+}
+
+/**
+ * Link whose image flies to where the next page shows it while the page changes underneath.
+ * The image is cloned above the page, so it keeps moving through the exit and the new page's
+ * entrance; the next page picks it up with useMorphTarget.
+ */
+export function MorphLink({
+  to,
+  landAt,
+  ...props
+}: { to: string; landAt: () => Box } & AnchorHTMLAttributes<HTMLAnchorElement>) {
+  const go = useGo()
+  return (
+    <a
+      href={to}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return
+        e.preventDefault()
+        const img = e.currentTarget.querySelector("img")
+        if (!go(to) || !img) return
+        const r = img.getBoundingClientRect()
+        const clone = img.cloneNode() as HTMLImageElement
+        clone.removeAttribute("class")
+        Object.assign(clone.style, {
+          position: "fixed",
+          left: `${r.left}px`,
+          top: `${r.top}px`,
+          width: `${r.width}px`,
+          height: `${r.height}px`,
+          objectFit: "cover",
+          zIndex: "45",
+          pointerEvents: "none",
+        })
+        document.body.appendChild(clone)
+        img.style.visibility = "hidden"
+        const end = landAt()
+        const done = new Promise<void>((resolve) =>
+          gsap.to(clone, {
+            left: end.left,
+            top: end.top,
+            width: end.width,
+            height: end.height,
+            duration: 1.1,
+            ease: "expo.inOut",
+            onComplete: resolve,
+          }),
+        )
+        morph = { clone, done }
+      }}
+      {...props}
+    />
+  )
+}
+
+/**
+ * The image a MorphLink flies to. If one is on its way it lands here and hands over; otherwise
+ * (a direct visit, or the back button) the image simply fades in.
+ */
+export function useMorphTarget() {
+  const ref = useRef<HTMLImageElement>(null)
+  useLayoutEffect(() => {
+    const img = ref.current
+    if (!img) return
+    const incoming = morph
+    if (!incoming) {
+      gsap.fromTo(img, { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 1.4, ease, delay: 0.1 })
+      return
+    }
+    img.style.opacity = "0"
+    // React may run this twice in development: only the latest run hands over
+    const token = {}
+    incoming.owner = token
+    incoming.done.then(() => {
+      if (incoming.owner !== token) return
+      morph = null
+      // settle onto the real image's box in case the layout differs from the guess
+      const r = img.getBoundingClientRect()
+      gsap.to(incoming.clone, {
+        left: r.left,
+        top: r.top,
+        width: r.width,
+        height: r.height,
+        duration: 0.3,
+        ease: "power2.out",
+        onComplete: () => {
+          img.style.opacity = "1"
+          incoming.clone.remove()
+        },
+      })
+    })
+    return () => {
+      setTimeout(() => {
+        // the page really went away before the image landed
+        if (incoming.owner === token && !img.isConnected) {
+          incoming.clone.remove()
+          if (morph === incoming) morph = null
+        }
+      }, 100)
+    }
+  }, [])
+  return ref
 }
 
 /* ---------- per-page motion: rises, reveals, counters, parallax ---------- */

@@ -1,0 +1,122 @@
+import type { ReactNode } from "react"
+import { useParams } from "react-router"
+import { services } from "./data"
+import { MorphLink, Rise, serviceImageBox, TLink, useMorphTarget, usePageMotion } from "./motion"
+import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
+
+/** A short page header, a third of the screen tall, with the title sitting on its bottom edge. */
+export function PageHero({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <section className="flex h-[35svh] min-h-[280px] flex-wrap items-end justify-between gap-6 px-6 pb-10 md:px-12">
+      <h1 className="font-display text-[2.625rem] leading-none md:text-[4.2rem]">
+        <Rise>{title}</Rise>
+      </h1>
+      {children && (
+        <p data-reveal className="max-w-sm pb-2 opacity-80">
+          {children}
+        </p>
+      )}
+    </section>
+  )
+}
+
+export function ServicesPage() {
+  const root = usePageMotion()
+  return (
+    <div ref={root} className="pb-4 md:pb-10">
+      <PageHero title="Services">Roofing, siding and gutters for Pittsburgh homes, from a single repair to a whole new roof.</PageHero>
+      <ul className="grid gap-6 px-6 md:grid-cols-3 md:px-12">
+        {services.map((s) => (
+          <li key={s.slug} data-reveal>
+            <MorphLink to={`/services/${s.slug}`} landAt={serviceImageBox} className="group block h-full border border-red-deep/25 p-3 pb-6 transition-colors duration-500 hover:border-red-deep/60" data-hover-sound>
+              <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
+                <img
+                  src={s.image}
+                  alt=""
+                  className="h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
+                />
+              </div>
+              <div className="mt-5 flex items-center justify-between gap-4 px-2">
+                <h2 className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">{s.name}</h2>
+                <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
+              </div>
+              <p className="mt-1 px-2 text-sm opacity-70">{s.blurb}</p>
+            </MorphLink>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** One service: its photo held on the left, the details on a red panel to the right. */
+export function ServicePage() {
+  const { slug } = useParams()
+  const root = usePageMotion()
+  const img = useMorphTarget()
+  const s = services.find((x) => x.slug === slug)
+  if (!s) return <NotFound to="/services" label="All services" />
+  const next = services[(services.indexOf(s) + 1) % services.length]
+  return (
+    <div ref={root} className="md:grid md:grid-cols-2">
+      <div data-theme="dark" data-exit className="relative h-[60svh] overflow-hidden md:sticky md:top-0 md:h-[100svh]">
+        <img ref={img} src={s.image} alt={s.name} className="absolute inset-0 h-full w-full object-cover" />
+      </div>
+      <section data-theme="dark" className="grain min-h-[100svh] bg-red px-6 pb-14 pt-14 text-cream md:px-14 md:pb-20 md:pt-36 lg:px-16">
+        <div data-reveal>
+          <BackLink to="/services">All services</BackLink>
+        </div>
+        <h1 className="mt-10 font-display text-[2.625rem] leading-[0.95] md:text-[3.6rem]">
+          <Rise>{s.name}</Rise>
+        </h1>
+        <p data-reveal className="mt-8 max-w-xl text-xl leading-snug md:text-2xl">
+          {s.intro}
+        </p>
+        <InfoGrid tone="dark" className="mt-10 max-w-xl" items={s.facts.map((f, i) => ({ ...f, accent: i === 0 }))} />
+        {s.body.map((p) => (
+          <p key={p.slice(0, 20)} data-reveal className="mt-6 max-w-xl opacity-80">
+            {p}
+          </p>
+        ))}
+        <ul className="mt-12 max-w-xl">
+          {s.includes.map((it) => (
+            <li key={it} data-reveal className="border-t border-cream/20 py-3.5 last:border-b">
+              {it}
+            </li>
+          ))}
+        </ul>
+        <div data-reveal className="mt-12 flex flex-wrap gap-6">
+          <LinkButton to="/past-work" tone="cream">
+            See past work
+          </LinkButton>
+          <LinkButton to="/contact" tone="ghost">
+            Book a free inspection
+          </LinkButton>
+        </div>
+        <div data-reveal className="mt-20 border-t border-cream/20 pt-6">
+          <TLink to={`/services/${next.slug}`} className="group flex items-center justify-between gap-6">
+            <span className="text-sm opacity-70">Next service</span>
+            <span className="flex items-center gap-4 font-display text-[1.5rem]">
+              {next.name}
+              <Arrow className="transition-transform duration-500 group-hover:translate-x-1.5" />
+            </span>
+          </TLink>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+export function NotFound({ to, label }: { to: string; label: string }) {
+  const root = usePageMotion()
+  return (
+    <div ref={root} className="flex min-h-[70svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12">
+      <h1 className="font-display text-[2.625rem] md:text-[4.2rem]">
+        <Rise>Not found</Rise>
+      </h1>
+      <div data-reveal>
+        <BackLink to={to}>{label}</BackLink>
+      </div>
+    </div>
+  )
+}

@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api"
 import { contact } from "./data"
 import { emptyInspection, Input, InspectionFields, Textarea, useSubmit } from "./forms"
 import { Rise, usePageMotion } from "./motion"
-import { Button } from "./shell"
+import { Button, InfoGrid } from "./shell"
 
 const types = [
   { id: "inspection", label: "Free inspection" },
@@ -32,61 +32,61 @@ export function Contact() {
   })
 
   return (
-    <div ref={root} className="px-6 pb-32 pt-40 md:px-12 md:pt-48">
-      <div className="grid gap-16 md:grid-cols-12">
-        <div className="md:col-span-5">
+    <div ref={root} className="px-6 pb-4 pt-40 md:px-12 md:pb-10 md:pt-48">
+      {/* two rows: heading beside the request tabs, then the contact boxes beside the form, so
+          the form's fields start level with the boxes */}
+      <div className="grid gap-x-16 gap-y-10 md:grid-cols-2 md:gap-y-14">
+        <div>
           <h1 className="font-display text-[2.625rem] leading-[0.95] md:text-[4.2rem]">
-            <Rise>Get in</Rise>
-            <Rise>touch</Rise>
+            <Rise>Contact</Rise>
           </h1>
-          <p data-reveal className="mt-8 max-w-sm text-lg opacity-80">
+          <p data-reveal className="mt-8 text-lg opacity-80">
             Book a free inspection, report storm damage or ask us anything. A real person answers every message.
           </p>
-          <dl className="mt-14 space-y-7">
-            {[
-              ["Phone", <a href={`tel:${contact.phone}`}>{contact.phone}</a>],
-              ["Email", <a href={`mailto:${contact.email}`}>{contact.email}</a>],
-              ["Office", contact.address],
-              ["Hours", contact.hours],
-            ].map(([k, v]) => (
-              <div key={k as string} data-reveal className="border-t border-red-deep/20 pt-4">
-                <dt className="text-sm opacity-60">{k}</dt>
-                <dd className="mt-1 text-xl">{v}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
 
-        <div className="md:col-span-6 md:col-start-7">
-          <div data-reveal className="flex flex-wrap gap-2">
-            {types.map((t) => (
-              <button
-                key={t.id}
-                data-cuelume-tap=""
-                data-hover-sound
-                onClick={() => {
-                  setKind(t.id)
-                  inspection.reset()
-                  message.reset()
-                }}
-                className={`rounded-full border border-red px-5 py-2.5 text-sm transition-colors duration-500 ${
-                  kind === t.id ? "bg-red text-cream" : "hover:bg-red hover:text-cream"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        <div data-reveal className="grid grid-cols-3 gap-3 self-end">
+          {types.map((t) => (
+            <button
+              key={t.id}
+              data-cuelume-tap=""
+              data-hover-sound
+              onClick={() => {
+                setKind(t.id)
+                inspection.reset()
+                message.reset()
+              }}
+              className={`border border-red px-3 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-colors duration-500 ${
+                kind === t.id ? "bg-red text-cream" : "hover:bg-red hover:text-cream"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
+        <div>
+          <InfoGrid
+            valueClassName="text-sm uppercase tracking-[0.12em] md:text-base"
+            items={[
+              { label: "Phone", value: <a href={`tel:${contact.phone}`}>{contact.phone}</a>, accent: true },
+              { label: "Hours", value: contact.hours },
+              { label: "Email", value: <a href={`mailto:${contact.email}`}>{contact.email}</a>, wide: true },
+              { label: "Office", value: contact.address, wide: true },
+            ]}
+          />
+        </div>
+
+        <div className="flex flex-col">
           {active.state === "sent" ? (
-            <div className="mt-16">
+            <div>
               <h2 className="font-display text-[1.575rem]">Thank you</h2>
               <p className="mt-3 opacity-80">We received your request and will be in touch within one business day.</p>
             </div>
           ) : (
             <form
               data-reveal
-              className="mt-10"
+              className="flex flex-1 flex-col [&>div:first-child]:flex-1 [&>div:first-child]:content-between [&_input]:pb-3 [&_input]:pt-0 [&_[data-field]]:pb-3 [&_[data-field]]:pt-0 [&_textarea]:pt-0"
               onSubmit={(e) => (kind === "inspection" ? void inspection.submit(e, insp) : void message.submit(e, msg))}
             >
               {kind === "inspection" ? (
@@ -112,8 +112,10 @@ export function Contact() {
                   </div>
                 </div>
               )}
-              <div className="mt-10 flex items-center gap-5">
-                <Button disabled={active.state === "sending"}>{active.state === "sending" ? "Sending" : "Send"}</Button>
+              <div className="flex flex-col gap-4 pt-8">
+                <Button className="w-full !justify-between" disabled={active.state === "sending"}>
+                  {active.state === "sending" ? "Sending" : "Send"}
+                </Button>
                 {active.state === "error" && <p className="text-sm">Something went wrong. Please call us.</p>}
               </div>
             </form>

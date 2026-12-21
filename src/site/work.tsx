@@ -1,0 +1,137 @@
+import { useParams } from "react-router"
+import { pastWork } from "./data"
+import { Rise, TLink, usePageMotion } from "./motion"
+import { NotFound, PageHero } from "./services"
+import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
+
+const year = (date: string) => date.split(" ").pop()
+
+/** Every project in one long list. Hovering a row opens it to show its photo and a line about it. */
+export function WorkPage() {
+  const root = usePageMotion()
+  return (
+    <div ref={root} className="pb-4 md:pb-10">
+      <PageHero title="Past work">
+        Roofs, siding and gutters we have finished across Pittsburgh. Hover a project for the details.
+      </PageHero>
+      <div className="px-6 md:px-12">
+        <div data-reveal className="hidden grid-cols-12 gap-4 pb-3 text-sm opacity-60 md:grid">
+          <span className="col-span-5">Project</span>
+          <span className="col-span-3">Services</span>
+          <span className="col-span-2">Location</span>
+          <span className="col-span-2 text-right">Year</span>
+        </div>
+        <ul className="border-b border-red-deep/20 [&:hover>li>a]:opacity-40 [&>li:hover>a]:opacity-100">
+          {pastWork.map((p) => (
+            <li key={p.slug} data-reveal className="border-t border-red-deep/20">
+              <TLink to={`/past-work/${p.slug}`} className="group block py-5 transition-opacity duration-500 md:py-6" data-hover-sound>
+                <div className="grid grid-cols-12 items-baseline gap-4">
+                  <span className="col-span-12 font-display text-[1.6rem] leading-tight md:col-span-5 md:text-[2rem]">{p.name}</span>
+                  <span className="col-span-7 text-sm md:col-span-3 md:text-base">{p.services.join(", ")}</span>
+                  <span className="col-span-3 text-sm md:col-span-2 md:text-base">{p.location}</span>
+                  <span className="col-span-2 text-right text-sm md:text-base">{year(p.date)}</span>
+                </div>
+                <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]">
+                  <div className="overflow-hidden">
+                    <div className="grid grid-cols-12 items-end gap-4 pt-6">
+                      <div data-theme="dark" className="col-span-5 aspect-[4/3] overflow-hidden md:col-span-3">
+                        <img
+                          src={p.image}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full scale-[1.08] object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-100"
+                        />
+                      </div>
+                      <div className="col-span-7 md:col-span-5 md:col-start-6">
+                        <p className="text-sm opacity-60">{p.date}</p>
+                        <p className="mt-2 text-lg leading-snug">{p.description}</p>
+                      </div>
+                      <span className="col-span-12 flex items-center justify-end gap-3 text-sm md:col-span-2 md:col-start-11">
+                        View project
+                        <Arrow className="transition-transform duration-500 group-hover:translate-x-1.5" />
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </TLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+/** One project, laid out like a short article, with three more projects to read next. */
+export function ProjectPage() {
+  const { slug } = useParams()
+  const root = usePageMotion()
+  const i = pastWork.findIndex((p) => p.slug === slug)
+  if (i < 0) return <NotFound to="/past-work" label="All projects" />
+  const p = pastWork[i]
+  const more = [1, 2, 3].map((k) => pastWork[(i + k) % pastWork.length])
+  return (
+    <div ref={root} className="px-6 pb-4 pt-32 md:px-12 md:pb-10 md:pt-36">
+      <article className="mx-auto max-w-[960px]">
+        <div data-reveal>
+          <BackLink to="/past-work">All projects</BackLink>
+        </div>
+        <div data-reveal data-theme="dark" className="mt-8 aspect-[80/27] overflow-hidden">
+          <img data-parallax="0.12" src={p.image} alt={p.name} className="h-full w-full scale-[1.14] object-cover object-[50%_40%]" />
+        </div>
+        <h1 className="mt-12 font-display text-[2.625rem] leading-[0.95] md:text-[4rem]">
+          <Rise>{p.name}</Rise>
+        </h1>
+        <InfoGrid
+          className="mt-10"
+          items={[
+            { label: "Date", value: p.date, accent: true },
+            { label: "Job length", value: p.length },
+            { label: "Services", value: p.services.join(" · ") },
+            { label: "Location", value: p.location },
+          ]}
+        />
+        <p data-reveal className="mt-10 max-w-3xl text-2xl leading-snug md:text-[1.75rem]">
+          {p.description}
+        </p>
+        <div data-reveal className="mt-10">
+          <LinkButton to="/contact">Book a free inspection</LinkButton>
+        </div>
+      </article>
+
+      <section className="mx-auto mt-28 max-w-[960px] md:mt-36">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
+            <Rise>More projects</Rise>
+          </h2>
+          <div data-reveal className="mb-[0.735rem] md:mb-[1.54rem]">
+            <BackLink to="/past-work">Back to all projects</BackLink>
+          </div>
+        </div>
+        <ul className="mt-10 grid gap-10 md:grid-cols-3 md:gap-6">
+          {more.map((m) => (
+            <li key={m.slug} data-reveal>
+              <TLink to={`/past-work/${m.slug}`} className="group block" data-hover-sound>
+                <div data-theme="dark" className="aspect-[4/5] overflow-hidden">
+                  <img
+                    src={m.image}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="mt-4 flex items-center justify-between gap-4">
+                  <h3 className="font-display text-[1.35rem] leading-tight">{m.name}</h3>
+                  <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
+                </div>
+                <p className="mt-1 text-sm opacity-70">
+                  {m.service}, {m.location}
+                </p>
+              </TLink>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}

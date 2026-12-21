@@ -48,7 +48,7 @@ export function FaqPage() {
   const root = usePageMotion()
   const groups = useRef<(HTMLElement | null)[]>([])
   return (
-    <div ref={root} className="px-6 pb-28 pt-40 md:px-12 md:pb-40 md:pt-48">
+    <div ref={root} className="px-6 pb-4 pt-40 md:px-12 md:pb-10 md:pt-48">
       <div className="grid gap-16 md:grid-cols-12 md:gap-x-8">
         <aside className="md:col-span-5">
           <div className="md:sticky md:top-32">

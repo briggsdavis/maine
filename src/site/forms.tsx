@@ -1,6 +1,7 @@
 import { play } from "cuelume"
 import { useMutation } from "convex/react"
-import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent, type KeyboardEvent } from "react"
+import { createPortal } from "react-dom"
 import { api } from "../../convex/_generated/api"
 import { services } from "./data"
 import { Button } from "./shell"
@@ -26,22 +27,159 @@ export function Input({ label, tone = "light", ...props }: { label: string; tone
   )
 }
 
-export function Select({
+/*
+ * The browser draws a native <select>'s open list itself, so it can't be styled. This is our own
+ * dropdown: a button showing the choice and a boxed arrow, and a list in the brand colours. A
+ * hidden required input keeps the browser's "please fill in this field" check.
+ */
+export function Dropdown({
   label,
   tone = "light",
-  children,
-  ...props
-}: { label: string; tone?: Tone; children: ReactNode } & ComponentProps<"select">) {
+  value,
+  options,
+  onChange,
+  required,
+}: {
+  label: string
+  tone?: Tone
+  value: string
+  options: string[]
+  onChange: (v: string) => void
+  required?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const [box, setBox] = useState<{ left: number; width: number; top?: number; bottom?: number }>({ left: 0, width: 0 })
+  const [active, setActive] = useState(0)
+  const root = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const id = useId()
+  const listRef = useRef<HTMLUListElement>(null)
+
+  // the list lives in <body> (the page's sections would otherwise paint over it), so it follows
+  // the button while open, below it or above it, whichever side has room
+  const place = () => {
+    const r = button.current!.getBoundingClientRect()
+    const below = window.innerHeight - r.bottom
+    const up = below < 300 && r.top > below
+    setBox(up ? { left: r.left, width: r.width, bottom: window.innerHeight - r.top + 8 } : { left: r.left, width: r.width, top: r.bottom + 8 })
+  }
+  useEffect(() => {
+    if (!open) return
+    let raf = 0
+    const follow = () => {
+      place()
+      raf = requestAnimationFrame(follow)
+    }
+    follow()
+    const away = (e: PointerEvent) =>
+      !root.current?.contains(e.target as Node) && !listRef.current?.contains(e.target as Node) && setOpen(false)
+    document.addEventListener("pointerdown", away)
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener("pointerdown", away)
+    }
+  }, [open])
+
+  const show = () => {
+    place()
+    setActive(Math.max(0, options.indexOf(value)))
+    setOpen(true)
+  }
+  const choose = (v: string) => {
+    onChange(v)
+    setOpen(false)
+    button.current?.focus()
+  }
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (!open) {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+        e.preventDefault()
+        show()
+      }
+      return
+    }
+    if (e.key === "Escape") setOpen(false)
+    else if (e.key === "ArrowDown") setActive((i) => Math.min(options.length - 1, i + 1))
+    else if (e.key === "ArrowUp") setActive((i) => Math.max(0, i - 1))
+    else if (e.key === "Enter" || e.key === " ") choose(options[active])
+    else if (e.key === "Tab") setOpen(false)
+    else return
+    e.preventDefault()
+  }
+
+  const list = tone === "dark" ? "border-cream/40 bg-red-deep text-cream" : "border-red-deep/30 bg-cream text-red-deep"
+  const hover = tone === "dark" ? "bg-cream text-red-deep" : "bg-red text-cream"
   return (
-    <label className="block">
-      <span className="sr-only">{label}</span>
-      <select
-        className={`w-full appearance-none border-b bg-transparent py-3 text-base outline-none transition-colors ${fieldCls[tone]}`}
-        {...props}
+    <div ref={root} className="relative">
+      <button
+        ref={button}
+        type="button"
+        data-field=""
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={value ? `${label}: ${value}` : label}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={onKey}
+        className={`group flex w-full items-center justify-between gap-4 border-b bg-transparent py-3 text-left text-base outline-none transition-colors ${fieldCls[tone]}`}
       >
-        {children}
-      </select>
-    </label>
+        <span className={value ? "" : "opacity-55"}>{value || label}</span>
+        <span
+          aria-hidden
+          className="grid h-7 w-7 shrink-0 place-items-center border border-current transition-colors duration-300 group-hover:bg-current/10"
+        >
+          <svg
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            className={`h-3 w-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+          >
+            <path d="M6 1v9.5M2 6.5l4 4 4-4" />
+          </svg>
+        </span>
+      </button>
+      <input
+        tabIndex={-1}
+        aria-hidden
+        required={required}
+        value={value}
+        onChange={() => {}}
+        onFocus={() => button.current?.focus()}
+        className="pointer-events-none absolute bottom-0 left-4 h-px w-px opacity-0"
+      />
+      {createPortal(
+      <ul
+        ref={listRef}
+        id={id}
+        role="listbox"
+        aria-label={label}
+        data-lenis-prevent
+        style={box}
+        className={`fixed z-[90] max-h-72 overflow-y-auto border py-1 shadow-[0_14px_30px_-14px_rgba(76,28,15,0.6)] transition-[opacity,transform] duration-200 ${list} ${
+          box.bottom !== undefined ? "origin-bottom" : "origin-top"
+        } ${open ? "scale-y-100 opacity-100" : "pointer-events-none invisible scale-y-95 opacity-0"}`}
+      >
+        {options.map((o, i) => (
+          <li
+            key={o}
+            role="option"
+            aria-selected={o === value}
+            data-hover-sound
+            onPointerEnter={() => setActive(i)}
+            onClick={() => choose(o)}
+            className={`flex cursor-pointer items-center justify-between px-4 py-2.5 text-sm transition-colors duration-200 ${
+              i === active ? hover : ""
+            }`}
+          >
+            {o}
+            {o === value && <span className="text-[11px] uppercase tracking-[0.2em] opacity-70">Selected</span>}
+          </li>
+        ))}
+      </ul>,
+      document.body,
+      )}
+    </div>
   )
 }
 
@@ -87,16 +225,14 @@ export function InspectionFields({
       <Input tone={tone} label="Address" autoComplete="street-address" {...bind("address")} />
       <Input tone={tone} label="Zip code" inputMode="numeric" autoComplete="postal-code" {...bind("zip")} />
       <div className="col-span-2">
-        <Select tone={tone} label="Service needed" {...bind("service")}>
-          <option value="" disabled className="text-red-deep">
-            Service needed
-          </option>
-          {services.map((s) => (
-            <option key={s.slug} value={s.name} className="text-red-deep">
-              {s.name}
-            </option>
-          ))}
-        </Select>
+        <Dropdown
+          tone={tone}
+          label="Service needed"
+          required
+          value={value.service}
+          options={services.map((x) => x.name)}
+          onChange={(service) => set({ ...value, service })}
+        />
       </div>
     </div>
   )
@@ -107,10 +243,11 @@ export function useSubmit<T>(fn: (v: T) => Promise<unknown>) {
   const submit = async (e: FormEvent, v: T) => {
     e.preventDefault()
     setState("sending")
+    // the same ding as a found address inside the service area, as soon as the form goes
+    play("success", { emphasis: "subtle" })
     try {
       await fn(v)
       setState("sent")
-      play("success")
     } catch {
       setState("error")
       play("error")
@@ -128,7 +265,7 @@ export function InspectionCard() {
   return (
     <form
       onSubmit={(e) => void submit(e, v)}
-      className="grain w-full max-w-[582px] rounded-sm bg-red-deep/85 p-9 text-cream backdrop-blur-md md:p-11 [&_input]:py-4 [&_input]:text-lg [&_select]:py-4 [&_select]:text-lg"
+      className="grain w-full max-w-[582px] bg-red-deep/85 p-9 text-cream backdrop-blur-md md:p-11 [&_input]:py-4 [&_input]:text-lg [&_[data-field]]:py-4 [&_[data-field]]:text-lg"
     >
       {state === "sent" ? (
         <div className="py-10">
@@ -142,8 +279,8 @@ export function InspectionCard() {
           <div className="mt-4">
             <InspectionFields value={v} set={setV} tone="dark" />
           </div>
-          <div className="mt-9 flex items-center justify-between gap-4">
-            <Button tone="cream" className="px-8 py-4 text-base" disabled={state === "sending"}>
+          <div className="mt-9 flex flex-col gap-4">
+            <Button tone="cream" className="w-full !justify-between" disabled={state === "sending"}>
               {state === "sending" ? "Sending" : "Request inspection"}
             </Button>
             {state === "error" && <p className="text-sm">Something went wrong. Please call us.</p>}

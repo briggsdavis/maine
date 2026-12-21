@@ -1,0 +1,263 @@
+import gsap from "gsap"
+import { useLayoutEffect, useRef } from "react"
+
+/*
+ * Simplified roofing drawings for section backgrounds: a roof plan, a gable section, a truss and
+ * an eave detail. Each is a list of strokes drawn in order as the drawing scrolls through the
+ * screen, with its labels fading in last. They take the section's text colour, kept very faint.
+ */
+
+type Pt = readonly [number, number]
+type Label = { x: number; y: number; t: string; anchor?: "start" | "middle" | "end"; rot?: number; size?: number }
+export type Drawing = { w: number; h: number; strokes: string[]; labels: Label[] }
+
+const f = (n: number) => Math.round(n * 10) / 10
+const line = (...pts: Pt[]) => pts.map((p, i) => `${i ? "L" : "M"}${f(p[0])} ${f(p[1])}`).join("")
+const rect = (x: number, y: number, w: number, h: number) => line([x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y])
+
+/** A dashed line as separate short strokes, so it can still draw itself. */
+function dashed(a: Pt, b: Pt, dash = 7, gap = 5) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const ux = (b[0] - a[0]) / len
+  const uy = (b[1] - a[1]) / len
+  let d = ""
+  for (let s = 0; s < len; s += dash + gap) {
+    const e = Math.min(len, s + dash)
+    d += line([a[0] + ux * s, a[1] + uy * s], [a[0] + ux * e, a[1] + uy * e])
+  }
+  return d
+}
+const dashedPath = (pts: Pt[]) => pts.slice(1).map((p, i) => dashed(pts[i], p)).join("")
+
+/** A dimension line with architectural slash ticks and extension lines back to the object. */
+function dim(a: Pt, b: Pt, ext: number) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const ux = (b[0] - a[0]) / len
+  const uy = (b[1] - a[1]) / len
+  // extension lines run perpendicular, towards the drawing (`ext` px), and a little past the line
+  const nx = -uy
+  const ny = ux
+  const tick = (p: Pt) => line([p[0] - 4 * (ux - nx), p[1] - 4 * (uy - ny)], [p[0] + 4 * (ux - nx), p[1] + 4 * (uy - ny)])
+  const extLine = (p: Pt) => line([p[0] - nx * 4, p[1] - ny * 4], [p[0] + nx * ext, p[1] + ny * ext])
+  return [line(a, b), tick(a) + tick(b), extLine(a) + extLine(b)]
+}
+
+/** Top-down roof plan: a hip roof with a front cross gable, valleys, a chimney and a north arrow. */
+const roofPlan: Drawing = {
+  w: 520,
+  h: 420,
+  strokes: [
+    // eaves of the main hip and the front gable
+    line([40, 250], [40, 70], [420, 70], [420, 250], [370, 250]),
+    line([250, 250], [40, 250]),
+    line([250, 250], [250, 350], [370, 350], [370, 250]),
+    // ridge, hips and valleys
+    line([130, 160], [330, 160]),
+    line([40, 70], [130, 160]) + line([40, 250], [130, 160]),
+    line([420, 70], [330, 160]) + line([420, 250], [330, 160]),
+    line([310, 190], [310, 350]),
+    line([250, 250], [310, 190]) + line([370, 250], [310, 190]),
+    // walls below the eaves
+    dashedPath([[52, 82], [408, 82], [408, 238], [358, 238], [358, 338], [262, 338], [262, 238], [52, 238], [52, 82]]),
+    // chimney
+    rect(168, 96, 22, 22) + line([168, 96], [190, 118]) + line([190, 96], [168, 118]),
+    // slope arrows on the front faces
+    line([200, 215], [200, 240]) + line([195, 233], [200, 240], [205, 233]),
+    line([340, 290], [340, 320]) + line([335, 313], [340, 320], [345, 313]),
+    ...dim([40, 36], [420, 36], 28),
+    ...dim([14, 70], [14, 250], 20),
+    // north arrow
+    "M490 330a22 22 0 1 0 -0.1 0",
+    line([468, 382], [468, 318]) + line([462, 330], [468, 318], [474, 330]),
+  ],
+  labels: [
+    { x: 230, y: 28, t: "38'-0\"", anchor: "middle" },
+    { x: 8, y: 160, t: "18'-0\"", anchor: "middle", rot: -90 },
+    { x: 215, y: 232, t: "6/12" },
+    { x: 468, y: 306, t: "N", anchor: "middle" },
+    { x: 40, y: 400, t: "ROOF PLAN   1/8\" = 1'-0\"", size: 11 },
+  ],
+}
+
+/** Gable section: rafters at 6/12 over a ceiling joist, king post and struts, with a span dimension. */
+const gableSection: Drawing = {
+  w: 520,
+  h: 380,
+  strokes: [
+    // rafters, top and underside, with fascia boards at the tails
+    line([30, 275], [260, 160], [490, 275]),
+    line([30, 287], [260, 172], [490, 287]),
+    line([30, 275], [30, 287]) + line([490, 275], [490, 287]),
+    // ceiling joist
+    line([60, 260], [460, 260]) + line([60, 268], [460, 268]),
+    // walls, cut below
+    line([60, 268], [60, 330]) + line([72, 268], [72, 330]),
+    line([448, 268], [448, 330]) + line([460, 268], [460, 330]),
+    // king post and struts
+    line([260, 172], [260, 260]),
+    line([254, 258], [160, 222]) + line([266, 258], [360, 222]),
+    // centre line through the ridge
+    dashed([260, 118], [260, 345], 14, 4),
+    // pitch triangle on the right slope
+    line([380, 220], [440, 220], [440, 250]),
+    ...dim([60, 352], [460, 352], 18),
+  ],
+  labels: [
+    { x: 410, y: 214, t: "12", anchor: "middle" },
+    { x: 446, y: 239, t: "6" },
+    { x: 260, y: 344, t: "32'-0\"", anchor: "middle" },
+    { x: 266, y: 128, t: "RIDGE" },
+    { x: 30, y: 374, t: "SECTION A-A", size: 11 },
+  ],
+}
+
+/** Fink truss with gusset plates and a callout at the heel. */
+const truss: Drawing = {
+  w: 580,
+  h: 260,
+  strokes: [
+    line([20, 180], [290, 45], [560, 180]),
+    line([20, 180], [560, 180]) + line([28, 188], [552, 188]) + line([20, 180], [28, 188]) + line([560, 180], [552, 188]),
+    // tails past the heel
+    line([20, 180], [2, 189]) + line([560, 180], [578, 189]),
+    // webs
+    line([200, 180], [155, 112.5]) + line([200, 180], [290, 45]),
+    line([380, 180], [290, 45]) + line([380, 180], [425, 112.5]),
+    // gusset plates at the joints
+    rect(282, 44, 16, 12) + rect(192, 176, 16, 12) + rect(372, 176, 16, 12),
+    rect(148, 108, 14, 10) + rect(418, 108, 14, 10),
+    rect(22, 174, 18, 12) + rect(540, 174, 18, 12),
+    // detail callout at the left heel
+    "M66 180a36 36 0 1 0 -0.1 0",
+    line([56, 152], [96, 118], [128, 118]),
+    ...dim([20, 222], [560, 222], 30),
+  ],
+  labels: [
+    { x: 132, y: 122, t: "DETAIL A" },
+    { x: 290, y: 214, t: "26'-0\"", anchor: "middle" },
+    { x: 20, y: 252, t: "TRUSS T1   24\" O.C.", size: 11 },
+  ],
+}
+
+/** Eave detail: shingle courses on decking, rafter tail, fascia, drip edge, gutter and soffit. */
+const eave: Drawing = (() => {
+  const deck = (x: number) => 150 - (x - 60) * 0.5
+  const shingles: string[] = []
+  for (let k = 0; k < 7; k++) {
+    const x0 = 56 + k * 40
+    const x1 = Math.min(x0 + 44, 340)
+    shingles.push(line([x0, deck(x0) - 6], [x1, deck(x1) - 6]) + line([x0, deck(x0) - 6], [x0, deck(x0) - 1]))
+  }
+  return {
+    w: 420,
+    h: 330,
+    strokes: [
+      // decking and rafter
+      line([60, 150], [340, 10]),
+      line([60, 158], [340, 18]),
+      line([60, 150], [60, 185]) + line([60, 185], [340, 45]),
+      // fascia and drip edge
+      rect(52, 146, 8, 50),
+      line([58, 147], [48, 151], [48, 160]),
+      ...shingles,
+      // K-style gutter on its hanger
+      line([52, 160], [52, 202], [24, 202]) + "M24 202Q16 202 16 192L16 178L10 172",
+      line([52, 164], [14, 172]),
+      // soffit, top plate and wall
+      line([60, 196], [150, 196]),
+      rect(150, 128, 24, 12),
+      line([150, 140], [150, 300]) + line([174, 140], [174, 300]),
+      dashed([150, 300], [174, 300], 4, 3),
+      // pitch triangle above the roof
+      line([240, 60], [240, 30], [300, 30]),
+      ...dim([10, 238], [150, 238], 34),
+    ],
+    labels: [
+      { x: 270, y: 24, t: "12", anchor: "middle" },
+      { x: 232, y: 50, t: "6", anchor: "end" },
+      { x: 80, y: 252, t: "1'-4\"", anchor: "middle" },
+      { x: 190, y: 220, t: "SOFFIT VENT" },
+      { x: 10, y: 322, t: "EAVE DETAIL   1\" = 1'-0\"", size: 11 },
+    ],
+  }
+})()
+
+export const drawings = { roofPlan, gableSection, truss, eave }
+
+/**
+ * One drawing, positioned by `className` (absolute, inside a relative section). It draws itself
+ * stroke by stroke while it crosses the screen, and is finished before it leaves.
+ */
+export function Plan({ drawing, className = "" }: { drawing: Drawing; className?: string }) {
+  const svg = useRef<SVGSVGElement>(null)
+
+  useLayoutEffect(() => {
+    const el = svg.current!
+    const paths = Array.from(el.querySelectorAll<SVGPathElement>("path"))
+    const labels = Array.from(el.querySelectorAll<SVGTextElement>("text"))
+    const lens = paths.map((p) => p.getTotalLength() + 1)
+    paths.forEach((p, i) => (p.style.strokeDasharray = `${lens[i]} ${lens[i]}`))
+    // strokes start one after another across the first 80% of the scroll, overlapping
+    const n = paths.length
+    const dur = 0.22
+    const render = (prog: number) => {
+      for (let i = 0; i < n; i++) {
+        const s = (0.8 - dur) * (i / Math.max(1, n - 1))
+        const t = Math.min(1, Math.max(0, (prog - s) / dur))
+        paths[i].style.strokeDashoffset = String((1 - t) * lens[i])
+      }
+      const o = Math.min(1, Math.max(0, (prog - 0.72) / 0.2))
+      labels.forEach((l) => (l.style.opacity = String(o)))
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      render(1)
+      return
+    }
+    render(0)
+    const state = { p: 0 }
+    const tween = gsap.to(state, {
+      p: 1,
+      ease: "none",
+      onUpdate: () => render(state.p),
+      scrollTrigger: { trigger: el, start: "top 95%", end: "center 40%", scrub: 1 },
+    })
+    return () => {
+      tween.scrollTrigger?.kill()
+      tween.kill()
+    }
+  }, [drawing])
+
+  return (
+    <svg
+      ref={svg}
+      aria-hidden
+      viewBox={`0 0 ${drawing.w} ${drawing.h}`}
+      className={`pointer-events-none absolute hidden select-none opacity-[0.16] md:block ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {drawing.strokes.map((d, i) => (
+        <path key={i} d={d} />
+      ))}
+      {drawing.labels.map((l, i) => (
+        <text
+          key={i}
+          x={l.x}
+          y={l.y}
+          textAnchor={l.anchor ?? "start"}
+          transform={l.rot ? `rotate(${l.rot} ${l.x} ${l.y})` : undefined}
+          fill="currentColor"
+          stroke="none"
+          fontSize={l.size ?? 10}
+          letterSpacing={1.2}
+          className="font-sans"
+        >
+          {l.t}
+        </text>
+      ))}
+    </svg>
+  )
+}

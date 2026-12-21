@@ -4,7 +4,7 @@ export function Field({ label, ...props }: { label: string } & ComponentProps<"i
   return (
     <label className="flex flex-col gap-1 text-sm">
       {label}
-      <input className="rounded border border-neutral-300 px-3 py-2 text-base" {...props} />
+      <input className="border border-neutral-300 px-3 py-2 text-base" {...props} />
     </label>
   )
 }
@@ -12,7 +12,7 @@ export function Field({ label, ...props }: { label: string } & ComponentProps<"i
 export function Button(props: ComponentProps<"button">) {
   return (
     <button
-      className="rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
+      className="bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
       {...props}
     />
   )

@@ -5,6 +5,9 @@ import { Admin } from "./site/admin.tsx"
 import { Contact } from "./site/contact.tsx"
 import { FaqPage } from "./site/faq.tsx"
 import { Home } from "./site/home.tsx"
+import { ServicePage, ServicesPage } from "./site/services.tsx"
+import { ProjectPage, WorkPage } from "./site/work.tsx"
+import { ServiceAreaPage } from "./site/service-area.tsx"
 import { Rise, TransitionProvider, usePageMotion, useScrollToTopOnRoute, useSmoothScroll } from "./site/motion.tsx"
 import { Footer } from "./site/footer.tsx"
 import { Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
@@ -12,7 +15,7 @@ import { Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 function App() {
   useSmoothScroll()
   useEffect(() => {
-    // only pill buttons click (data-cuelume-tap); chimes are kept for results (area check, form sent)
+    // only buttons click (data-cuelume-tap); chimes are kept for results (area check, form sent)
     document.body.dataset.cuelumeEmphasis = "subtle"
     document.body.dataset.cuelumeTheme = "mech"
     const unbind = bind()
@@ -39,8 +42,13 @@ function Pages() {
     <main key={pathname}>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/services/:slug" element={<ServicePage />} />
+        <Route path="/past-work" element={<WorkPage />} />
+        <Route path="/past-work/:slug" element={<ProjectPage />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/faq" element={<FaqPage />} />
+        <Route path="/service-area" element={<ServiceAreaPage />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<Placeholder />} />
       </Routes>
@@ -49,7 +57,7 @@ function Pages() {
   )
 }
 
-/* Pages outside this build (about, services, past work) land here for now. */
+/* Pages outside this build (about, service area) land here for now. */
 function Placeholder() {
   const root = usePageMotion()
   return (
@@ -67,7 +75,7 @@ function Placeholder() {
 export default App
 
 /**
- * A tactile tick when the pointer moves onto something marked [data-hover-sound]: the pill
+ * A tactile tick when the pointer moves onto something marked [data-hover-sound]: the
  * buttons, the map's controls and the past work rows (requested; cuelume's own guidance avoids
  * hover sounds, so it is kept to those and rate-limited).
  */

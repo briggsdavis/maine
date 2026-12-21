@@ -1,0 +1,308 @@
+import gsap from "gsap"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
+import { useAction, useQuery } from "convex/react"
+import { play } from "cuelume"
+import { api } from "../../convex/_generated/api"
+import { defaultArea, insideArea, ZoneMap } from "./map"
+import { setScrollLocked } from "./motion"
+import { Button, LinkButton } from "./shell"
+
+/**
+ * The service area checker shared by the home page and the service area page: a panel with a
+ * zip code search and an address search, beside the zone map (which can also be clicked).
+ */
+export function AreaFinder({ className = "", short = false }: { className?: string; short?: boolean }) {
+  const finder = useAreaFinder()
+  return (
+    <div className={`grid gap-8 md:grid-cols-12 ${short ? "md:h-[480px]" : "md:h-[600px]"} ${className}`}>
+      <div data-reveal data-stagger="0.06" className="flex flex-col border border-red-deep/30 p-6 md:col-span-4 md:p-8">
+        <h3 data-stagger-item className="font-display text-[1.6rem] leading-tight md:text-[2rem]">
+          Check your address
+        </h3>
+        <p data-stagger-item className="mt-2 text-sm opacity-75">
+          Search by zip code or street address, or click your house on the map.
+        </p>
+        <SearchField
+          label="Zip code"
+          placeholder="15222"
+          inputMode="numeric"
+          maxLength={5}
+          busy={finder.status === "looking"}
+          check={(v) => (/^\d{5}$/.test(v) ? "" : "Enter a 5 digit zip code.")}
+          onSearch={(zip) => finder.search(`${zip}, Pennsylvania, USA`, `Zip ${zip}`)}
+        />
+        <SearchField
+          label="Street address"
+          placeholder="2120 Penn Avenue, Pittsburgh"
+          busy={finder.status === "looking"}
+          check={(v) => (v.trim().length > 4 ? "" : "Enter a street and number.")}
+          onSearch={(address) => finder.search(address)}
+        />
+        <div data-stagger-item className="mt-auto pt-8 text-sm" aria-live="polite">
+          {finder.status === "missing" && <p>We could not find that. Try adding the street number and zip.</p>}
+          {finder.status !== "missing" && finder.found && (
+            <p>
+              <span className="font-semibold">{finder.found.label}</span>{" "}
+              {finder.found.inside ? "is inside our service area." : "is outside our service area, but call us anyway."}
+            </p>
+          )}
+        </div>
+      </div>
+      <div data-reveal className="relative h-[520px] md:col-span-8 md:h-auto">
+        <Expandable>{(ctl) => <AreaMap finder={finder} ctl={ctl} />}</Expandable>
+      </div>
+    </div>
+  )
+}
+
+function SearchField({
+  label,
+  placeholder,
+  inputMode,
+  maxLength,
+  busy,
+  check,
+  onSearch,
+}: {
+  label: string
+  placeholder: string
+  inputMode?: "numeric"
+  maxLength?: number
+  busy: boolean
+  check: (v: string) => string
+  onSearch: (v: string) => Promise<void>
+}) {
+  const [value, setValue] = useState("")
+  const [error, setError] = useState("")
+  return (
+    <form
+      data-stagger-item
+      className="mt-7"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const problem = check(value)
+        setError(problem)
+        if (!problem) void onSearch(value.trim())
+      }}
+    >
+      <label className="block">
+        <span className="text-[11px] uppercase tracking-[0.22em] opacity-60">{label}</span>
+        <span className="mt-2 flex gap-5">
+          <input
+            data-cuelume-type=""
+            value={value}
+            inputMode={inputMode}
+            maxLength={maxLength}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder={placeholder}
+            className="min-w-0 flex-1 border border-red-deep/30 bg-red-deep/[0.04] px-4 py-2.5 text-base text-red-deep outline-none transition-colors placeholder:text-red-deep/40 focus:border-red"
+          />
+          <Button size="sm" arrow={false} disabled={busy}>
+            Check
+          </Button>
+        </span>
+      </label>
+      {error && <p className="mt-2 text-xs">{error}</p>}
+    </form>
+  )
+}
+
+type ExpandCtl = { expanded: boolean; open: () => void; close: () => void }
+type Box = { x: number; y: number; w: number; h: number }
+
+/**
+ * Keeps its content in a fixed layer that tracks the slot in the page, so it can morph out to
+ * the middle of the screen at 80% size and back. Rendered into <body> because the section is
+ * transformed by parallax, which would trap a fixed element.
+ */
+function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
+  const slot = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  const [phase, setPhase] = useState<"small" | "big" | "closing">("small")
+  const mode = useRef<"follow" | "anim" | "big">("follow")
+  const box = useRef<Box>({ x: 0, y: 0, w: 0, h: 0 })
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useEffect(() => setHost(document.body), [])
+
+  const target = (): Box => {
+    const w = window.innerWidth * 0.8
+    const h = window.innerHeight * 0.8
+    return { x: (window.innerWidth - w) / 2, y: (window.innerHeight - h) / 2, w, h }
+  }
+  const slotBox = (): Box => {
+    const b = slot.current!.getBoundingClientRect()
+    return { x: b.left, y: b.top, w: b.width, h: b.height }
+  }
+
+  useEffect(() => {
+    if (!host) return
+    const tick = () => {
+      const f = frame.current
+      const s = slot.current
+      if (!f || !s) return
+      if (mode.current === "follow") {
+        Object.assign(box.current, slotBox())
+        // mirror the slot's reveal and page-exit fades
+        f.style.opacity = getComputedStyle(s.parentElement!).opacity
+      } else if (mode.current === "big") Object.assign(box.current, target())
+      const b = box.current
+      f.style.transform = `translate(${b.x}px, ${b.y}px)`
+      f.style.width = `${b.w}px`
+      f.style.height = `${b.h}px`
+    }
+    gsap.ticker.add(tick)
+    return () => gsap.ticker.remove(tick)
+  }, [host])
+
+  const open = () => {
+    if (mode.current !== "follow") return
+    mode.current = "anim"
+    setPhase("big")
+    setScrollLocked(true)
+    gsap.to(box.current, { ...target(), duration: 0.9, ease: "expo.inOut", onComplete: () => void (mode.current = "big") })
+  }
+  const close = () => {
+    if (mode.current === "follow") return
+    mode.current = "anim"
+    setPhase("closing")
+    gsap.killTweensOf(box.current)
+    gsap.to(box.current, {
+      ...slotBox(),
+      duration: 0.8,
+      ease: "expo.inOut",
+      onComplete: () => {
+        mode.current = "follow"
+        setPhase("small")
+        setScrollLocked(false)
+      },
+    })
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close()
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      if (mode.current !== "follow") setScrollLocked(false)
+    }
+  })
+
+  const lifted = phase !== "small"
+  return (
+    <>
+      <div ref={slot} className="absolute inset-0" />
+      {host &&
+        createPortal(
+          <>
+            <div
+              onClick={close}
+              className={`fixed inset-0 z-[65] bg-black/55 backdrop-blur-[2px] transition-opacity duration-700 ${
+                phase === "big" ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            />
+            <div
+              ref={frame}
+              data-theme="dark"
+              style={{ opacity: 0 }}
+              className={`fixed left-0 top-0 overflow-hidden ${lifted ? "z-[70] shadow-2xl" : "z-20"}`}
+            >
+              {children({ expanded: phase === "big", open, close })}
+            </div>
+          </>,
+          host,
+        )}
+    </>
+  )
+}
+
+type Found = { lon: number; lat: number; label: string; inside: boolean }
+
+/** Shared state for the map: where the client is looking and whether it is inside the zone. */
+function useAreaFinder() {
+  const saved = useQuery(api.serviceArea.get)
+  const polygons = saved ?? defaultArea
+  const geocode = useAction(api.serviceArea.geocode)
+  const [found, setFound] = useState<Found | null>(null)
+  const [status, setStatus] = useState<"idle" | "looking" | "missing">("idle")
+
+  const settle = (p: { lon: number; lat: number }, label: string) => {
+    const inside = insideArea(polygons, p)
+    setFound({ ...p, label, inside })
+    play(inside ? "success" : "warning", { emphasis: "subtle" })
+  }
+  const search = async (q: string, label?: string) => {
+    if (!q.trim()) return
+    setStatus("looking")
+    try {
+      const hit = await geocode({ q })
+      if (!hit) {
+        setStatus("missing")
+        play("error", { emphasis: "subtle" })
+        return
+      }
+      setStatus("idle")
+      settle(hit, label ?? hit.label)
+    } catch {
+      setStatus("missing")
+    }
+  }
+  const pick = (p: { lon: number; lat: number }) => {
+    setStatus("idle")
+    settle(p, "Pinned location")
+  }
+  return { polygons, found, status, search, pick, clear: () => setFound(null) }
+}
+
+function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ctl: ExpandCtl }) {
+  const { found } = finder
+  return (
+    <>
+      <ZoneMap
+        className="absolute inset-0"
+        polygons={finder.polygons}
+        pin={found}
+        onPick={finder.pick}
+        popup={
+          found && (
+            <div className="bg-cream p-4 text-red-deep shadow-xl">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-xs opacity-60">{found.label}</p>
+                <button data-hover-sound aria-label="Close" onClick={finder.clear} className="-mr-1 -mt-1 px-1 text-lg leading-none opacity-60 hover:opacity-100">
+                  ×
+                </button>
+              </div>
+              <p className="mt-1 text-base font-semibold">{found.inside ? "You are inside our service area" : "You are outside our service area"}</p>
+              <p className="mt-1 text-sm opacity-75">
+                {found.inside ? "Book a free inspection and we will be in touch." : "Give us a call anyway, we often travel for larger jobs."}
+              </p>
+              <div className="mt-3">
+                <LinkButton to="/contact" size="sm">
+                  {found.inside ? "Book inspection" : "Contact us"}
+                </LinkButton>
+              </div>
+            </div>
+          )
+        }
+      />
+      <button
+        data-hover-sound
+        aria-label={ctl.expanded ? "Close map" : "Expand map"}
+        onClick={ctl.expanded ? ctl.close : ctl.open}
+        className="absolute right-4 top-4 grid h-11 w-11 place-items-center bg-cream text-red shadow-lg transition-colors duration-500 hover:bg-red hover:text-cream"
+      >
+        {ctl.expanded ? (
+          <span className="relative h-4 w-4">
+            <span className="absolute left-0 top-1/2 h-px w-4 rotate-45 bg-current" />
+            <span className="absolute left-0 top-1/2 h-px w-4 -rotate-45 bg-current" />
+          </span>
+        ) : (
+          <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.4">
+            <path d="M10 2h4v4M6 14H2v-4M14 2 9.5 6.5M2 14l4.5-4.5" />
+          </svg>
+        )}
+      </button>
+    </>
+  )
+}
+

@@ -30,34 +30,75 @@ export function Logo({ className = "", variant = "full" }: { className?: string;
   )
 }
 
-/* ---------- pill button that inverts on hover ---------- */
+/* ---------- bracketed button ---------- */
 
-type Tone = "red" | "cream"
-const tones: Record<Tone, string> = {
-  red: "border-red bg-red text-cream hover:bg-cream hover:text-red",
-  cream: "border-cream bg-cream text-red hover:bg-red hover:text-cream",
+/*
+ * A filled block with the label in spaced capitals, a small boxed arrow, and drafting corner marks
+ * just outside its corners. Hovering thickens and lengthens the corner marks.
+ *   red   red block for cream backgrounds
+ *   cream cream block for red backgrounds and photos
+ *   ghost no fill, in the surrounding text colour
+ */
+type Tone = "red" | "cream" | "ghost"
+type Size = "md" | "sm"
+const fills: Record<Tone, { block: string; box: string; marks: string }> = {
+  red: { block: "bg-red text-cream", box: "border-cream bg-cream text-red", marks: "border-red" },
+  cream: { block: "bg-cream text-red", box: "border-red bg-red text-cream", marks: "border-cream" },
+  ghost: { block: "bg-current/[0.08] text-current", box: "border-current", marks: "border-current" },
 }
-export const pill =
-  "inline-flex items-center justify-center rounded-full border px-6 py-3 text-sm font-medium tracking-wide transition-colors duration-500 ease-out disabled:opacity-50"
 
-export function Button({ tone = "red", className = "", ...props }: { tone?: Tone } & ComponentProps<"button">) {
-  return <button data-cuelume-tap="" data-hover-sound className={`${pill} ${tones[tone]} ${className}`} {...props} />
+export function buttonClass(tone: Tone = "red", size: Size = "md", className = "") {
+  const pad = size === "sm" ? "gap-3 px-4 py-2 text-[11px]" : "gap-4 px-6 py-2.5 text-[13px]"
+  return `group/btn relative inline-flex items-center justify-center font-semibold uppercase tracking-[0.2em] disabled:opacity-50 ${pad} ${fills[tone].block} ${className}`
+}
+
+/** The inside of a button: label, boxed arrow and the four corner marks. */
+export function ButtonInner({ tone = "red", size = "md", arrow = true, children }: { tone?: Tone; size?: Size; arrow?: boolean; children: ReactNode }) {
+  const mark = `pointer-events-none absolute h-2.5 w-2.5 ${fills[tone].marks} transition-all duration-300 ease-out group-hover/btn:h-3.5 group-hover/btn:w-3.5`
+  const box = size === "sm" ? "h-6 w-6" : "h-8 w-8"
+  return (
+    <>
+      <span>{children}</span>
+      {arrow && (
+        <span className={`grid shrink-0 place-items-center border ${box} ${fills[tone].box}`}>
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" className="h-3 w-3" aria-hidden>
+            <path d="M1 6h9.5M6.5 2l4 4-4 4" />
+          </svg>
+        </span>
+      )}
+      <span className={`${mark} -left-1.5 -top-1.5 border-l border-t group-hover/btn:border-l-2 group-hover/btn:border-t-2`} />
+      <span className={`${mark} -right-1.5 -top-1.5 border-r border-t group-hover/btn:border-r-2 group-hover/btn:border-t-2`} />
+      <span className={`${mark} -bottom-1.5 -left-1.5 border-b border-l group-hover/btn:border-b-2 group-hover/btn:border-l-2`} />
+      <span className={`${mark} -bottom-1.5 -right-1.5 border-b border-r group-hover/btn:border-b-2 group-hover/btn:border-r-2`} />
+    </>
+  )
+}
+
+type BtnOpts = { tone?: Tone; size?: Size; arrow?: boolean }
+
+export function Button({ tone = "red", size = "md", arrow = true, className = "", children, ...props }: BtnOpts & ComponentProps<"button">) {
+  return (
+    <button data-cuelume-tap="" data-hover-sound className={buttonClass(tone, size, className)} {...props}>
+      <ButtonInner tone={tone} size={size} arrow={arrow}>
+        {children}
+      </ButtonInner>
+    </button>
+  )
 }
 
 export function LinkButton({
   tone = "red",
+  size = "md",
+  arrow = true,
   className = "",
   to,
   children,
-}: {
-  tone?: Tone
-  className?: string
-  to: string
-  children: ReactNode
-}) {
+}: BtnOpts & { className?: string; to: string; children: ReactNode }) {
   return (
-    <TLink data-cuelume-tap="" data-hover-sound to={to} className={`${pill} ${tones[tone]} ${className}`}>
-      {children}
+    <TLink data-cuelume-tap="" data-hover-sound to={to} className={buttonClass(tone, size, className)}>
+      <ButtonInner tone={tone} size={size} arrow={arrow}>
+        {children}
+      </ButtonInner>
     </TLink>
   )
 }
@@ -102,24 +143,54 @@ function useNavOnDark() {
   return dark
 }
 
+/**
+ * Has the page scrolled far enough for the nav to sit on its own cream bar? On the home page
+ * that is as soon as it leaves the very top; every other page always has it.
+ */
+function useNavBar() {
+  const [on, setOn] = useState(false)
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const check = () => {
+      setOn(pathname === "/" ? window.scrollY > 1 : true)
+    }
+    check()
+    window.addEventListener("scroll", check, { passive: true })
+    window.addEventListener("resize", check)
+    return () => {
+      window.removeEventListener("scroll", check)
+      window.removeEventListener("resize", check)
+    }
+  }, [pathname])
+  return on
+}
+
 export function Nav() {
   const [open, setOpen] = useState(false)
   const onDark = useNavOnDark()
-  const light = open || onDark
+  const bar = useNavBar() && !open
+  const light = open || (onDark && !bar)
   const go = useGo()
 
   return (
     <>
       <Menu open={open} close={() => setOpen(false)} />
       <header
-        className={`pointer-events-none fixed inset-x-0 top-[5px] z-50 flex items-center justify-between px-6 py-5 transition-colors duration-500 md:px-12 ${
-          light ? "text-cream" : "text-red"
-        }`}
+        className={`pointer-events-none fixed inset-x-0 top-[5px] z-50 flex items-center justify-between px-6 transition-[color,padding] duration-500 md:px-12 ${
+          bar ? "py-3" : "py-5"
+        } ${light ? "text-cream" : "text-red"}`}
       >
-        <TLink to="/" onClick={() => setOpen(false)} className="pointer-events-auto">
+        {/* the cream bar, with a soft shadow, once the page has scrolled */}
+        <span
+          aria-hidden
+          className={`absolute inset-x-0 -top-[5px] bottom-0 bg-cream shadow-[0_8px_24px_-14px_rgba(76,28,15,0.55)] transition-opacity duration-500 ${
+            bar ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        <TLink to="/" onClick={() => setOpen(false)} className="pointer-events-auto relative">
           <Logo variant="icon" className="w-12 md:w-14" />
         </TLink>
-        <div className="pointer-events-auto flex items-center gap-4">
+        <div className="pointer-events-auto relative flex items-center gap-4">
           <button
             data-cuelume-tap=""
             data-hover-sound
@@ -127,11 +198,11 @@ export function Nav() {
               setOpen(false)
               go("/contact")
             }}
-            className={`${pill} hidden border-current px-5 py-2.5 sm:inline-flex ${
-              light ? "hover:bg-cream hover:text-red" : "hover:bg-red hover:text-cream"
-            }`}
+            className={buttonClass(open || !bar ? "cream" : "red", "sm", "hidden sm:inline-flex")}
           >
-            Contact
+            <ButtonInner tone={open || !bar ? "cream" : "red"} size="sm" arrow={false}>
+              Contact
+            </ButtonInner>
           </button>
           <button
             aria-label={open ? "Close menu" : "Open menu"}
@@ -201,8 +272,9 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
   }, [close])
 
   const nav = (to: string) => {
+    // the menu wipes away while the page makes its exit, rather than one after the other
     close()
-    setTimeout(() => go(to), 450)
+    go(to)
   }
 
   return (
@@ -259,8 +331,7 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
 /* ---------- crosshair cursor ---------- */
 
 export function Cursor() {
-  const h = useRef<HTMLDivElement>(null)
-  const v = useRef<HTMLDivElement>(null)
+  const cross = useRef<HTMLDivElement>(null)
   const dot = useRef<HTMLDivElement>(null)
   const [fine, setFine] = useState(false)
 
@@ -272,14 +343,15 @@ export function Cursor() {
   useEffect(() => {
     if (!fine) return
     document.documentElement.classList.add("has-cursor")
-    const xTo = [gsap.quickTo(v.current, "x", { duration: 0.25, ease: "power3" }), gsap.quickTo(dot.current, "x", { duration: 0.12, ease: "power3" })]
-    const yTo = [gsap.quickTo(h.current, "y", { duration: 0.25, ease: "power3" }), gsap.quickTo(dot.current, "y", { duration: 0.12, ease: "power3" })]
+    const xTo = [gsap.quickTo(cross.current, "x", { duration: 0.25, ease: "power3" }), gsap.quickTo(dot.current, "x", { duration: 0.12, ease: "power3" })]
+    const yTo = [gsap.quickTo(cross.current, "y", { duration: 0.25, ease: "power3" }), gsap.quickTo(dot.current, "y", { duration: 0.12, ease: "power3" })]
     let last: PointerEvent | null = null
     let recheck = 0
     const paint = () => {
       if (!last) return
       const el = document.elementFromPoint(last.clientX, last.clientY)
       const { color, interactive } = contrastAt(el)
+      gsap.to(cross.current, { color, duration: 0.3, overwrite: "auto" })
       gsap.to(dot.current, {
         borderColor: color,
         backgroundColor: interactive ? color : "rgba(0,0,0,0)",
@@ -292,13 +364,13 @@ export function Cursor() {
       last = e
       xTo.forEach((f) => f(e.clientX))
       yTo.forEach((f) => f(e.clientY))
-      gsap.to([h.current, v.current, dot.current], { opacity: 1, duration: 0.3, overwrite: "auto" })
+      gsap.to([cross.current, dot.current], { opacity: 1, duration: 0.3, overwrite: "auto" })
       paint()
       // hovered buttons swap colours over ~500ms; look again once that settles
       clearTimeout(recheck)
       recheck = window.setTimeout(paint, 550)
     }
-    const leave = () => gsap.to([h.current, v.current, dot.current], { opacity: 0, duration: 0.3 })
+    const leave = () => gsap.to([cross.current, dot.current], { opacity: 0, duration: 0.3 })
     window.addEventListener("pointermove", move)
     window.addEventListener("scroll", paint, { passive: true })
     document.addEventListener("pointerleave", leave)
@@ -314,13 +386,13 @@ export function Cursor() {
   if (!fine) return null
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[100]">
-      <div className="absolute inset-0 mix-blend-difference">
-      <div ref={h} className="absolute inset-x-0 top-0 h-px bg-white/15 opacity-0" />
-      <div
-        ref={v}
-        className="absolute inset-y-0 left-0 w-px opacity-0"
-        style={{ backgroundImage: "linear-gradient(to bottom, rgb(255 255 255 / 0.2) 50%, transparent 50%)", backgroundSize: "1px 6px" }}
-      />
+      {/* four short ticks, about a centimetre long, that stop at the circle rather than crossing
+          it; red, or cream over red and photos, so they always show */}
+      <div ref={cross} className="absolute left-0 top-0 text-red opacity-0">
+        <div className="absolute -left-[38px] top-0 h-px w-[29px] bg-current" />
+        <div className="absolute left-[9px] top-0 h-px w-[29px] bg-current" />
+        <div className="absolute -top-[38px] left-0 h-[29px] w-px bg-current" />
+        <div className="absolute left-0 top-[9px] h-[29px] w-px bg-current" />
       </div>
       <div ref={dot} className="absolute left-0 top-0 -ml-[5px] -mt-[5px] h-[10px] w-[10px] rounded-full border border-red opacity-0" />
     </div>
@@ -374,6 +446,69 @@ export function Rulers() {
           <span className="absolute h-3 w-px bg-current" />
         </span>
       ))}
+    </div>
+  )
+}
+
+/* ---------- arrows and back links ---------- */
+
+export function Arrow({ dir = "right", className = "" }: { dir?: "right" | "left"; className?: string }) {
+  return (
+    <svg viewBox="0 0 20 12" fill="none" stroke="currentColor" strokeWidth="1.4" className={`h-3 w-5 ${dir === "left" ? "rotate-180" : ""} ${className}`} aria-hidden>
+      <path d="M0 6h18M13 1l5 5-5 5" />
+    </svg>
+  )
+}
+
+/** Text link back to a listing page, its arrow nudging left on hover. */
+export function BackLink({ to, children, className = "" }: { to: string; children: ReactNode; className?: string }) {
+  return (
+    <TLink to={to} className={`group inline-flex items-center gap-3 text-sm opacity-80 transition-opacity hover:opacity-100 ${className}`}>
+      <Arrow dir="left" className="transition-transform duration-500 group-hover:-translate-x-1.5" />
+      {children}
+    </TLink>
+  )
+}
+
+/* ---------- boxed info grid, like a title block on a drawing ---------- */
+
+export type Info = { label: string; value: ReactNode; accent?: boolean; wide?: boolean }
+
+/**
+ * Short facts in ruled boxes: small spaced capitals for the label, the value under it. The
+ * frame's lines run a little past its corners, as on a drafting sheet. `tone` is the background
+ * it sits on.
+ */
+export function InfoGrid({
+  items,
+  cols = 2,
+  tone = "light",
+  valueClassName = "text-base uppercase tracking-[0.12em] md:text-lg",
+  className = "",
+}: {
+  items: Info[]
+  cols?: 2 | 4
+  tone?: "light" | "dark"
+  valueClassName?: string
+  className?: string
+}) {
+  const rule = tone === "dark" ? "border-cream/25" : "border-red-deep/20"
+  const line = tone === "dark" ? "bg-cream/25" : "bg-red-deep/20"
+  const accent = tone === "dark" ? "text-tan" : "text-red"
+  return (
+    <div data-reveal className={`relative ${className}`}>
+      <span className={`absolute -left-3 -right-3 top-0 h-px ${line}`} />
+      <span className={`absolute -left-3 -right-3 bottom-0 h-px ${line}`} />
+      <span className={`absolute -bottom-3 -top-3 left-0 w-px ${line}`} />
+      <span className={`absolute -bottom-3 -top-3 right-0 w-px ${line}`} />
+      <dl className={`grid overflow-hidden ${cols === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}>
+        {items.map((it) => (
+          <div key={it.label} className={`-ml-px -mt-px border-l border-t ${rule} px-5 py-5 md:px-7 md:py-6 ${it.wide ? "col-span-2" : ""}`}>
+            <dt className="text-[11px] uppercase tracking-[0.22em] opacity-60">{it.label}</dt>
+            <dd className={`mt-2 ${valueClassName} ${it.accent ? accent : ""}`}>{it.value}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }

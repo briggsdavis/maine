@@ -2,7 +2,7 @@ import gsap from "gsap"
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { contact, services } from "./data"
 import { Rise, TLink, usePageMotion } from "./motion"
-import { LinkButton, Logo, pages, pill } from "./shell"
+import { buttonClass, ButtonInner, LinkButton, Logo, pages } from "./shell"
 import { buildScene, groups, VIEW } from "./sketch"
 
 const scene = buildScene()
@@ -12,31 +12,31 @@ export function Footer() {
   return (
     <footer className="relative overflow-hidden bg-cream text-red-deep">
       <div ref={root}>
-        <div data-parallax="0.12" className="px-6 pt-24 text-center md:px-12 md:pt-32">
-          <h2 className="mx-auto font-display text-[2.4rem] leading-[0.98] tracking-tight md:text-[4.4rem]">
+        <div data-parallax="0.12" className="px-6 pt-20 text-center md:px-12 md:pt-20">
+          <h2 className="mx-auto font-display text-[2.4rem] leading-[0.98] tracking-tight md:text-[3.3rem]">
             <Rise>Start with a free</Rise>
             <Rise>roof inspection.</Rise>
           </h2>
-          <p data-reveal className="mx-auto mt-6 max-w-2xl text-lg opacity-80">
+          <p data-reveal className="mx-auto mt-4 max-w-2xl opacity-80">
             We climb up, photograph it and tell you straight. No obligation.
           </p>
-          <div data-reveal className="mt-9 flex flex-wrap items-center justify-center gap-3">
+          <div data-reveal className="mt-7 flex flex-wrap items-center justify-center gap-6">
             <LinkButton to="/contact">Contact us</LinkButton>
             <a
               data-cuelume-tap=""
               data-hover-sound
               href={`tel:${contact.phone}`}
-              className={`${pill} border-red text-red hover:bg-red hover:text-cream`}
+              className={buttonClass("ghost")}
             >
-              {contact.phone}
+              <ButtonInner tone="ghost">{contact.phone}</ButtonInner>
             </a>
           </div>
         </div>
 
-        <div className="mt-16 flex flex-col gap-12 px-6 text-sm md:mt-12 md:flex-row md:justify-between md:px-12">
+        <div className="mt-16 flex flex-col gap-12 px-6 text-[13px] md:mt-10 md:flex-row md:justify-between md:px-12">
           <div data-reveal>
-            <Logo className="w-52 text-red md:w-60" />
-            <p className="mt-6 max-w-xs opacity-75">
+            <Logo className="w-48 text-red md:w-44" />
+            <p className="mt-4 max-w-xs opacity-75">
               Three generations of Pittsburgh roofers. Storm repair, replacement and restoration across Allegheny County since 1990.
             </p>
           </div>
@@ -81,7 +81,6 @@ export function Footer() {
 
       <div className="flex flex-wrap justify-between gap-4 px-6 pb-6 pt-2 text-xs opacity-70 md:px-12">
         <span>© {new Date().getFullYear()} Maine Storm Roofing and Restoration</span>
-        <span>PA License 000000</span>
         <a href="https://socialsatisfaction.agency" target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-100">
           Made by Social Satisfaction
         </a>
@@ -94,7 +93,7 @@ function FooterColumn({ title, className = "", children }: { title: string; clas
   return (
     <div data-reveal className={className}>
       <p className="font-semibold">{title}</p>
-      <ul className="mt-3 space-y-1.5">{children}</ul>
+      <ul className="mt-2.5 space-y-1">{children}</ul>
     </div>
   )
 }
@@ -165,7 +164,7 @@ function FooterSketch() {
       aria-label="Pencil drawing of roofers at work on a Pittsburgh house"
       role="img"
       style={{ aspectRatio: `${VIEW.w} / ${VIEW.h}` }}
-      className="mx-auto mt-8 block h-auto w-full text-red md:mt-3 md:h-[clamp(140px,11vw,240px)] md:w-auto md:max-w-full md:[mask-image:linear-gradient(to_right,transparent,#000_14%,#000_86%,transparent)]"
+      className="mx-auto mt-8 block h-auto w-full text-red md:mt-3 md:h-[clamp(110px,8vw,170px)] md:w-auto md:max-w-full md:[mask-image:linear-gradient(to_right,transparent,#000_14%,#000_86%,transparent)]"
       fill="none"
       stroke="currentColor"
       strokeLinecap="round"
