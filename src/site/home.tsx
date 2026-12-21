@@ -158,7 +158,7 @@ function ServiceStrip() {
       <div data-exit className="mt-10 flex flex-1 items-center">
         <ul ref={track} className="flex w-max gap-6 px-6 will-change-transform md:gap-10 md:px-12">
           {services.map((s) => (
-            <li key={s.slug} className="w-[68vw] shrink-0 sm:w-[44vw] md:w-[min(26vw,calc((100svh-330px)*0.8))]">
+            <li key={s.slug} className="w-[68vw] shrink-0 sm:w-[44vw] md:w-[min(26vw,calc((100svh-430px)*0.8))]">
               <MorphLink to={`/services/${s.slug}`} landAt={serviceImageBox} className="group block" data-hover-sound>
                 <div data-lean data-theme="dark" className="aspect-[4/5] overflow-hidden">
                   <img
