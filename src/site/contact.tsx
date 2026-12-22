@@ -23,7 +23,9 @@ export function Contact() {
   const sendInspection = useMutation(api.leads.submitInspection)
   const sendMessage = useMutation(api.leads.submitMessage)
   const inspection = useSubmit(sendInspection)
-  const message = useSubmit((v: typeof emptyMessage) => sendMessage({ ...v, kind: kind as "emergency" | "general" }))
+  const message = useSubmit((v: typeof emptyMessage) =>
+    sendMessage({ ...v, kind: kind as "emergency" | "general" }),
+  )
   const active = kind === "inspection" ? inspection : message
 
   const bind = (k: keyof typeof emptyMessage) => ({
@@ -41,7 +43,8 @@ export function Contact() {
             <Rise>Contact</Rise>
           </h1>
           <p data-reveal className="mt-8 text-lg opacity-80">
-            Book a free inspection, report storm damage or ask us anything. A real person answers every message.
+            Book a free inspection, report storm damage or ask us anything. A real person answers
+            every message.
           </p>
         </div>
 
@@ -56,7 +59,7 @@ export function Contact() {
                 inspection.reset()
                 message.reset()
               }}
-              className={`border border-red px-3 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-colors duration-500 ${
+              className={`border border-red px-1 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] md:px-3 md:text-xs md:tracking-[0.14em] transition-colors duration-500 ${
                 kind === t.id ? "bg-red-bright text-cream" : "hover:bg-red-bright hover:text-cream"
               }`}
             >
@@ -67,11 +70,19 @@ export function Contact() {
 
         <div>
           <InfoGrid
-            valueClassName="text-sm uppercase tracking-[0.12em] md:text-base"
+            valueClassName="text-[min(0.875rem,3.6vw)] uppercase tracking-[0.08em] md:text-base md:tracking-[0.12em]"
             items={[
-              { label: "Phone", value: <a href={`tel:${contact.phone}`}>{contact.phone}</a>, accent: true },
+              {
+                label: "Phone",
+                value: contact.phone,
+                accent: true,
+              },
               { label: "Hours", value: contact.hours },
-              { label: "Email", value: <a href={`mailto:${contact.email}`}>{contact.email}</a>, wide: true },
+              {
+                label: "Email",
+                value: contact.email,
+                wide: true,
+              },
               { label: "Office", value: contact.address, wide: true },
             ]}
           />
@@ -81,13 +92,19 @@ export function Contact() {
           {active.state === "sent" ? (
             <div>
               <h2 className="font-display text-[1.575rem]">Thank you</h2>
-              <p className="mt-3 opacity-80">We received your request and will be in touch within one business day.</p>
+              <p className="mt-3 opacity-80">
+                We received your request and will be in touch within one business day.
+              </p>
             </div>
           ) : (
             <form
               data-reveal
-              className="flex flex-1 flex-col [&>div:first-child]:flex-1 [&>div:first-child]:content-between [&_input]:pb-3 [&_input]:pt-0 [&_[data-field]]:pb-3 [&_[data-field]]:pt-0 [&_textarea]:pt-0"
-              onSubmit={(e) => (kind === "inspection" ? void inspection.submit(e, insp) : void message.submit(e, msg))}
+              className="flex flex-1 flex-col [&>div:first-child]:flex-1 [&>div:first-child]:content-between md:[&_input]:pb-3 md:[&_input]:pt-0 md:[&_[data-field]]:pb-3 md:[&_[data-field]]:pt-0 md:[&_textarea]:pt-0"
+              onSubmit={(e) =>
+                kind === "inspection"
+                  ? void inspection.submit(e, insp)
+                  : void message.submit(e, msg)
+              }
             >
               {kind === "inspection" ? (
                 <InspectionFields value={insp} set={setInsp} />
@@ -96,11 +113,28 @@ export function Contact() {
                   <div className="col-span-2">
                     <Input label="Full name" required autoComplete="name" {...bind("name")} />
                   </div>
-                  <Input label="Email" type="email" required autoComplete="email" {...bind("email")} />
-                  <Input label="Phone number" type="tel" required={kind === "emergency"} autoComplete="tel" {...bind("phone")} />
+                  <Input
+                    label="Email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    {...bind("email")}
+                  />
+                  <Input
+                    label="Phone number"
+                    type="tel"
+                    required={kind === "emergency"}
+                    autoComplete="tel"
+                    {...bind("phone")}
+                  />
                   {kind === "emergency" && (
                     <div className="col-span-2">
-                      <Input label="Property address" required autoComplete="street-address" {...bind("address")} />
+                      <Input
+                        label="Property address"
+                        required
+                        autoComplete="street-address"
+                        {...bind("address")}
+                      />
                     </div>
                   )}
                   <div className="col-span-2">
@@ -116,7 +150,9 @@ export function Contact() {
                 <Button className="w-full !justify-between" disabled={active.state === "sending"}>
                   {active.state === "sending" ? "Sending" : "Send"}
                 </Button>
-                {active.state === "error" && <p className="text-sm">Something went wrong. Please call us.</p>}
+                {active.state === "error" && (
+                  <p className="text-sm">Something went wrong. Please call us.</p>
+                )}
               </div>
             </form>
           )}

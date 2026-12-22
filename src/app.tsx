@@ -8,7 +8,13 @@ import { Home } from "./site/home.tsx"
 import { ServicePage, ServicesPage } from "./site/services.tsx"
 import { ProjectPage, WorkPage } from "./site/work.tsx"
 import { ServiceAreaPage } from "./site/service-area.tsx"
-import { Rise, TransitionProvider, usePageMotion, useScrollToTopOnRoute, useSmoothScroll } from "./site/motion.tsx"
+import {
+  Rise,
+  TransitionProvider,
+  usePageMotion,
+  useScrollToTopOnRoute,
+  useSmoothScroll,
+} from "./site/motion.tsx"
 import { Footer } from "./site/footer.tsx"
 import { CallNow, Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 
@@ -62,7 +68,10 @@ function Pages() {
 function Placeholder() {
   const root = usePageMotion()
   return (
-    <div ref={root} className="flex min-h-[80svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12">
+    <div
+      ref={root}
+      className="flex min-h-[80svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12"
+    >
       <h1 className="font-display text-[2.625rem] md:text-[4.2rem]">
         <Rise>Coming soon</Rise>
       </h1>

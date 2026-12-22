@@ -27,12 +27,16 @@ export function FaqList({
             className="flex w-full items-center justify-between gap-6 py-6 text-left text-xl"
           >
             {f.q}
-            <span className={`relative h-4 w-4 shrink-0 transition-transform duration-500 ${open === i ? "rotate-45" : ""}`}>
+            <span
+              className={`relative h-4 w-4 shrink-0 transition-transform duration-500 ${open === i ? "rotate-45" : ""}`}
+            >
               <span className="absolute left-0 top-1/2 h-px w-4 bg-current" />
               <span className="absolute left-1/2 top-0 h-4 w-px bg-current" />
             </span>
           </button>
-          <div className={`grid transition-[grid-template-rows] duration-500 ease-out ${open === i ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+          <div
+            className={`grid transition-[grid-template-rows] duration-500 ease-out ${open === i ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+          >
             <p className={`overflow-hidden pr-10 ${tone === "dark" ? "" : "opacity-75"}`}>
               <span className="block pb-6">{f.a}</span>
             </p>
@@ -57,7 +61,8 @@ export function FaqPage() {
               <Rise>and answers</Rise>
             </h1>
             <p data-reveal className="mt-6 max-w-sm text-lg opacity-80">
-              Straight answers to what Pittsburgh homeowners ask us most. If yours is not here, call us on <span className="whitespace-nowrap">{contact.phone}</span>.
+              Straight answers to what Pittsburgh homeowners ask us most. If yours is not here, call
+              us on <span className="whitespace-nowrap">{contact.phone}</span>.
             </p>
             <ul data-reveal className="mt-8 space-y-2">
               {faqGroups.map((g, i) => (

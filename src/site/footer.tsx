@@ -2,7 +2,7 @@ import gsap from "gsap"
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { contact, services } from "./data"
 import { Rise, TLink, usePageMotion } from "./motion"
-import { buttonClass, ButtonInner, LinkButton, Logo, pages } from "./shell"
+import { LinkButton, Logo, pages } from "./shell"
 import { buildScene, groups, VIEW } from "./sketch"
 
 const scene = buildScene()
@@ -22,14 +22,9 @@ export function Footer() {
           </p>
           <div data-reveal className="mt-7 flex flex-wrap items-center justify-center gap-6">
             <LinkButton to="/contact">Contact us</LinkButton>
-            <a
-              data-cuelume-tap=""
-              data-hover-sound
-              href={`tel:${contact.phone}`}
-              className={buttonClass("ghost")}
-            >
-              <ButtonInner tone="ghost">{contact.phone}</ButtonInner>
-            </a>
+            <span className="text-[13px] font-semibold uppercase tracking-[0.2em]">
+              {contact.phone}
+            </span>
           </div>
         </div>
 
@@ -37,52 +32,53 @@ export function Footer() {
           <div data-reveal>
             <Logo className="w-48 text-red md:w-44" />
             <p className="mt-4 max-w-xs opacity-75">
-              Three generations of Pittsburgh roofers. Storm repair, replacement and restoration across Allegheny County since 1990.
+              Three generations of Pittsburgh roofers. Storm repair, replacement and restoration
+              across Allegheny County since 1990.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-10 gap-y-12 sm:flex sm:gap-16 lg:gap-24">
-          <FooterColumn title="Pages" className="shrink-0">
-            {[...pages, { to: "/faq", label: "FAQ" }].map((p) => (
-              <li key={p.to}>
-                <TLink to={p.to} className="opacity-75 transition-opacity hover:opacity-100">
-                  {p.label}
-                </TLink>
-              </li>
-            ))}
-          </FooterColumn>
-          <FooterColumn title="Services" className="shrink-0">
-            {services.map((s) => (
-              <li key={s.slug}>
-                <TLink to={`/services/${s.slug}`} className="opacity-75 transition-opacity hover:opacity-100">
-                  {s.name}
-                </TLink>
-              </li>
-            ))}
-          </FooterColumn>
-          <FooterColumn title="Contact" className="max-w-[17rem]">
-            <li>
-              <a className="opacity-75 transition-opacity hover:opacity-100" href={`tel:${contact.phone}`}>
-                {contact.phone}
-              </a>
-            </li>
-            <li>
-              <a className="opacity-75 transition-opacity hover:opacity-100" href={`mailto:${contact.email}`}>
-                {contact.email}
-              </a>
-            </li>
-            <li className="opacity-75">{contact.address}</li>
-            <li className="opacity-75">{contact.hours}</li>
-          </FooterColumn>
+            <FooterColumn title="Pages" className="shrink-0">
+              {[...pages, { to: "/faq", label: "FAQ" }].map((p) => (
+                <li key={p.to}>
+                  <TLink to={p.to} className="opacity-75 transition-opacity hover:opacity-100">
+                    {p.label}
+                  </TLink>
+                </li>
+              ))}
+            </FooterColumn>
+            <FooterColumn title="Services" className="shrink-0">
+              {services.map((s) => (
+                <li key={s.slug}>
+                  <TLink
+                    to={`/services/${s.slug}`}
+                    className="opacity-75 transition-opacity hover:opacity-100"
+                  >
+                    {s.name}
+                  </TLink>
+                </li>
+              ))}
+            </FooterColumn>
+            <FooterColumn title="Contact" className="max-w-[17rem]">
+              <li className="opacity-75">{contact.phone}</li>
+              <li className="opacity-75">{contact.email}</li>
+              <li className="opacity-75">{contact.address}</li>
+              <li className="opacity-75">{contact.hours}</li>
+            </FooterColumn>
           </div>
         </div>
       </div>
 
       <FooterSketch />
 
-      {/* the space at the end keeps the credit clear of the fixed Call now button */}
+      {/* the space at the end keeps the credit clear of the fixed phone badge */}
       <div className="flex flex-wrap justify-between gap-4 px-6 pb-28 pt-2 text-xs opacity-70 md:pb-6 md:pl-12 md:pr-72">
         <span>© {new Date().getFullYear()} Maine Storm Roofing and Restoration</span>
-        <a href="https://socialsatisfaction.agency" target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-100">
+        <a
+          href="https://socialsatisfaction.agency"
+          target="_blank"
+          rel="noreferrer"
+          className="transition-opacity hover:opacity-100"
+        >
           Made by Social Satisfaction
         </a>
       </div>
@@ -90,11 +86,19 @@ export function Footer() {
   )
 }
 
-function FooterColumn({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) {
+function FooterColumn({
+  title,
+  className = "",
+  children,
+}: {
+  title: string
+  className?: string
+  children: ReactNode
+}) {
   return (
     <div data-reveal className={className}>
       <p className="font-semibold">{title}</p>
-      <ul className="mt-2.5 space-y-1">{children}</ul>
+      <ul className="mt-2.5 space-y-2.5 md:space-y-1">{children}</ul>
     </div>
   )
 }
@@ -150,7 +154,12 @@ function FooterSketch() {
       p: 1,
       ease: "none",
       onUpdate: () => render(state.p),
-      scrollTrigger: { trigger: svg.current, start: "top bottom", end: "bottom bottom", scrub: 1.2 },
+      scrollTrigger: {
+        trigger: svg.current,
+        start: "top bottom",
+        end: "bottom bottom",
+        scrub: 1.2,
+      },
     })
     return () => {
       tween.scrollTrigger?.kill()

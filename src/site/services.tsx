@@ -7,7 +7,7 @@ import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 /** A short page header, a third of the screen tall, with the title sitting on its bottom edge. */
 export function PageHero({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <section className="flex h-[35svh] min-h-[280px] flex-wrap items-end justify-between gap-6 px-6 pb-10 md:px-12">
+    <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-32 md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
       <h1 className="font-display text-[2.625rem] leading-none md:text-[4.2rem]">
         <Rise>{title}</Rise>
       </h1>
@@ -24,11 +24,18 @@ export function ServicesPage() {
   const root = usePageMotion()
   return (
     <div ref={root} className="pb-4 md:pb-10">
-      <PageHero title="Services">Roofing, siding and gutters for Pittsburgh homes, from a single repair to a whole new roof.</PageHero>
+      <PageHero title="Services">
+        Roofing, siding and gutters for Pittsburgh homes, from a single repair to a whole new roof.
+      </PageHero>
       <ul className="grid gap-6 px-6 md:grid-cols-3 md:px-12">
         {services.map((s) => (
           <li key={s.slug} data-reveal>
-            <MorphLink to={`/services/${s.slug}`} landAt={serviceImageBox} className="group block h-full border border-red-deep/25 p-3 pb-6 transition-colors duration-500 hover:border-red-deep/60" data-hover-sound>
+            <MorphLink
+              to={`/services/${s.slug}`}
+              landAt={serviceImageBox}
+              className="group block h-full border border-red-deep/25 p-3 pb-6 transition-colors duration-500 hover:border-red-deep/60"
+              data-hover-sound
+            >
               <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
                 <img
                   src={s.image}
@@ -37,7 +44,9 @@ export function ServicesPage() {
                 />
               </div>
               <div className="mt-5 flex items-center justify-between gap-4 px-2">
-                <h2 className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">{s.name}</h2>
+                <h2 className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">
+                  {s.name}
+                </h2>
                 <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
               </div>
               <p className="mt-1 px-2 text-sm opacity-70">{s.blurb}</p>
@@ -59,10 +68,22 @@ export function ServicePage() {
   const next = services[(services.indexOf(s) + 1) % services.length]
   return (
     <div ref={root} className="md:grid md:grid-cols-2">
-      <div data-theme="dark" data-exit className="relative h-[60svh] overflow-hidden md:sticky md:top-0 md:h-[100svh]">
-        <img ref={img} src={s.image} alt={s.name} className="absolute inset-0 h-full w-full object-cover" />
+      <div
+        data-theme="dark"
+        data-exit
+        className="relative h-[60svh] overflow-hidden md:sticky md:top-0 md:h-[100svh]"
+      >
+        <img
+          ref={img}
+          src={s.image}
+          alt={s.name}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
       </div>
-      <section data-theme="dark" className="grain min-h-[100svh] bg-red-bright px-6 pb-14 pt-14 text-cream md:px-14 md:pb-20 md:pt-36 lg:px-16">
+      <section
+        data-theme="dark"
+        className="grain min-h-[100svh] bg-red-bright px-6 pb-14 pt-14 text-cream md:px-14 md:pb-20 md:pt-36 lg:px-16"
+      >
         <div data-reveal>
           <BackLink to="/services">All services</BackLink>
         </div>
@@ -72,7 +93,11 @@ export function ServicePage() {
         <p data-reveal className="mt-8 max-w-xl text-xl leading-snug md:text-2xl">
           {s.intro}
         </p>
-        <InfoGrid tone="dark" className="mt-10 max-w-xl" items={s.facts.map((f, i) => ({ ...f, accent: i === 0 }))} />
+        <InfoGrid
+          tone="dark"
+          className="mt-10 max-w-xl"
+          items={s.facts.map((f, i) => ({ ...f, accent: i === 0 }))}
+        />
         {s.body.map((p) => (
           <p key={p.slice(0, 20)} data-reveal className="mt-6 max-w-xl opacity-80">
             {p}
@@ -94,7 +119,10 @@ export function ServicePage() {
           </LinkButton>
         </div>
         <div data-reveal className="mt-20 border-t border-cream/20 pt-6">
-          <TLink to={`/services/${next.slug}`} className="group flex items-center justify-between gap-6">
+          <TLink
+            to={`/services/${next.slug}`}
+            className="group flex items-center justify-between gap-6"
+          >
             <span className="text-sm">Next service</span>
             <span className="flex items-center gap-4 font-display text-[1.5rem]">
               {next.name}
@@ -110,7 +138,10 @@ export function ServicePage() {
 export function NotFound({ to, label }: { to: string; label: string }) {
   const root = usePageMotion()
   return (
-    <div ref={root} className="flex min-h-[70svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12">
+    <div
+      ref={root}
+      className="flex min-h-[70svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12"
+    >
       <h1 className="font-display text-[2.625rem] md:text-[4.2rem]">
         <Rise>Not found</Rise>
       </h1>

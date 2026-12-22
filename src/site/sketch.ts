@@ -98,7 +98,12 @@ export function buildScene(): Item[] {
    * Parallel shading across a polygon. `zig` joins the lines end to end into one back-and-forth
    * scribble, like charcoal shading.
    */
-  const hatch = (pts: Pt[], deg: number, gap: number, opts: { zig?: boolean; shrink?: number; wob?: number } = {}) => {
+  const hatch = (
+    pts: Pt[],
+    deg: number,
+    gap: number,
+    opts: { zig?: boolean; shrink?: number; wob?: number } = {},
+  ) => {
     const { zig = false, shrink = 0.12, wob = 0.6 } = opts
     const a = (deg * Math.PI) / 180
     const dir: Pt = [Math.cos(a), Math.sin(a)]
@@ -145,7 +150,14 @@ export function buildScene(): Item[] {
   }
 
   /** Horizontal lines across a box, skipping the holes (windows, doors). */
-  const boards = (x0: number, x1: number, y0: number, y1: number, gap: number, holes: [number, number, number, number][]) => {
+  const boards = (
+    x0: number,
+    x1: number,
+    y0: number,
+    y1: number,
+    gap: number,
+    holes: [number, number, number, number][],
+  ) => {
     let d = ""
     for (let y = y0 + gap; y < y1; y += gap) {
       let runs: [number, number][] = [[x0, x1]]
@@ -179,7 +191,7 @@ export function buildScene(): Item[] {
       const x = (r() * 2 - 1) * rx
       const y = (r() * 2 - 1) * ry
       if ((x * x) / (rx * rx) + (y * y) / (ry * ry) > 0.92) continue
-      const shade = 0.3 + 0.35 * (y / ry + 1) / 2 + 0.35 * (1 - (x / rx + 1) / 2)
+      const shade = 0.3 + (0.35 * (y / ry + 1)) / 2 + 0.35 * (1 - (x / rx + 1) / 2)
       if (r() > shade) continue
       const l = len * (0.6 + r() * 0.8)
       const a = ((-70 + jit(14)) * Math.PI) / 180
@@ -244,7 +256,8 @@ export function buildScene(): Item[] {
           const p = lerp(a, b, k)
           const l = 4 + r() * 9 * (0.5 + k)
           needles += `M${fp([p[0] + jit(1.5), p[1] + 1])}l${f(side * (1 + r() * 3))} ${f(l)}`
-          if (r() < 0.35) needles += `M${fp([p[0], p[1]])}l${f(side * (2 + r() * 2))} ${f(-2 - r() * 3)}`
+          if (r() < 0.35)
+            needles += `M${fp([p[0], p[1]])}l${f(side * (2 + r() * 2))} ${f(-2 - r() * 3)}`
         }
       }
       stroke(boughs, TREES, 1, o)
@@ -260,21 +273,95 @@ export function buildScene(): Item[] {
     `M${fp([x - 6 * s, y - 2 * s])}Q${fp([x - 3 * s, y - 4 * s])} ${fp([x, y])}Q${fp([x + 3 * s, y - 4 * s])} ${fp([x + 7 * s, y - 3 * s])}`
   stroke(bird(420, 122, 1) + bird(446, 110, 0.8) + bird(1268, 128, 0.9), FAR, 1, 0.7)
 
-  const farHill: Pt[] = [[0, 330], [180, 300], [380, 318], [620, 292], [900, 304], [1180, 282], [1420, 300], [1600, 286]]
-  const nearHill: Pt[] = [[0, 384], [140, 352], [330, 374], [560, 360], [820, 372], [1080, 352], [1340, 368], [1600, 346]]
+  const farHill: Pt[] = [
+    [0, 330],
+    [180, 300],
+    [380, 318],
+    [620, 292],
+    [900, 304],
+    [1180, 282],
+    [1420, 300],
+    [1600, 286],
+  ]
+  const nearHill: Pt[] = [
+    [0, 384],
+    [140, 352],
+    [330, 374],
+    [560, 360],
+    [820, 372],
+    [1080, 352],
+    [1340, 368],
+    [1600, 346],
+  ]
   stroke(line(farHill), FAR, 1, 0.35)
   stroke(line(nearHill), FAR, 1.1, 0.5)
   // Pittsburgh houses stacked up the far hillsides
   const hillHouse = (x: number, y: number, w: number) => {
     const h = w * (1.1 + r() * 0.4)
-    return poly([[x, y], [x, y - h], [x + w / 2, y - h - w * 0.55], [x + w, y - h], [x + w, y]], false, 0.3, 1)
+    return poly(
+      [
+        [x, y],
+        [x, y - h],
+        [x + w / 2, y - h - w * 0.55],
+        [x + w, y - h],
+        [x + w, y],
+      ],
+      false,
+      0.3,
+      1,
+    )
   }
   let hh = ""
-  for (const [x, y, w] of [[30, 368, 16], [58, 358, 14], [84, 352, 18], [116, 350, 13], [36, 338, 11], [70, 330, 12], [102, 326, 10], [1452, 360, 15], [1486, 354, 18], [1520, 350, 13], [1548, 348, 16], [1470, 334, 11], [1508, 330, 12]] as const)
+  for (const [x, y, w] of [
+    [30, 368, 16],
+    [58, 358, 14],
+    [84, 352, 18],
+    [116, 350, 13],
+    [36, 338, 11],
+    [70, 330, 12],
+    [102, 326, 10],
+    [1452, 360, 15],
+    [1486, 354, 18],
+    [1520, 350, 13],
+    [1548, 348, 16],
+    [1470, 334, 11],
+    [1508, 330, 12],
+  ] as const)
     hh += hillHouse(x, y, w)
   stroke(hh, FAR, 0.8, 0.45)
-  stroke(hatch([[0, 384], [140, 352], [330, 374], [330, 400], [0, 400]], 80, 7, { wob: 0.3 }), TEXTURE, 0.6, 0.25)
-  stroke(hatch([[1340, 368], [1600, 346], [1600, 400], [1340, 400]], 80, 7, { wob: 0.3 }), TEXTURE, 0.6, 0.25)
+  stroke(
+    hatch(
+      [
+        [0, 384],
+        [140, 352],
+        [330, 374],
+        [330, 400],
+        [0, 400],
+      ],
+      80,
+      7,
+      { wob: 0.3 },
+    ),
+    TEXTURE,
+    0.6,
+    0.25,
+  )
+  stroke(
+    hatch(
+      [
+        [1340, 368],
+        [1600, 346],
+        [1600, 400],
+        [1340, 400],
+      ],
+      80,
+      7,
+      { wob: 0.3 },
+    ),
+    TEXTURE,
+    0.6,
+    0.25,
+  )
 
   /* ---------- trees, back to front ---------- */
 
@@ -285,10 +372,56 @@ export function buildScene(): Item[] {
   canopy(196, 352, 86, 74, 90, 0.9)
   canopy(1522, 362, 82, 66, 80, 0.9)
   canopy(1362, 290, 116, 106, 190)
-  stroke(line([[1356, 470], [1360, 420], [1356, 380], [1362, 330]]) + line([[1360, 400], [1330, 366]]) + line([[1359, 376], [1392, 340]]), TREES, 1.6)
+  stroke(
+    line([
+      [1356, 470],
+      [1360, 420],
+      [1356, 380],
+      [1362, 330],
+    ]) +
+      line([
+        [1360, 400],
+        [1330, 366],
+      ]) +
+      line([
+        [1359, 376],
+        [1392, 340],
+      ]),
+    TREES,
+    1.6,
+  )
   canopy(408, 278, 126, 112, 210)
-  stroke(line([[402, 470], [406, 420], [401, 380], [408, 328]]) + line([[405, 398], [374, 360]]) + line([[404, 372], [440, 336]]), TREES, 1.6)
-  stroke(line([[194, 470], [197, 430], [195, 400]]) + line([[1520, 470], [1522, 420]]), TREES, 1.3)
+  stroke(
+    line([
+      [402, 470],
+      [406, 420],
+      [401, 380],
+      [408, 328],
+    ]) +
+      line([
+        [405, 398],
+        [374, 360],
+      ]) +
+      line([
+        [404, 372],
+        [440, 336],
+      ]),
+    TREES,
+    1.6,
+  )
+  stroke(
+    line([
+      [194, 470],
+      [197, 430],
+      [195, 400],
+    ]) +
+      line([
+        [1520, 470],
+        [1522, 420],
+      ]),
+    TREES,
+    1.3,
+  )
 
   /* ---------- the house ---------- */
 
@@ -300,47 +433,154 @@ export function buildScene(): Item[] {
   const P = (u: number, v: number): Pt => lerp(lerp(Eb, Ef, u), lerp(Rb, Rf, u), v)
 
   // side wall (in perspective) and front gable wall (square on)
-  const side: [Pt, Pt, Pt, Pt] = [[600, 262], [820, 250], [820, 470], [600, 466]]
-  const W = (s: number, t: number): Pt => lerp(lerp(side[0], side[1], s), lerp(side[3], side[2], s), t)
+  const side: [Pt, Pt, Pt, Pt] = [
+    [600, 262],
+    [820, 250],
+    [820, 470],
+    [600, 466],
+  ]
+  const W = (s: number, t: number): Pt =>
+    lerp(lerp(side[0], side[1], s), lerp(side[3], side[2], s), t)
 
-  fill(closedPath([Eb, Rb, Rf, [1054, 260], [1040, 262], [1040, 344], [1058, 344], [1058, 470], [600, 468], [600, 270]]))
+  fill(
+    closedPath([
+      Eb,
+      Rb,
+      Rf,
+      [1054, 260],
+      [1040, 262],
+      [1040, 344],
+      [1058, 344],
+      [1058, 470],
+      [600, 468],
+      [600, 270],
+    ]),
+  )
 
   // walls
   stroke(poly([side[0], side[1], side[2], side[3]]), HOUSE, 1.8)
-  stroke(poly([[820, 250], [1040, 250], [1040, 470], [820, 470]], false), HOUSE, 1.8)
+  stroke(
+    poly(
+      [
+        [820, 250],
+        [1040, 250],
+        [1040, 470],
+        [820, 470],
+      ],
+      false,
+    ),
+    HOUSE,
+    1.8,
+  )
   // roof
   stroke(seg(Eb, Ef, 1, 4) + seg(Ef, Rf, 1, 4) + seg(Rf, Rb, 1, 4) + seg(Rb, Eb, 1, 4), HOUSE, 1.9)
-  stroke(seg(Rf, [1054, 260], 1, 4) + seg([930, 136], [1040, 254], 0.6, 2) + seg([930, 136], [822, 252], 0.6, 2), HOUSE, 1.5)
+  stroke(
+    seg(Rf, [1054, 260], 1, 4) +
+      seg([930, 136], [1040, 254], 0.6, 2) +
+      seg([930, 136], [822, 252], 0.6, 2),
+    HOUSE,
+    1.5,
+  )
   // gutter and downspout
-  stroke(seg([588, 274], [814, 258], 0.5, 1) + seg([588, 279], [814, 263], 0.5, 0) + seg([816, 262], [816, 468], 0.6, 0), DETAIL, 1)
+  stroke(
+    seg([588, 274], [814, 258], 0.5, 1) +
+      seg([588, 279], [814, 263], 0.5, 0) +
+      seg([816, 262], [816, 468], 0.6, 0),
+    DETAIL,
+    1,
+  )
 
   // front: tall second floor windows with lintels and sills, arched attic window
   const win = (x0: number, y0: number, x1: number, y1: number) =>
-    poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) +
+    poly([
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ]) +
     seg([x0 - 5, y0 - 5], [x1 + 5, y0 - 5], 0.4, 1) +
     seg([x0 - 4, y1 + 3], [x1 + 4, y1 + 3], 0.4, 1) +
     seg([x0, (y0 + y1) / 2], [x1, (y0 + y1) / 2], 0.3, 0) +
     seg([(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1], 0.3, 0)
   stroke(win(850, 272, 886, 334) + win(974, 272, 1010, 334), DETAIL, 1.2)
-  stroke(`M912 222L912 192Q930 168 948 192L948 222Z` + seg([906, 226], [954, 226], 0.3, 1) + seg([930, 178], [930, 222], 0.3, 0), DETAIL, 1.2)
+  stroke(
+    `M912 222L912 192Q930 168 948 192L948 222Z` +
+      seg([906, 226], [954, 226], 0.3, 1) +
+      seg([930, 178], [930, 222], 0.3, 0),
+    DETAIL,
+    1.2,
+  )
   // porch: hipped roof, posts, rail and balusters, steps
-  stroke(seg([804, 364], [1058, 364], 0.6, 3) + seg([822, 344], [1040, 344], 0.6, 2) + seg([822, 344], [804, 364], 0.3, 1) + seg([1040, 344], [1058, 364], 0.3, 1), DETAIL, 1.5)
+  stroke(
+    seg([804, 364], [1058, 364], 0.6, 3) +
+      seg([822, 344], [1040, 344], 0.6, 2) +
+      seg([822, 344], [804, 364], 0.3, 1) +
+      seg([1040, 344], [1058, 364], 0.3, 1),
+    DETAIL,
+    1.5,
+  )
   let posts = ""
-  for (const x of [812, 880, 966, 1050]) posts += seg([x, 364], [x + jit(0.6), 448], 0.3, 0) + seg([x + 5, 364], [x + 5, 448], 0.3, 0)
+  for (const x of [812, 880, 966, 1050])
+    posts += seg([x, 364], [x + jit(0.6), 448], 0.3, 0) + seg([x + 5, 364], [x + 5, 448], 0.3, 0)
   stroke(posts, DETAIL, 1.1)
   let rail = seg([817, 414], [880, 414], 0.4, 0) + seg([971, 414], [1050, 414], 0.4, 0)
   for (let x = 823; x < 880; x += 7) rail += seg([x, 414], [x, 446], 0, 0)
   for (let x = 977; x < 1050; x += 7) rail += seg([x, 414], [x, 446], 0, 0)
   stroke(rail, DETAIL, 0.8, 0.85)
-  stroke(seg([802, 448], [1060, 448], 0.5, 2) + seg([802, 458], [1060, 458], 0.5, 1) + poly([[892, 458], [952, 458], [958, 470], [886, 470]], true, 0.3, 1) + seg([889, 464], [955, 464], 0.2, 0), DETAIL, 1.1)
+  stroke(
+    seg([802, 448], [1060, 448], 0.5, 2) +
+      seg([802, 458], [1060, 458], 0.5, 1) +
+      poly(
+        [
+          [892, 458],
+          [952, 458],
+          [958, 470],
+          [886, 470],
+        ],
+        true,
+        0.3,
+        1,
+      ) +
+      seg([889, 464], [955, 464], 0.2, 0),
+    DETAIL,
+    1.1,
+  )
   // door and front window under the porch
-  stroke(poly([[904, 378], [940, 378], [940, 446], [904, 446]]) + poly([[911, 384], [933, 384], [933, 406], [911, 406]]), DETAIL, 1.1)
+  stroke(
+    poly([
+      [904, 378],
+      [940, 378],
+      [940, 446],
+      [904, 446],
+    ]) +
+      poly([
+        [911, 384],
+        [933, 384],
+        [933, 406],
+        [911, 406],
+      ]),
+    DETAIL,
+    1.1,
+  )
   stroke(win(830, 380, 868, 428) + win(990, 380, 1030, 428), DETAIL, 1.1)
   // clapboards on the front
-  stroke(boards(822, 1038, 252, 344, 8, [[850, 267, 886, 337], [974, 267, 1010, 337]]), TEXTURE, 0.6, 0.45)
+  stroke(
+    boards(822, 1038, 252, 344, 8, [
+      [850, 267, 886, 337],
+      [974, 267, 1010, 337],
+    ]),
+    TEXTURE,
+    0.6,
+    0.45,
+  )
   stroke(boards(870, 990, 200, 250, 8, [[906, 168, 954, 226]]), TEXTURE, 0.6, 0.4)
   // corner boards
-  stroke(seg([826, 252], [826, 468], 0.3, 0) + seg([1034, 252], [1034, 344], 0.3, 0), DETAIL, 0.8, 0.8)
+  stroke(
+    seg([826, 252], [826, 468], 0.3, 0) + seg([1034, 252], [1034, 344], 0.3, 0),
+    DETAIL,
+    0.8,
+    0.8,
+  )
 
   // side wall windows (in perspective) and its shade
   const sideWins: [number, number, number, number][] = [
@@ -352,7 +592,10 @@ export function buildScene(): Item[] {
   let sw = ""
   for (const [s0, t0, s1, t1] of sideWins) {
     const q = [W(s0, t0), W(s1, t0), W(s1, t1), W(s0, t1)]
-    sw += poly(q) + seg(W(s0 - 0.02, t0 - 0.025), W(s1 + 0.02, t0 - 0.025), 0.3, 0) + seg(W(s0 - 0.02, t1 + 0.02), W(s1 + 0.02, t1 + 0.02), 0.3, 0)
+    sw +=
+      poly(q) +
+      seg(W(s0 - 0.02, t0 - 0.025), W(s1 + 0.02, t0 - 0.025), 0.3, 0) +
+      seg(W(s0 - 0.02, t1 + 0.02), W(s1 + 0.02, t1 + 0.02), 0.3, 0)
     sw += seg(W(s0, (t0 + t1) / 2), W(s1, (t0 + t1) / 2), 0.2, 0)
   }
   stroke(sw, DETAIL, 1.1)
@@ -360,8 +603,36 @@ export function buildScene(): Item[] {
   for (const [s0, t0, s1, t1] of sideWins)
     stroke(hatch([W(s0, t0), W(s1, t0), W(s1, t1), W(s0, t1)], -18, 3), TEXTURE, 0.7, 0.7)
   // shadow under the eave and under the porch roof
-  stroke(hatch([[600, 264], [820, 252], [820, 262], [600, 276]], 80, 2.4), TEXTURE, 0.7, 0.8)
-  stroke(hatch([[808, 364], [1054, 364], [1054, 376], [808, 376]], 75, 3), TEXTURE, 0.7, 0.7)
+  stroke(
+    hatch(
+      [
+        [600, 264],
+        [820, 252],
+        [820, 262],
+        [600, 276],
+      ],
+      80,
+      2.4,
+    ),
+    TEXTURE,
+    0.7,
+    0.8,
+  )
+  stroke(
+    hatch(
+      [
+        [808, 364],
+        [1054, 364],
+        [1054, 376],
+        [808, 376],
+      ],
+      75,
+      3,
+    ),
+    TEXTURE,
+    0.7,
+    0.7,
+  )
   // foundation
   stroke(seg([600, 452], [820, 456], 0.4, 1) + seg([820, 458], [1040, 458], 0.4, 1), DETAIL, 0.9)
 
@@ -374,34 +645,123 @@ export function buildScene(): Item[] {
     const edge = 0.36 + jit(0.04)
     courses += seg(P(edge, v), P(1, v), 0.4, 0)
     const off = k % 2 ? 0 : 0.02
-    for (let u = edge + off + 0.02; u < 0.99; u += 0.04) tabs += seg(P(u, v), P(u, v - 1 / 14), 0, 0)
+    for (let u = edge + off + 0.02; u < 0.99; u += 0.04)
+      tabs += seg(P(u, v), P(u, v - 1 / 14), 0, 0)
     deck += seg(P(edge, v), P(edge, v - 1 / 14), 0, 0)
   }
   stroke(courses, DETAIL, 0.9, 0.85)
   stroke(tabs, TEXTURE, 0.6, 0.55)
   stroke(deck, DETAIL, 0.9)
-  stroke(seg(P(0, 1 / 3), P(0.36, 1 / 3), 0.3, 0) + seg(P(0, 2 / 3), P(0.36, 2 / 3), 0.3, 0) + seg(P(0.13, 0), P(0.13, 1), 0.3, 0) + seg(P(0.26, 0), P(0.26, 1), 0.3, 0), DETAIL, 0.7, 0.6)
+  stroke(
+    seg(P(0, 1 / 3), P(0.36, 1 / 3), 0.3, 0) +
+      seg(P(0, 2 / 3), P(0.36, 2 / 3), 0.3, 0) +
+      seg(P(0.13, 0), P(0.13, 1), 0.3, 0) +
+      seg(P(0.26, 0), P(0.26, 1), 0.3, 0),
+    DETAIL,
+    0.7,
+    0.6,
+  )
   // underlayment roll laid out partway up the decking
-  stroke(seg(P(0.02, 0.08), P(0.34, 0.08), 0.3, 0) + seg(P(0.02, 0.22), P(0.34, 0.22), 0.3, 0), DETAIL, 0.8, 0.7)
+  stroke(
+    seg(P(0.02, 0.08), P(0.34, 0.08), 0.3, 0) + seg(P(0.02, 0.22), P(0.34, 0.22), 0.3, 0),
+    DETAIL,
+    0.8,
+    0.7,
+  )
   // roof jack plank the crew stands on
-  stroke(seg(P(0.42, 0.25), P(0.95, 0.25), 0.4, 0) + seg(P(0.42, 0.28), P(0.95, 0.28), 0.4, 0), DETAIL, 1)
+  stroke(
+    seg(P(0.42, 0.25), P(0.95, 0.25), 0.4, 0) + seg(P(0.42, 0.28), P(0.95, 0.28), 0.4, 0),
+    DETAIL,
+    1,
+  )
 
   // chimney, with brick courses
-  const chimney: Pt[] = [[676, 180], [698, 178], [714, 162], [714, 104], [698, 108], [676, 108]]
+  const chimney: Pt[] = [
+    [676, 180],
+    [698, 178],
+    [714, 162],
+    [714, 104],
+    [698, 108],
+    [676, 108],
+  ]
   fill(closedPath(chimney))
-  stroke(poly([[676, 108], [676, 181]], false) + poly([[698, 108], [698, 179]], false) + poly([[714, 104], [714, 163]], false) + seg([676, 181], [698, 179], 0.3, 1) + seg([698, 179], [714, 162], 0.3, 1), DETAIL, 1.3)
-  stroke(poly([[672, 108], [700, 108], [718, 102], [690, 102]], true, 0.3, 1), DETAIL, 1.2)
+  stroke(
+    poly(
+      [
+        [676, 108],
+        [676, 181],
+      ],
+      false,
+    ) +
+      poly(
+        [
+          [698, 108],
+          [698, 179],
+        ],
+        false,
+      ) +
+      poly(
+        [
+          [714, 104],
+          [714, 163],
+        ],
+        false,
+      ) +
+      seg([676, 181], [698, 179], 0.3, 1) +
+      seg([698, 179], [714, 162], 0.3, 1),
+    DETAIL,
+    1.3,
+  )
+  stroke(
+    poly(
+      [
+        [672, 108],
+        [700, 108],
+        [718, 102],
+        [690, 102],
+      ],
+      true,
+      0.3,
+      1,
+    ),
+    DETAIL,
+    1.2,
+  )
   let bricks = ""
   for (let y = 116; y < 176; y += 7) bricks += seg([677, y], [697, y - 0.4], 0, 0)
   stroke(bricks, TEXTURE, 0.6, 0.6)
-  stroke(hatch([[698, 108], [714, 104], [714, 162], [698, 178]], 70, 2.6), TEXTURE, 0.7, 0.75)
+  stroke(
+    hatch(
+      [
+        [698, 108],
+        [714, 104],
+        [714, 162],
+        [698, 178],
+      ],
+      70,
+      2.6,
+    ),
+    TEXTURE,
+    0.7,
+    0.75,
+  )
 
   // shingle bundles on the roof
   const bundle = (p: Pt) => {
     const [x, y] = p
-    const pts: Pt[] = [[x - 9, y], [x + 9, y - 1], [x + 14, y - 7], [x - 4, y - 6]]
+    const pts: Pt[] = [
+      [x - 9, y],
+      [x + 9, y - 1],
+      [x + 14, y - 7],
+      [x - 4, y - 6],
+    ]
     fill(closedPath([...pts, [x - 4, y - 10], [x + 14, y - 11]]))
-    return poly(pts, true, 0.2, 1) + seg([x - 9, y], [x - 9, y - 4], 0, 0) + seg([x + 9, y - 1], [x + 9, y - 5], 0, 0) + seg([x - 9, y - 4], [x + 9, y - 5], 0, 0)
+    return (
+      poly(pts, true, 0.2, 1) +
+      seg([x - 9, y], [x - 9, y - 4], 0, 0) +
+      seg([x + 9, y - 1], [x + 9, y - 5], 0, 0) +
+      seg([x - 9, y - 4], [x + 9, y - 5], 0, 0)
+    )
   }
   stroke(bundle(P(0.62, 0.58)) + bundle(P(0.7, 0.66)), PEOPLE, 1)
 
@@ -411,58 +771,183 @@ export function buildScene(): Item[] {
   const poses: Record<string, Pose> = {
     carry: {
       head: [5, -40],
-      torso: [[3, -35], [0, -20]],
-      limbs: [
-        [[0, -20], [6, -12], [9, -5]],
-        [[0, -20], [-3, -10], [-6, 1]],
-        [[3, -33], [9, -32], [7, -40]],
-        [[2, -33], [-2, -26], [-3, -19]],
+      torso: [
+        [3, -35],
+        [0, -20],
       ],
-      box: [[-9, -37], [8, -40], [9, -46], [-8, -43]],
+      limbs: [
+        [
+          [0, -20],
+          [6, -12],
+          [9, -5],
+        ],
+        [
+          [0, -20],
+          [-3, -10],
+          [-6, 1],
+        ],
+        [
+          [3, -33],
+          [9, -32],
+          [7, -40],
+        ],
+        [
+          [2, -33],
+          [-2, -26],
+          [-3, -19],
+        ],
+      ],
+      box: [
+        [-9, -37],
+        [8, -40],
+        [9, -46],
+        [-8, -43],
+      ],
     },
     hammer: {
       head: [9, -31],
-      torso: [[6, -27], [0, -12]],
-      limbs: [
-        [[0, -12], [8, -12], [9, -1]],
-        [[0, -12], [-4, -1], [-12, 0]],
-        [[6, -25], [1, -33], [5, -40]],
-        [[6, -25], [11, -18], [14, -9]],
+      torso: [
+        [6, -27],
+        [0, -12],
       ],
-      extra: [[[5, -40], [1, -48]], [[-2, -47], [4, -50]]],
+      limbs: [
+        [
+          [0, -12],
+          [8, -12],
+          [9, -1],
+        ],
+        [
+          [0, -12],
+          [-4, -1],
+          [-12, 0],
+        ],
+        [
+          [6, -25],
+          [1, -33],
+          [5, -40],
+        ],
+        [
+          [6, -25],
+          [11, -18],
+          [14, -9],
+        ],
+      ],
+      extra: [
+        [
+          [5, -40],
+          [1, -48],
+        ],
+        [
+          [-2, -47],
+          [4, -50],
+        ],
+      ],
     },
     wave: {
       head: [0, -40],
-      torso: [[0, -35], [0, -19]],
-      limbs: [
-        [[0, -19], [-4, -9], [-7, 0]],
-        [[0, -19], [4, -9], [7, -2]],
-        [[0, -33], [7, -38], [11, -46]],
-        [[0, -33], [-5, -26], [-6, -19]],
+      torso: [
+        [0, -35],
+        [0, -19],
       ],
-      box: [[-10, -19], [-3, -19], [-4, -11], [-9, -11]],
+      limbs: [
+        [
+          [0, -19],
+          [-4, -9],
+          [-7, 0],
+        ],
+        [
+          [0, -19],
+          [4, -9],
+          [7, -2],
+        ],
+        [
+          [0, -33],
+          [7, -38],
+          [11, -46],
+        ],
+        [
+          [0, -33],
+          [-5, -26],
+          [-6, -19],
+        ],
+      ],
+      box: [
+        [-10, -19],
+        [-3, -19],
+        [-4, -11],
+        [-9, -11],
+      ],
     },
     climb: {
       head: [3, -40],
-      torso: [[1, -35], [-1, -19]],
-      limbs: [
-        [[-1, -19], [-5, -9], [0, 0]],
-        [[-1, -19], [7, -18], [5, -11]],
-        [[1, -33], [6, -40], [8, -48]],
-        [[1, -33], [3, -26], [8, -30]],
+      torso: [
+        [1, -35],
+        [-1, -19],
       ],
-      box: [[-10, -38], [5, -41], [6, -47], [-9, -44]],
+      limbs: [
+        [
+          [-1, -19],
+          [-5, -9],
+          [0, 0],
+        ],
+        [
+          [-1, -19],
+          [7, -18],
+          [5, -11],
+        ],
+        [
+          [1, -33],
+          [6, -40],
+          [8, -48],
+        ],
+        [
+          [1, -33],
+          [3, -26],
+          [8, -30],
+        ],
+      ],
+      box: [
+        [-10, -38],
+        [5, -41],
+        [6, -47],
+        [-9, -44],
+      ],
     },
     nail: {
       head: [9, -31],
-      torso: [[6, -27], [0, -12]],
-      limbs: [
-        [[0, -12], [8, -12], [9, -1]],
-        [[0, -12], [-4, -1], [-12, 0]],
-        [[6, -25], [11, -19], [15, -12]],
-        [[6, -25], [9, -18], [8, -13]],
+      torso: [
+        [6, -27],
+        [0, -12],
       ],
-      extra: [[[13, -14], [20, -12], [19, -6]]],
+      limbs: [
+        [
+          [0, -12],
+          [8, -12],
+          [9, -1],
+        ],
+        [
+          [0, -12],
+          [-4, -1],
+          [-12, 0],
+        ],
+        [
+          [6, -25],
+          [11, -19],
+          [15, -12],
+        ],
+        [
+          [6, -25],
+          [9, -18],
+          [8, -13],
+        ],
+      ],
+      extra: [
+        [
+          [13, -14],
+          [20, -12],
+          [19, -6],
+        ],
+      ],
     },
   }
   const worker = (pose: Pose, base: Pt, face: 1 | -1, s = 1) => {
@@ -476,7 +961,9 @@ export function buildScene(): Item[] {
     const hat =
       `M${fp(T([hx - 4.6, hy - 1]))}Q${fp(T([hx, hy - 9.5]))} ${fp(T([hx + 4.6, hy - 1]))}` +
       seg(T([hx - 5.5, hy - 1]), T([hx + 7.5, hy - 1]), 0, 0)
-    fill(`M${fp([head[0] + rr, head[1]])}A${f(rr)} ${f(rr)} 0 1 1 ${fp([head[0] + rr - 0.01, head[1] + 0.3])}Z`)
+    fill(
+      `M${fp([head[0] + rr, head[1]])}A${f(rr)} ${f(rr)} 0 1 1 ${fp([head[0] + rr - 0.01, head[1] + 0.3])}Z`,
+    )
     if (pose.box) fill(closedPath(pose.box.map(T)))
     stroke(line(pose.torso.map(T)), PEOPLE, 5.2 * s)
     for (const l of pose.limbs) stroke(line(l.map(T)), PEOPLE, 2.6 * s)
@@ -497,23 +984,71 @@ export function buildScene(): Item[] {
 
   /* ---------- foreground: ladder, climber, dumpster, shrubs, ground ---------- */
 
-  const rail1: [Pt, Pt] = [[624, 480], [664, 226]]
-  const rail2: [Pt, Pt] = [[642, 481], [682, 227]]
+  const rail1: [Pt, Pt] = [
+    [624, 480],
+    [664, 226],
+  ]
+  const rail2: [Pt, Pt] = [
+    [642, 481],
+    [682, 227],
+  ]
   let ladder = seg(...rail1, 0.4, 0) + seg(...rail2, 0.4, 0)
   for (let t = 0.06; t < 0.98; t += 0.068) ladder += seg(lerp(...rail1, t), lerp(...rail2, t), 0, 0)
   stroke(ladder, PEOPLE, 1.3)
   worker(poses.climb, lerp([633, 480], [673, 226], 0.3), 1, 1.3)
 
   // dumpster full of old shingles
-  const dump: Pt[] = [[468, 432], [566, 428], [574, 472], [474, 474]]
+  const dump: Pt[] = [
+    [468, 432],
+    [566, 428],
+    [574, 472],
+    [474, 474],
+  ]
   fill(closedPath([[466, 410], [500, 404], [540, 414], [566, 406], ...dump.slice(1), [468, 432]]))
-  stroke(poly(dump) + seg([468, 432], [462, 426], 0.2, 0) + seg([566, 428], [572, 420], 0.2, 0) + seg([462, 426], [572, 420], 0.4, 0), PEOPLE, 1.4)
-  stroke(line([[470, 430], [484, 414], [496, 420], [508, 408], [520, 418], [536, 410], [550, 418], [564, 410]]) + seg([500, 412], [490, 400], 0.3, 0) + seg([540, 414], [552, 402], 0.3, 0), PEOPLE, 1)
+  stroke(
+    poly(dump) +
+      seg([468, 432], [462, 426], 0.2, 0) +
+      seg([566, 428], [572, 420], 0.2, 0) +
+      seg([462, 426], [572, 420], 0.4, 0),
+    PEOPLE,
+    1.4,
+  )
+  stroke(
+    line([
+      [470, 430],
+      [484, 414],
+      [496, 420],
+      [508, 408],
+      [520, 418],
+      [536, 410],
+      [550, 418],
+      [564, 410],
+    ]) +
+      seg([500, 412], [490, 400], 0.3, 0) +
+      seg([540, 414], [552, 402], 0.3, 0),
+    PEOPLE,
+    1,
+  )
   stroke(hatch(dump, 84, 3.2, { zig: true }), TEXTURE, 0.7, 0.6)
   // a stack of new bundles by the ladder
-  const stack: Pt[] = [[690, 470], [736, 469], [736, 452], [690, 453]]
+  const stack: Pt[] = [
+    [690, 470],
+    [736, 469],
+    [736, 452],
+    [690, 453],
+  ]
   fill(closedPath([...stack, [700, 446], [744, 445], [744, 464]]))
-  stroke(poly(stack) + seg([690, 461], [736, 460], 0, 0) + seg([690, 453], [700, 446], 0, 0) + seg([736, 452], [744, 445], 0, 0) + seg([700, 446], [744, 445], 0, 0) + seg([744, 445], [744, 464], 0, 0) + seg([736, 469], [744, 464], 0, 0), PEOPLE, 1.1)
+  stroke(
+    poly(stack) +
+      seg([690, 461], [736, 460], 0, 0) +
+      seg([690, 453], [700, 446], 0, 0) +
+      seg([736, 452], [744, 445], 0, 0) +
+      seg([700, 446], [744, 445], 0, 0) +
+      seg([744, 445], [744, 464], 0, 0) +
+      seg([736, 469], [744, 464], 0, 0),
+    PEOPLE,
+    1.1,
+  )
 
   // shrubs along the porch
   const shrub = (cx: number, w: number, h: number) => {
@@ -524,14 +1059,28 @@ export function buildScene(): Item[] {
     }
     fill(closedPath([...pts, [cx + w, 474], [cx - w, 474]]))
     stroke(line(pts), TREES, 1.1)
-    for (const c of leafTicks(cx, 472 - h * 0.45, w * 0.9, h * 0.5, Math.floor(w * 1.6), 7)) stroke(c, TEXTURE, 0.8, 0.8)
+    for (const c of leafTicks(cx, 472 - h * 0.45, w * 0.9, h * 0.5, Math.floor(w * 1.6), 7))
+      stroke(c, TEXTURE, 0.8, 0.8)
   }
   shrub(790, 34, 30)
   shrub(1076, 30, 34)
   shrub(1112, 22, 22)
 
   // ground line, walk, grass
-  stroke(line([[0, 474], [200, 470], [420, 476], [600, 472], [820, 474], [1060, 471], [1300, 476], [1600, 470]]), HOUSE, 1.5)
+  stroke(
+    line([
+      [0, 474],
+      [200, 470],
+      [420, 476],
+      [600, 472],
+      [820, 474],
+      [1060, 471],
+      [1300, 476],
+      [1600, 470],
+    ]),
+    HOUSE,
+    1.5,
+  )
   stroke(seg([890, 472], [846, 560], 0.6, 0) + seg([960, 472], [1010, 560], 0.6, 0), DETAIL, 1.2)
   let grass = ""
   let count = 0

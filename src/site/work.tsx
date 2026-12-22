@@ -12,7 +12,10 @@ export function WorkPage() {
   return (
     <div ref={root} className="pb-4 md:pb-10">
       <PageHero title="Past work">
-        Roofs, siding and gutters we have finished across Pittsburgh. Hover a project for the details.
+        Roofs, siding and gutters we have finished across Pittsburgh.{" "}
+        <span className="hidden [@media(hover:hover)]:inline">
+          Hover a project for the details.
+        </span>
       </PageHero>
       <div className="px-6 md:px-12">
         <div data-reveal className="hidden grid-cols-12 gap-4 pb-3 text-sm opacity-60 md:grid">
@@ -24,17 +27,30 @@ export function WorkPage() {
         <ul className="border-b border-red-deep/20 [&:hover>li>a]:opacity-40 [&>li:hover>a]:opacity-100">
           {pastWork.map((p) => (
             <li key={p.slug} data-reveal className="border-t border-red-deep/20">
-              <TLink to={`/past-work/${p.slug}`} className="group block py-5 transition-opacity duration-500 md:py-6" data-hover-sound>
-                <div className="grid grid-cols-12 items-baseline gap-4">
-                  <span className="col-span-12 font-display text-[1.6rem] leading-tight md:col-span-5 md:text-[2rem]">{p.name}</span>
-                  <span className="col-span-7 text-sm md:col-span-3 md:text-base">{p.services.join(", ")}</span>
-                  <span className="col-span-3 text-sm md:col-span-2 md:text-base">{p.location}</span>
+              <TLink
+                to={`/past-work/${p.slug}`}
+                className="group block py-5 transition-opacity duration-500 md:py-6"
+                data-hover-sound
+              >
+                <div className="grid grid-cols-12 items-baseline gap-x-2 gap-y-3 md:gap-4">
+                  <span className="col-span-12 font-display text-[1.6rem] leading-tight md:col-span-5 md:text-[2rem]">
+                    {p.name}
+                  </span>
+                  <span className="col-span-6 text-sm md:col-span-3 md:text-base">
+                    {p.services.join(", ")}
+                  </span>
+                  <span className="col-span-4 text-sm md:col-span-2 md:text-base">
+                    {p.location}
+                  </span>
                   <span className="col-span-2 text-right text-sm md:text-base">{year(p.date)}</span>
                 </div>
                 <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]">
                   <div className="overflow-hidden">
                     <div className="grid grid-cols-12 items-end gap-4 pt-6">
-                      <div data-theme="dark" className="col-span-5 aspect-[4/3] overflow-hidden md:col-span-3">
+                      <div
+                        data-theme="dark"
+                        className="col-span-5 aspect-[4/3] overflow-hidden md:col-span-3"
+                      >
                         <img
                           src={p.image}
                           alt=""
@@ -76,8 +92,17 @@ export function ProjectPage() {
         <div data-reveal>
           <BackLink to="/past-work">All projects</BackLink>
         </div>
-        <div data-reveal data-theme="dark" className="mt-8 aspect-[80/27] overflow-hidden">
-          <img data-parallax="0.12" src={p.image} alt={p.name} className="h-full w-full scale-[1.14] object-cover object-[50%_40%]" />
+        <div
+          data-reveal
+          data-theme="dark"
+          className="mt-8 aspect-[4/3] overflow-hidden md:aspect-[80/27]"
+        >
+          <img
+            data-parallax="0.12"
+            src={p.image}
+            alt={p.name}
+            className="h-full w-full scale-[1.14] object-cover object-[50%_40%]"
+          />
         </div>
         <h1 className="mt-12 font-display text-[2.625rem] leading-[0.95] md:text-[4rem]">
           <Rise>{p.name}</Rise>

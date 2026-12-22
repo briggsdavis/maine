@@ -37,7 +37,11 @@ export function useSmoothScroll() {
 /** Smooth-scroll so the element sits `offset` px below the top of the screen. */
 export function scrollToElement(el: HTMLElement, offset = 120) {
   if (lenis) lenis.scrollTo(el, { offset: -offset })
-  else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: "smooth" })
+  else
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + window.scrollY - offset,
+      behavior: "smooth",
+    })
 }
 
 export function setScrollLocked(locked: boolean) {
@@ -100,7 +104,11 @@ export function useGo() {
 }
 
 /** In-site link that plays the page transition. Silent: only buttons click (see LinkButton). */
-export function TLink({ to, onClick, ...props }: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
+export function TLink({
+  to,
+  onClick,
+  ...props
+}: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
   const go = useGo()
   return (
     <a
@@ -125,7 +133,9 @@ let morph: { clone: HTMLImageElement; done: Promise<void>; owner?: object } | nu
 export function serviceImageBox(): Box {
   const w = window.innerWidth
   const h = window.innerHeight
-  return w >= 768 ? { left: 0, top: 0, width: w / 2, height: h } : { left: 0, top: 0, width: w, height: h * 0.6 }
+  return w >= 768
+    ? { left: 0, top: 0, width: w / 2, height: h }
+    : { left: 0, top: 0, width: w, height: h * 0.6 }
 }
 
 /**
@@ -192,7 +202,11 @@ export function useMorphTarget() {
     if (!img) return
     const incoming = morph
     if (!incoming) {
-      gsap.fromTo(img, { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 1.4, ease, delay: 0.1 })
+      gsap.fromTo(
+        img,
+        { opacity: 0, scale: 1.06 },
+        { opacity: 1, scale: 1, duration: 1.4, ease, delay: 0.1 },
+      )
       return
     }
     img.style.opacity = "0"
@@ -256,7 +270,8 @@ export function usePageMotion() {
     const el = root.current
     if (!el) return
     const ctx = gsap.context(() => {
-      const q = <T extends Element = HTMLElement>(s: string) => Array.from(el.querySelectorAll<T & HTMLElement>(s))
+      const q = <T extends Element = HTMLElement>(s: string) =>
+        Array.from(el.querySelectorAll<T & HTMLElement>(s))
 
       // parallax first so trigger positions account for it
       q("[data-parallax]").forEach((p) => {
@@ -267,7 +282,12 @@ export function usePageMotion() {
           {
             yPercent: speed * 50,
             ease: "none",
-            scrollTrigger: { trigger: p.parentElement ?? p, start: "top bottom", end: "bottom top", scrub: true },
+            scrollTrigger: {
+              trigger: p.parentElement ?? p,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
           },
         )
       })
@@ -278,7 +298,16 @@ export function usePageMotion() {
         gsap.fromTo(
           p,
           { y: by },
-          { y: 0, ease: "none", scrollTrigger: { trigger: p.parentElement ?? p, start: "top bottom", end: "top top", scrub: true } },
+          {
+            y: 0,
+            ease: "none",
+            scrollTrigger: {
+              trigger: p.parentElement ?? p,
+              start: "top bottom",
+              end: "top top",
+              scrub: true,
+            },
+          },
         )
       })
 
@@ -300,20 +329,28 @@ export function usePageMotion() {
             items.forEach((it, i) => {
               // items past the first screenful are out of view in their scroller; bring them in together
               const delay = 0.2 + Math.min(i, 16) * step
-              gsap.to(it.querySelectorAll(".rise > span"), { yPercent: 0, duration: 1, ease, delay, stagger: 0.04 })
+              gsap.to(it.querySelectorAll(".rise > span"), {
+                yPercent: 0,
+                duration: 1,
+                ease,
+                delay,
+                stagger: 0.04,
+              })
               gsap.to(it.querySelectorAll("[data-line]"), { scaleX: 1, duration: 1.2, ease, delay })
             }),
         })
       })
 
       const inStagger = (t: Element) => !!t.parentElement?.closest("[data-stagger]")
-      const targets = [...q(".rise"), ...reveals].filter((t) => !inStagger(t)).sort((a, b) =>
-        a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-      )
+      const targets = [...q(".rise"), ...reveals]
+        .filter((t) => !inStagger(t))
+        .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
       ScrollTrigger.batch(targets, {
         // anything already on the first screen comes in on load, even right at its bottom edge
         start: (self) =>
-          self.trigger!.getBoundingClientRect().top + window.scrollY < window.innerHeight ? "top 150%" : "top 88%",
+          self.trigger!.getBoundingClientRect().top + window.scrollY < window.innerHeight
+            ? "top 150%"
+            : "top 88%",
         once: true,
         onEnter: (batch) => {
           batch.forEach((t, i) => {

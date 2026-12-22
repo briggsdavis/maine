@@ -1,6 +1,14 @@
 import { play } from "cuelume"
 import { useMutation } from "convex/react"
-import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent, type KeyboardEvent } from "react"
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react"
 import { createPortal } from "react-dom"
 import { api } from "../../convex/_generated/api"
 import { services } from "./data"
@@ -13,7 +21,11 @@ const fieldCls: Record<Tone, string> = {
   dark: "border-cream/35 placeholder:text-cream/55 focus:border-cream",
 }
 
-export function Input({ label, tone = "light", ...props }: { label: string; tone?: Tone } & ComponentProps<"input">) {
+export function Input({
+  label,
+  tone = "light",
+  ...props
+}: { label: string; tone?: Tone } & ComponentProps<"input">) {
   return (
     <label className="block">
       <span className="sr-only">{label}</span>
@@ -48,7 +60,10 @@ export function Dropdown({
   required?: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const [box, setBox] = useState<{ left: number; width: number; top?: number; bottom?: number }>({ left: 0, width: 0 })
+  const [box, setBox] = useState<{ left: number; width: number; top?: number; bottom?: number }>({
+    left: 0,
+    width: 0,
+  })
   const [active, setActive] = useState(0)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -61,7 +76,11 @@ export function Dropdown({
     const r = button.current!.getBoundingClientRect()
     const below = window.innerHeight - r.bottom
     const up = below < 300 && r.top > below
-    setBox(up ? { left: r.left, width: r.width, bottom: window.innerHeight - r.top + 8 } : { left: r.left, width: r.width, top: r.bottom + 8 })
+    setBox(
+      up
+        ? { left: r.left, width: r.width, bottom: window.innerHeight - r.top + 8 }
+        : { left: r.left, width: r.width, top: r.bottom + 8 },
+    )
   }
   useEffect(() => {
     if (!open) return
@@ -72,7 +91,9 @@ export function Dropdown({
     }
     follow()
     const away = (e: PointerEvent) =>
-      !root.current?.contains(e.target as Node) && !listRef.current?.contains(e.target as Node) && setOpen(false)
+      !root.current?.contains(e.target as Node) &&
+      !listRef.current?.contains(e.target as Node) &&
+      setOpen(false)
     document.addEventListener("pointerdown", away)
     return () => {
       cancelAnimationFrame(raf)
@@ -107,7 +128,10 @@ export function Dropdown({
     e.preventDefault()
   }
 
-  const list = tone === "dark" ? "border-cream/40 bg-red-deep text-cream" : "border-red-deep/30 bg-cream text-red-deep"
+  const list =
+    tone === "dark"
+      ? "border-cream/40 bg-red-deep text-cream"
+      : "border-red-deep/30 bg-cream text-red-deep"
   const hover = tone === "dark" ? "bg-cream text-red-deep" : "bg-red-bright text-cream"
   return (
     <div ref={root} className="relative">
@@ -149,35 +173,37 @@ export function Dropdown({
         className="pointer-events-none absolute bottom-0 left-4 h-px w-px opacity-0"
       />
       {createPortal(
-      <ul
-        ref={listRef}
-        id={id}
-        role="listbox"
-        aria-label={label}
-        data-lenis-prevent
-        style={box}
-        className={`fixed z-[90] max-h-72 overflow-y-auto border py-1 shadow-[0_14px_30px_-14px_rgba(76,28,15,0.6)] transition-[opacity,transform] duration-200 ${list} ${
-          box.bottom !== undefined ? "origin-bottom" : "origin-top"
-        } ${open ? "scale-y-100 opacity-100" : "pointer-events-none invisible scale-y-95 opacity-0"}`}
-      >
-        {options.map((o, i) => (
-          <li
-            key={o}
-            role="option"
-            aria-selected={o === value}
-            data-hover-sound
-            onPointerEnter={() => setActive(i)}
-            onClick={() => choose(o)}
-            className={`flex cursor-pointer items-center justify-between px-4 py-2.5 text-sm transition-colors duration-200 ${
-              i === active ? hover : ""
-            }`}
-          >
-            {o}
-            {o === value && <span className="text-[11px] uppercase tracking-[0.2em] opacity-70">Selected</span>}
-          </li>
-        ))}
-      </ul>,
-      document.body,
+        <ul
+          ref={listRef}
+          id={id}
+          role="listbox"
+          aria-label={label}
+          data-lenis-prevent
+          style={box}
+          className={`fixed z-[90] max-h-72 overflow-y-auto border py-1 shadow-[0_14px_30px_-14px_rgba(76,28,15,0.6)] transition-[opacity,transform] duration-200 ${list} ${
+            box.bottom !== undefined ? "origin-bottom" : "origin-top"
+          } ${open ? "scale-y-100 opacity-100" : "pointer-events-none invisible scale-y-95 opacity-0"}`}
+        >
+          {options.map((o, i) => (
+            <li
+              key={o}
+              role="option"
+              aria-selected={o === value}
+              data-hover-sound
+              onPointerEnter={() => setActive(i)}
+              onClick={() => choose(o)}
+              className={`flex cursor-pointer items-center justify-between px-4 py-2.5 text-sm transition-colors duration-200 ${
+                i === active ? hover : ""
+              }`}
+            >
+              {o}
+              {o === value && (
+                <span className="text-[11px] uppercase tracking-[0.2em] opacity-70">Selected</span>
+              )}
+            </li>
+          ))}
+        </ul>,
+        document.body,
       )}
     </div>
   )
@@ -198,7 +224,14 @@ export function Textarea({ label, ...props }: { label: string } & ComponentProps
   )
 }
 
-export const emptyInspection = { firstName: "", lastName: "", phone: "", address: "", zip: "", service: "" }
+export const emptyInspection = {
+  firstName: "",
+  lastName: "",
+  phone: "",
+  address: "",
+  zip: "",
+  service: "",
+}
 export type Inspection = typeof emptyInspection
 
 export function InspectionFields({
@@ -223,7 +256,13 @@ export function InspectionFields({
         <Input tone={tone} label="Phone number" type="tel" autoComplete="tel" {...bind("phone")} />
       </div>
       <Input tone={tone} label="Address" autoComplete="street-address" {...bind("address")} />
-      <Input tone={tone} label="Zip code" inputMode="numeric" autoComplete="postal-code" {...bind("zip")} />
+      <Input
+        tone={tone}
+        label="Zip code"
+        inputMode="numeric"
+        autoComplete="postal-code"
+        {...bind("zip")}
+      />
       <div className="col-span-2">
         <Dropdown
           tone={tone}
@@ -265,7 +304,7 @@ export function InspectionCard() {
   return (
     <form
       onSubmit={(e) => void submit(e, v)}
-      className="flex w-full max-w-[582px] flex-col bg-red-bright p-9 text-cream md:min-h-[min(680px,calc(100svh-13rem))] md:p-11 [&_[data-field]>span]:opacity-100 [&_[data-field]]:border-cream/60 [&_[data-field]]:py-4 [&_[data-field]]:text-lg [&_input]:border-cream/60 [&_input]:py-4 [&_input]:text-lg [&_input]:placeholder:text-cream"
+      className="flex w-full max-w-[582px] flex-col bg-red-bright p-6 text-cream sm:p-9 md:min-h-[min(680px,calc(100svh-13rem))] md:p-11 [&_[data-field]>span]:opacity-100 [&_[data-field]]:border-cream/60 [&_[data-field]]:py-4 [&_[data-field]]:text-lg [&_input]:border-cream/60 [&_input]:py-4 [&_input]:text-lg [&_input]:placeholder:text-cream"
     >
       {state === "sent" ? (
         <div className="py-10">
@@ -281,7 +320,11 @@ export function InspectionCard() {
             <InspectionFields value={v} set={setV} tone="dark" />
           </div>
           <div className="mt-9 flex flex-col gap-4">
-            <Button tone="cream" className="w-full !justify-between" disabled={state === "sending"}>
+            <Button
+              tone="cream"
+              className="w-full !justify-between whitespace-nowrap max-sm:tracking-[0.12em]"
+              disabled={state === "sending"}
+            >
               {state === "sending" ? "Sending" : "Request inspection"}
             </Button>
             {state === "error" && <p className="text-sm">Something went wrong. Please call us.</p>}

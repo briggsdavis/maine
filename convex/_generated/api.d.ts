@@ -8,23 +8,19 @@
  * @module
  */
 
-import type * as auth from "../auth.js";
-import type * as leads from "../leads.js";
-import type * as serviceArea from "../serviceArea.js";
-import type * as users from "../users.js";
+import type * as auth from "../auth.js"
+import type * as leads from "../leads.js"
+import type * as serviceArea from "../serviceArea.js"
+import type * as users from "../users.js"
 
-import type {
-  ApiFromModules,
-  FilterApi,
-  FunctionReference,
-} from "convex/server";
+import type { ApiFromModules, FilterApi, FunctionReference } from "convex/server"
 
 declare const fullApi: ApiFromModules<{
-  auth: typeof auth;
-  leads: typeof leads;
-  serviceArea: typeof serviceArea;
-  users: typeof users;
-}>;
+  auth: typeof auth
+  leads: typeof leads
+  serviceArea: typeof serviceArea
+  users: typeof users
+}>
 
 /**
  * A utility for referencing Convex functions in your app's public API.
@@ -34,10 +30,7 @@ declare const fullApi: ApiFromModules<{
  * const myFunctionReference = api.myModule.myFunction;
  * ```
  */
-export declare const api: FilterApi<
-  typeof fullApi,
-  FunctionReference<any, "public">
->;
+export declare const api: FilterApi<typeof fullApi, FunctionReference<any, "public">>
 
 /**
  * A utility for referencing Convex functions in your app's internal API.
@@ -47,14 +40,11 @@ export declare const api: FilterApi<
  * const myFunctionReference = internal.myModule.myFunction;
  * ```
  */
-export declare const internal: FilterApi<
-  typeof fullApi,
-  FunctionReference<any, "internal">
->;
+export declare const internal: FilterApi<typeof fullApi, FunctionReference<any, "internal">>
 
 export declare const components: {
-  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
-  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
-  authEmail: import("@convex-dev/auth/components/email/_generated/component.js").ComponentApi<"authEmail">;
-  resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
-};
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">
+  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">
+  authEmail: import("@convex-dev/auth/components/email/_generated/component.js").ComponentApi<"authEmail">
+  resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">
+}

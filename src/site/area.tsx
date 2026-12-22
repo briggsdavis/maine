@@ -12,16 +12,28 @@ import { Button, LinkButton } from "./shell"
  * The service area checker shared by the home page and the service area page: a panel with a
  * zip code search and an address search, beside the zone map (which can also be clicked).
  */
-export function AreaFinder({ className = "", short = false }: { className?: string; short?: boolean }) {
+export function AreaFinder({
+  className = "",
+  short = false,
+}: {
+  className?: string
+  short?: boolean
+}) {
   const finder = useAreaFinder()
   return (
-    <div className={`grid gap-8 md:grid-cols-12 ${short ? "md:h-[480px]" : "md:h-[600px]"} ${className}`}>
-      <div data-reveal data-stagger="0.06" className="flex min-w-0 flex-col border border-red-deep/30 p-6 md:col-span-4 md:p-8">
+    <div
+      className={`grid gap-8 md:grid-cols-12 ${short ? "md:h-[480px]" : "md:h-[600px]"} ${className}`}
+    >
+      <div
+        data-reveal
+        data-stagger="0.06"
+        className="flex min-w-0 flex-col border border-red-deep/30 p-6 md:col-span-4 md:p-8"
+      >
         <h3 data-stagger-item className="font-display text-[1.6rem] leading-tight md:text-[2rem]">
           Check your address
         </h3>
         <p data-stagger-item className="mt-2 text-sm opacity-75">
-          Search by zip code or street address, or click your house on the map.
+          Search by zip code or street address, or pick your house on the map.
         </p>
         <SearchField
           label="Zip code"
@@ -34,17 +46,21 @@ export function AreaFinder({ className = "", short = false }: { className?: stri
         />
         <SearchField
           label="Street address"
-          placeholder="2120 Penn Avenue, Pittsburgh"
+          placeholder="2120 Penn Ave"
           busy={finder.status === "looking"}
           check={(v) => (v.trim().length > 4 ? "" : "Enter a street and number.")}
           onSearch={(address) => finder.search(address)}
         />
         <div data-stagger-item className="mt-auto pt-8 text-sm" aria-live="polite">
-          {finder.status === "missing" && <p>We could not find that. Try adding the street number and zip.</p>}
+          {finder.status === "missing" && (
+            <p>We could not find that. Try adding the street number and zip.</p>
+          )}
           {finder.status !== "missing" && finder.found && (
             <p>
               <span className="font-semibold">{finder.found.label}</span>{" "}
-              {finder.found.inside ? "is inside our service area." : "is outside our service area, but call us anyway."}
+              {finder.found.inside
+                ? "is inside our service area."
+                : "is outside our service area, but call us anyway."}
             </p>
           )}
         </div>
@@ -126,7 +142,7 @@ function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
   useEffect(() => setHost(document.body), [])
 
   const target = (): Box => {
-    const w = window.innerWidth * 0.8
+    const w = window.innerWidth < 768 ? window.innerWidth - 32 : window.innerWidth * 0.8
     const h = window.innerHeight * 0.8
     return { x: (window.innerWidth - w) / 2, y: (window.innerHeight - h) / 2, w, h }
   }
@@ -160,7 +176,12 @@ function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
     mode.current = "anim"
     setPhase("big")
     setScrollLocked(true)
-    gsap.to(box.current, { ...target(), duration: 0.9, ease: "expo.inOut", onComplete: () => void (mode.current = "big") })
+    gsap.to(box.current, {
+      ...target(),
+      duration: 0.9,
+      ease: "expo.inOut",
+      onComplete: () => void (mode.current = "big"),
+    })
   }
   const close = () => {
     if (mode.current === "follow") return
@@ -260,6 +281,7 @@ function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ct
     <>
       <ZoneMap
         className="absolute inset-0"
+        captureTouch={ctl.expanded}
         polygons={finder.polygons}
         pin={found}
         onPick={finder.pick}
@@ -268,13 +290,24 @@ function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ct
             <div className="bg-cream p-4 text-red-deep shadow-xl">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-xs opacity-60">{found.label}</p>
-                <button data-hover-sound aria-label="Close" onClick={finder.clear} className="-mr-1 -mt-1 px-1 text-lg leading-none opacity-60 hover:opacity-100">
+                <button
+                  data-hover-sound
+                  aria-label="Close"
+                  onClick={finder.clear}
+                  className="-mr-1 -mt-1 px-1 text-lg leading-none opacity-60 hover:opacity-100"
+                >
                   ×
                 </button>
               </div>
-              <p className="mt-1 text-base font-semibold">{found.inside ? "You are inside our service area" : "You are outside our service area"}</p>
+              <p className="mt-1 text-base font-semibold">
+                {found.inside
+                  ? "You are inside our service area"
+                  : "You are outside our service area"}
+              </p>
               <p className="mt-1 text-sm opacity-75">
-                {found.inside ? "Book a free inspection and we will be in touch." : "Give us a call anyway, we often travel for larger jobs."}
+                {found.inside
+                  ? "Book a free inspection and we will be in touch."
+                  : "Give us a call anyway, we often travel for larger jobs."}
               </p>
               <div className="mt-3">
                 <LinkButton to="/contact" size="sm">
@@ -297,7 +330,13 @@ function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ct
             <span className="absolute left-0 top-1/2 h-px w-4 -rotate-45 bg-current" />
           </span>
         ) : (
-          <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.4">
+          <svg
+            viewBox="0 0 16 16"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          >
             <path d="M10 2h4v4M6 14H2v-4M14 2 9.5 6.5M2 14l4.5-4.5" />
           </svg>
         )}
@@ -305,4 +344,3 @@ function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ct
     </>
   )
 }
-

@@ -1,5 +1,12 @@
 import gsap from "gsap"
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 import { useLocation } from "react-router"
 import { contact, services } from "./data"
 import { ease, setScrollLocked, TLink, useGo } from "./motion"
@@ -11,7 +18,13 @@ const logos = {
   icon: { src: "/brand/logos/mark/logo-mark-crimson.svg", aspect: "aspect-[1206/876]" },
 }
 
-export function Logo({ className = "", variant = "full" }: { className?: string; variant?: keyof typeof logos }) {
+export function Logo({
+  className = "",
+  variant = "full",
+}: {
+  className?: string
+  variant?: keyof typeof logos
+}) {
   const { src, aspect } = logos[variant]
   return (
     <span
@@ -42,9 +55,21 @@ export function Logo({ className = "", variant = "full" }: { className?: string;
 type Tone = "red" | "cream" | "ghost"
 type Size = "lg" | "md" | "sm"
 const fills: Record<Tone, { block: string; box: string; marks: string }> = {
-  red: { block: "bg-red-bright text-cream", box: "border-cream bg-cream text-red", marks: "border-red-bright" },
-  cream: { block: "bg-cream text-red", box: "border-red bg-red-bright text-cream", marks: "border-cream" },
-  ghost: { block: "bg-current/[0.08] text-current", box: "border-current", marks: "border-current" },
+  red: {
+    block: "bg-red-bright text-cream",
+    box: "border-cream bg-cream text-red",
+    marks: "border-red-bright",
+  },
+  cream: {
+    block: "bg-cream text-red",
+    box: "border-red bg-red-bright text-cream",
+    marks: "border-cream",
+  },
+  ghost: {
+    block: "bg-current/[0.08] text-current",
+    box: "border-current",
+    marks: "border-current",
+  },
 }
 
 export function buttonClass(tone: Tone = "red", size: Size = "md", className = "") {
@@ -57,7 +82,17 @@ export function buttonClass(tone: Tone = "red", size: Size = "md", className = "
 }
 
 /** The inside of a button: label, boxed arrow and the four corner marks. */
-export function ButtonInner({ tone = "red", size = "md", arrow = true, children }: { tone?: Tone; size?: Size; arrow?: boolean; children: ReactNode }) {
+export function ButtonInner({
+  tone = "red",
+  size = "md",
+  arrow = true,
+  children,
+}: {
+  tone?: Tone
+  size?: Size
+  arrow?: boolean
+  children: ReactNode
+}) {
   const mark = `pointer-events-none absolute h-2.5 w-2.5 ${fills[tone].marks} transition-all duration-300 ease-out group-hover/btn:h-3.5 group-hover/btn:w-3.5`
   const box = size === "sm" ? "h-6 w-6" : "h-8 w-8"
   return (
@@ -65,24 +100,51 @@ export function ButtonInner({ tone = "red", size = "md", arrow = true, children 
       <span>{children}</span>
       {arrow && (
         <span className={`grid shrink-0 place-items-center border ${box} ${fills[tone].box}`}>
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.2" className="h-3 w-3" aria-hidden>
+          <svg
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            className="h-3 w-3"
+            aria-hidden
+          >
             <path d="M1 6h9.5M6.5 2l4 4-4 4" />
           </svg>
         </span>
       )}
-      <span className={`${mark} -left-1.5 -top-1.5 border-l border-t group-hover/btn:border-l-2 group-hover/btn:border-t-2`} />
-      <span className={`${mark} -right-1.5 -top-1.5 border-r border-t group-hover/btn:border-r-2 group-hover/btn:border-t-2`} />
-      <span className={`${mark} -bottom-1.5 -left-1.5 border-b border-l group-hover/btn:border-b-2 group-hover/btn:border-l-2`} />
-      <span className={`${mark} -bottom-1.5 -right-1.5 border-b border-r group-hover/btn:border-b-2 group-hover/btn:border-r-2`} />
+      <span
+        className={`${mark} -left-1.5 -top-1.5 border-l border-t group-hover/btn:border-l-2 group-hover/btn:border-t-2`}
+      />
+      <span
+        className={`${mark} -right-1.5 -top-1.5 border-r border-t group-hover/btn:border-r-2 group-hover/btn:border-t-2`}
+      />
+      <span
+        className={`${mark} -bottom-1.5 -left-1.5 border-b border-l group-hover/btn:border-b-2 group-hover/btn:border-l-2`}
+      />
+      <span
+        className={`${mark} -bottom-1.5 -right-1.5 border-b border-r group-hover/btn:border-b-2 group-hover/btn:border-r-2`}
+      />
     </>
   )
 }
 
 type BtnOpts = { tone?: Tone; size?: Size; arrow?: boolean }
 
-export function Button({ tone = "red", size = "md", arrow = true, className = "", children, ...props }: BtnOpts & ComponentProps<"button">) {
+export function Button({
+  tone = "red",
+  size = "md",
+  arrow = true,
+  className = "",
+  children,
+  ...props
+}: BtnOpts & ComponentProps<"button">) {
   return (
-    <button data-cuelume-tap="" data-hover-sound className={buttonClass(tone, size, className)} {...props}>
+    <button
+      data-cuelume-tap=""
+      data-hover-sound
+      className={buttonClass(tone, size, className)}
+      {...props}
+    >
       <ButtonInner tone={tone} size={size} arrow={arrow}>
         {children}
       </ButtonInner>
@@ -99,7 +161,12 @@ export function LinkButton({
   children,
 }: BtnOpts & { className?: string; to: string; children: ReactNode }) {
   return (
-    <TLink data-cuelume-tap="" data-hover-sound to={to} className={buttonClass(tone, size, className)}>
+    <TLink
+      data-cuelume-tap=""
+      data-hover-sound
+      to={to}
+      className={buttonClass(tone, size, className)}
+    >
       <ButtonInner tone={tone} size={size} arrow={arrow}>
         {children}
       </ButtonInner>
@@ -203,26 +270,21 @@ export function Nav() {
 }
 
 /**
- * Always in the bottom right corner. A cream line and a dark red line run around it so it stands
- * out on cream, red and photos alike; both thicken on hover.
+ * The phone number, always in the bottom right corner. A cream line and a dark red line run around it so it stands
+ * out on cream, red and photos alike.
  */
 export function CallNow() {
   const { pathname } = useLocation()
   if (pathname === "/admin") return null
   return (
-    <a
-      href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
-      data-cuelume-tap=""
-      data-hover-sound
-      className="fixed bottom-7 right-7 z-[55] inline-flex items-center gap-4 bg-red-bright py-2.5 pl-3 pr-6 text-[13px] font-semibold uppercase tracking-[0.2em] text-cream shadow-[0_0_0_3px_var(--color-cream),0_0_0_5px_var(--color-red),0_12px_28px_rgba(76,28,15,0.45)] transition-shadow duration-300 ease-out hover:shadow-[0_0_0_4px_var(--color-cream),0_0_0_8px_var(--color-red),0_12px_28px_rgba(76,28,15,0.45)] md:right-12"
-    >
+    <div className="fixed bottom-5 right-5 z-[55] inline-flex items-center gap-2.5 bg-red-bright py-1.5 pl-1.5 pr-3 text-xs font-semibold uppercase tracking-[0.08em] text-cream md:bottom-7 md:gap-4 md:py-2.5 md:pl-3 md:pr-6 md:text-[13px] md:tracking-[0.2em] shadow-[0_0_0_3px_var(--color-cream),0_0_0_5px_var(--color-red),0_12px_28px_rgba(76,28,15,0.45)] md:right-12">
       <span className="grid h-8 w-8 shrink-0 place-items-center bg-cream text-red">
         <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden>
           <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z" />
         </svg>
       </span>
-      Call now
-    </a>
+      {contact.phone}
+    </div>
   )
 }
 
@@ -287,15 +349,16 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
       <div
         ref={panel}
         aria-hidden={!open}
-        className="grain invisible fixed inset-x-0 top-0 z-40 flex h-[60vh] min-h-[560px] flex-col justify-end bg-red-bright px-6 pb-10 pt-28 text-cream md:px-12"
+        data-lenis-prevent
+        className="grain invisible fixed inset-x-0 top-0 z-40 flex max-h-[100svh] flex-col overflow-y-auto overscroll-contain bg-red-bright px-6 pb-20 pt-24 text-cream md:pt-28 md:h-[60vh] md:max-h-none md:min-h-[560px] md:justify-end md:overflow-visible md:px-12 md:pb-10"
       >
-        <div className="grid gap-10 md:grid-cols-12">
+        <div className="grid gap-8 md:grid-cols-12 md:gap-10">
           <ul className="md:col-span-5">
             {pages.map((p) => (
               <li key={p.to}>
                 <button onClick={() => nav(p.to)} className="group text-left">
                   <span className="rise">
-                    <span className="font-display text-4xl leading-[1.05] transition-opacity duration-300 group-hover:opacity-60 md:text-5xl">
+                    <span className="font-display text-[2rem] leading-[1.05] transition-opacity duration-300 group-hover:opacity-60 md:text-5xl">
                       {p.label}
                     </span>
                   </span>
@@ -303,12 +366,12 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
               </li>
             ))}
           </ul>
-          <ul className="md:col-span-4">
+          <ul className="grid grid-cols-2 gap-x-5 md:col-span-4 md:block">
             {services.map((s) => (
               <li key={s.slug}>
                 <button onClick={() => nav(`/services/${s.slug}`)} className="group text-left">
                   <span className="rise">
-                    <span className="text-lg leading-8 transition-opacity duration-300 group-hover:opacity-60">
+                    <span className="py-1 text-base leading-snug transition-opacity duration-300 group-hover:opacity-60 md:py-0 md:text-lg md:leading-8">
                       {s.name}
                     </span>
                   </span>
@@ -316,9 +379,12 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
               </li>
             ))}
           </ul>
-          <div data-menu-fade className="flex flex-col justify-end gap-1 text-sm opacity-80 md:col-span-3">
-            <a href={`tel:${contact.phone}`}>{contact.phone}</a>
-            <a href={`mailto:${contact.email}`}>{contact.email}</a>
+          <div
+            data-menu-fade
+            className="flex flex-col justify-end gap-1 text-sm opacity-80 md:col-span-3"
+          >
+            <p>{contact.phone}</p>
+            <p>{contact.email}</p>
             <p>{contact.address}</p>
           </div>
         </div>
@@ -342,8 +408,14 @@ export function Cursor() {
   useEffect(() => {
     if (!fine) return
     document.documentElement.classList.add("has-cursor")
-    const xTo = [gsap.quickTo(cross.current, "x", { duration: 0.25, ease: "power3" }), gsap.quickTo(dot.current, "x", { duration: 0.12, ease: "power3" })]
-    const yTo = [gsap.quickTo(cross.current, "y", { duration: 0.25, ease: "power3" }), gsap.quickTo(dot.current, "y", { duration: 0.12, ease: "power3" })]
+    const xTo = [
+      gsap.quickTo(cross.current, "x", { duration: 0.25, ease: "power3" }),
+      gsap.quickTo(dot.current, "x", { duration: 0.12, ease: "power3" }),
+    ]
+    const yTo = [
+      gsap.quickTo(cross.current, "y", { duration: 0.25, ease: "power3" }),
+      gsap.quickTo(dot.current, "y", { duration: 0.12, ease: "power3" }),
+    ]
     let last: PointerEvent | null = null
     let recheck = 0
     const paint = () => {
@@ -393,12 +465,15 @@ export function Cursor() {
         <div className="absolute -top-[38px] left-0 h-[29px] w-px bg-current" />
         <div className="absolute left-0 top-[9px] h-[29px] w-px bg-current" />
       </div>
-      <div ref={dot} className="absolute left-0 top-0 -ml-[5px] -mt-[5px] h-[10px] w-[10px] rounded-full border border-red opacity-0" />
+      <div
+        ref={dot}
+        className="absolute left-0 top-0 -ml-[5px] -mt-[5px] h-[10px] w-[10px] rounded-full border border-red opacity-0"
+      />
     </div>
   )
 }
 
-const RED = "#930000"
+const RED = "#930001"
 const CREAM = "#e5d79a"
 const INTERACTIVE = "a, button, input, select, textarea, label, [role=button]"
 
@@ -425,22 +500,75 @@ export function Rulers() {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const r = root.current!
-    gsap.fromTo(r.querySelectorAll("[data-ruler-x]"), { scaleX: 0 }, { scaleX: 1, duration: 1.6, ease: "expo.inOut", delay: 0.2 })
-    gsap.fromTo(r.querySelectorAll("[data-ruler-y]"), { scaleY: 0 }, { scaleY: 1, duration: 1.6, ease: "expo.inOut", delay: 0.35 })
-    gsap.fromTo(r.querySelectorAll("[data-corner]"), { opacity: 0, rotate: -90 }, { opacity: 1, rotate: 0, duration: 1, ease, delay: 1.2, stagger: 0.08 })
+    gsap.fromTo(
+      r.querySelectorAll("[data-ruler-x]"),
+      { scaleX: 0 },
+      { scaleX: 1, duration: 1.6, ease: "expo.inOut", delay: 0.2 },
+    )
+    gsap.fromTo(
+      r.querySelectorAll("[data-ruler-y]"),
+      { scaleY: 0 },
+      { scaleY: 1, duration: 1.6, ease: "expo.inOut", delay: 0.35 },
+    )
+    gsap.fromTo(
+      r.querySelectorAll("[data-corner]"),
+      { opacity: 0, rotate: -90 },
+      { opacity: 1, rotate: 0, duration: 1, ease, delay: 1.2, stagger: 0.08 },
+    )
   }, [])
   const tick = "rgb(114 0 0 / 0.28)"
   const ticksX = `repeating-linear-gradient(to right, ${tick} 0 1px, transparent 1px 10px)`
   const ticksY = `repeating-linear-gradient(to bottom, ${tick} 0 1px, transparent 1px 10px)`
-  const major = (d: string) => `repeating-linear-gradient(to ${d}, ${tick} 0 1px, transparent 1px 100px)`
+  const major = (d: string) =>
+    `repeating-linear-gradient(to ${d}, ${tick} 0 1px, transparent 1px 100px)`
   return (
     <div ref={root} aria-hidden className="pointer-events-none fixed inset-0 z-30 hidden md:block">
-      <div data-ruler-x className="absolute left-6 right-6 top-2 h-3 origin-left" style={{ backgroundImage: `${major("right")}, ${ticksX}`, backgroundSize: "100% 12px, 100% 6px", backgroundRepeat: "no-repeat", backgroundPosition: "0 0, 0 3px" }} />
-      <div data-ruler-x className="absolute bottom-2 left-6 right-6 h-3 origin-right" style={{ backgroundImage: `${major("right")}, ${ticksX}`, backgroundSize: "100% 12px, 100% 6px", backgroundRepeat: "no-repeat", backgroundPosition: "0 0, 0 3px" }} />
-      <div data-ruler-y className="absolute bottom-6 left-2 top-6 w-3 origin-top" style={{ backgroundImage: `${major("bottom")}, ${ticksY}`, backgroundSize: "12px 100%, 6px 100%", backgroundRepeat: "no-repeat", backgroundPosition: "0 0, 3px 0" }} />
-      <div data-ruler-y className="absolute bottom-6 right-2 top-6 w-3 origin-bottom" style={{ backgroundImage: `${major("bottom")}, ${ticksY}`, backgroundSize: "12px 100%, 6px 100%", backgroundRepeat: "no-repeat", backgroundPosition: "0 0, 3px 0" }} />
+      <div
+        data-ruler-x
+        className="absolute left-6 right-6 top-2 h-3 origin-left"
+        style={{
+          backgroundImage: `${major("right")}, ${ticksX}`,
+          backgroundSize: "100% 12px, 100% 6px",
+          backgroundRepeat: "no-repeat",
+          backgroundPosition: "0 0, 0 3px",
+        }}
+      />
+      <div
+        data-ruler-x
+        className="absolute bottom-2 left-6 right-6 h-3 origin-right"
+        style={{
+          backgroundImage: `${major("right")}, ${ticksX}`,
+          backgroundSize: "100% 12px, 100% 6px",
+          backgroundRepeat: "no-repeat",
+          backgroundPosition: "0 0, 0 3px",
+        }}
+      />
+      <div
+        data-ruler-y
+        className="absolute bottom-6 left-2 top-6 w-3 origin-top"
+        style={{
+          backgroundImage: `${major("bottom")}, ${ticksY}`,
+          backgroundSize: "12px 100%, 6px 100%",
+          backgroundRepeat: "no-repeat",
+          backgroundPosition: "0 0, 3px 0",
+        }}
+      />
+      <div
+        data-ruler-y
+        className="absolute bottom-6 right-2 top-6 w-3 origin-bottom"
+        style={{
+          backgroundImage: `${major("bottom")}, ${ticksY}`,
+          backgroundSize: "12px 100%, 6px 100%",
+          backgroundRepeat: "no-repeat",
+          backgroundPosition: "0 0, 3px 0",
+        }}
+      />
       {["left-1 top-1", "right-1 top-1", "bottom-1 left-1", "bottom-1 right-1"].map((pos) => (
-        <span key={pos} data-corner className={`absolute ${pos} grid h-4 w-4 place-items-center text-red/50`}>
+        <span
+          key={pos}
+          data-corner
+          className={`absolute ${pos} grid h-4 w-4 place-items-center text-red/50`}
+        >
           <span className="absolute h-px w-3 bg-current" />
           <span className="absolute h-3 w-px bg-current" />
         </span>
@@ -451,19 +579,46 @@ export function Rulers() {
 
 /* ---------- arrows and back links ---------- */
 
-export function Arrow({ dir = "right", className = "" }: { dir?: "right" | "left"; className?: string }) {
+export function Arrow({
+  dir = "right",
+  className = "",
+}: {
+  dir?: "right" | "left"
+  className?: string
+}) {
   return (
-    <svg viewBox="0 0 20 12" fill="none" stroke="currentColor" strokeWidth="1.4" className={`h-3 w-5 ${dir === "left" ? "rotate-180" : ""} ${className}`} aria-hidden>
+    <svg
+      viewBox="0 0 20 12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      className={`h-3 w-5 ${dir === "left" ? "rotate-180" : ""} ${className}`}
+      aria-hidden
+    >
       <path d="M0 6h18M13 1l5 5-5 5" />
     </svg>
   )
 }
 
 /** Text link back to a listing page, its arrow nudging left on hover. */
-export function BackLink({ to, children, className = "" }: { to: string; children: ReactNode; className?: string }) {
+export function BackLink({
+  to,
+  children,
+  className = "",
+}: {
+  to: string
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <TLink to={to} className={`group inline-flex items-center gap-3 text-sm opacity-80 transition-opacity hover:opacity-100 ${className}`}>
-      <Arrow dir="left" className="transition-transform duration-500 group-hover:-translate-x-1.5" />
+    <TLink
+      to={to}
+      className={`group inline-flex items-center gap-3 text-sm opacity-80 transition-opacity hover:opacity-100 ${className}`}
+    >
+      <Arrow
+        dir="left"
+        className="transition-transform duration-500 group-hover:-translate-x-1.5"
+      />
       {children}
     </TLink>
   )
@@ -482,7 +637,7 @@ export function InfoGrid({
   items,
   cols = 2,
   tone = "light",
-  valueClassName = "text-base uppercase tracking-[0.12em] md:text-lg",
+  valueClassName = "text-[min(1rem,3.9vw)] uppercase tracking-[0.06em] md:text-lg md:tracking-[0.12em]",
   className = "",
 }: {
   items: Info[]
@@ -500,10 +655,19 @@ export function InfoGrid({
       <span className={`absolute -left-3 -right-3 bottom-0 h-px ${line}`} />
       <span className={`absolute -bottom-3 -top-3 left-0 w-px ${line}`} />
       <span className={`absolute -bottom-3 -top-3 right-0 w-px ${line}`} />
-      <dl className={`grid overflow-hidden ${cols === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}>
+      <dl
+        className={`grid overflow-hidden ${cols === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}
+      >
         {items.map((it) => (
-          <div key={it.label} className={`-ml-px -mt-px border-l border-t ${rule} px-5 py-5 md:px-7 md:py-6 ${it.wide ? "col-span-2" : ""}`}>
-            <dt className={`text-[11px] uppercase tracking-[0.22em] ${tone === "dark" ? "" : "opacity-60"}`}>{it.label}</dt>
+          <div
+            key={it.label}
+            className={`-ml-px -mt-px border-l border-t ${rule} px-4 py-5 sm:px-5 md:px-7 md:py-6 ${it.wide ? "col-span-2" : ""}`}
+          >
+            <dt
+              className={`text-[11px] uppercase tracking-[0.22em] ${tone === "dark" ? "" : "opacity-60"}`}
+            >
+              {it.label}
+            </dt>
             <dd className={`mt-2 ${valueClassName} ${it.accent ? accent : ""}`}>{it.value}</dd>
           </div>
         ))}

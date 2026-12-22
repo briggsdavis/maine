@@ -10,12 +10,7 @@ export function Field({ label, ...props }: { label: string } & ComponentProps<"i
 }
 
 export function Button(props: ComponentProps<"button">) {
-  return (
-    <button
-      className="bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
-      {...props}
-    />
-  )
+  return <button className="bg-neutral-900 px-3 py-2 text-white disabled:opacity-50" {...props} />
 }
 
 export function Alert({ children }: { children: ReactNode }) {

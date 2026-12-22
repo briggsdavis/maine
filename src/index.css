@@ -88,7 +88,7 @@
 @theme {
   /* red-bright fills backgrounds; red and red-deep are for text and lines on cream */
   --color-red-bright: #d02727;
-  --color-red: #930000;
+  --color-red: #930001;
   --color-red-deep: #720000;
   --color-cream: #e5d79a;
   --color-brown: #4c1c0f;
@@ -128,25 +128,24 @@ body::before,
   z-index: 60;
 }
 @layer base {
-:where(.grain) {
-  position: relative;
-}
-.grain {
-  isolation: isolate;
-}
-.grain::before {
-  position: absolute;
-  z-index: 0;
-  opacity: 0.18;
-  mix-blend-mode: soft-light;
-}
-:where(.grain > *) {
-  position: relative;
-}
-.grain > * {
-  z-index: 1;
-}
-
+  :where(.grain) {
+    position: relative;
+  }
+  .grain {
+    isolation: isolate;
+  }
+  .grain::before {
+    position: absolute;
+    z-index: 0;
+    opacity: 0.18;
+    mix-blend-mode: soft-light;
+  }
+  :where(.grain > *) {
+    position: relative;
+  }
+  .grain > * {
+    z-index: 1;
+  }
 }
 
 .rise {

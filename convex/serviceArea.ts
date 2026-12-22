@@ -20,7 +20,8 @@ export const save = mutation({
     if (polygons.length > 50) throw new ConvexError("Too many zones")
     for (const p of polygons) {
       if (p.length < 3 || p.length > 500) throw new ConvexError("Each zone needs 3 to 500 points")
-      for (const pt of p) if (pt.length !== 2 || !pt.every(Number.isFinite)) throw new ConvexError("Bad point")
+      for (const pt of p)
+        if (pt.length !== 2 || !pt.every(Number.isFinite)) throw new ConvexError("Bad point")
     }
     const row = await ctx.db.query("serviceArea").first()
     if (row) await ctx.db.patch(row._id, { polygons })
@@ -31,7 +32,8 @@ export const save = mutation({
 
 /** Pittsburgh box (about 20 miles around downtown) used to keep geocoder results local. */
 const BOX = { west: -80.38, east: -79.62, south: 40.15, north: 40.73 }
-const inBox = (lon: number, lat: number) => lon > BOX.west && lon < BOX.east && lat > BOX.south && lat < BOX.north
+const inBox = (lon: number, lat: number) =>
+  lon > BOX.west && lon < BOX.east && lat > BOX.south && lat < BOX.north
 
 /** Address or place to a point. US Census for street addresses, OpenStreetMap for everything else. */
 export const geocode = action({
@@ -40,7 +42,9 @@ export const geocode = action({
   handler: async (_ctx, { q }) => {
     const query = q.trim().slice(0, 200)
     if (!query) return null
-    const withCity = /pittsburgh|, ?pa\b|\b15\d{3}\b/i.test(query) ? query : `${query}, Pittsburgh, PA`
+    const withCity = /pittsburgh|, ?pa\b|\b15\d{3}\b/i.test(query)
+      ? query
+      : `${query}, Pittsburgh, PA`
 
     try {
       const url = new URL("https://geocoding.geo.census.gov/geocoder/locations/onelineaddress")
@@ -50,7 +54,9 @@ export const geocode = action({
       const res = await fetch(url)
       if (res.ok) {
         const data = (await res.json()) as {
-          result?: { addressMatches?: { matchedAddress: string; coordinates: { x: number; y: number } }[] }
+          result?: {
+            addressMatches?: { matchedAddress: string; coordinates: { x: number; y: number } }[]
+          }
         }
         const m = data.result?.addressMatches?.find((m) => inBox(m.coordinates.x, m.coordinates.y))
         if (m) return { lon: m.coordinates.x, lat: m.coordinates.y, label: m.matchedAddress }
@@ -71,6 +77,10 @@ export const geocode = action({
     const hits = (await res.json()) as { lat: string; lon: string; display_name: string }[]
     const h = hits[0]
     if (!h) return null
-    return { lon: Number(h.lon), lat: Number(h.lat), label: h.display_name.split(",").slice(0, 3).join(",") }
+    return {
+      lon: Number(h.lon),
+      lat: Number(h.lat),
+      label: h.display_name.split(",").slice(0, 3).join(","),
+    }
   },
 })

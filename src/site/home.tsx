@@ -39,15 +39,19 @@ function Hero() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/30" />
       </div>
-      <div data-parallax="0.2" className="relative mx-auto flex min-h-[100svh] flex-col justify-end gap-12 px-6 pb-28 pt-32 md:px-12 lg:flex-row lg:pt-24 lg:items-end lg:justify-between">
+      <div
+        data-parallax="0.2"
+        className="relative mx-auto flex min-h-[100svh] flex-col justify-end gap-12 px-6 pb-28 pt-32 md:px-12 lg:flex-row lg:pt-24 lg:items-end lg:justify-between"
+      >
         <div className="max-w-4xl">
-          <h1 className="font-display text-[7.5vw] leading-[0.95] tracking-tight md:text-[4.3vw]">
+          <h1 className="font-display text-[11vw] leading-[0.95] tracking-tight md:text-[4.3vw]">
             <Rise>Roofs built</Rise>
             <Rise>for Pittsburgh</Rise>
             <Rise>weather</Rise>
           </h1>
           <p data-reveal className="mt-8 max-w-md text-lg opacity-85">
-            Storm repair, replacement and careful restoration of older homes across Allegheny County since 1990.
+            Storm repair, replacement and careful restoration of older homes across Allegheny County
+            since 1990.
           </p>
           <div data-reveal className="mt-8 flex flex-wrap gap-6">
             <LinkButton to="/services" tone="cream">
@@ -70,14 +74,22 @@ function Metrics() {
   return (
     <section className="bg-cream px-6 pb-28 pt-14 md:px-12 md:pb-40 md:pt-20">
       <Drift>
-        <h2 className="max-w-4xl font-display text-[1.575rem] leading-[1.08] md:text-[2.625rem]">
-          <Rise>Three generations of roofers who</Rise>
-          <Rise>treat every house like the one</Rise>
-          <Rise>they grew up in</Rise>
+        <h2 className="max-w-4xl font-display text-[min(1.7rem,6.6vw)] leading-[1.08] md:text-[2.625rem]">
+          <span className="md:hidden">
+            <Rise>Three generations of</Rise>
+            <Rise>roofers who treat every</Rise>
+            <Rise>house like the one</Rise>
+            <Rise>they grew up in</Rise>
+          </span>
+          <span className="hidden md:block">
+            <Rise>Three generations of roofers who</Rise>
+            <Rise>treat every house like the one</Rise>
+            <Rise>they grew up in</Rise>
+          </span>
         </h2>
         <InfoGrid
           cols={4}
-          className="mt-20"
+          className="mt-14 md:mt-20"
           valueClassName="mt-4 font-display text-5xl md:text-6xl"
           items={metrics.map((m) => ({
             label: m.label,
@@ -128,7 +140,13 @@ function ServiceStrip() {
             // only a harder push takes over; the lean then eases back to square
             if (Math.abs(skew) > Math.abs(proxy.skew)) {
               proxy.skew = skew
-              gsap.to(proxy, { skew: 0, duration: 0.9, ease: "power3", overwrite: true, onUpdate: () => lean(proxy.skew) })
+              gsap.to(proxy, {
+                skew: 0,
+                duration: 0.9,
+                ease: "power3",
+                overwrite: true,
+                onUpdate: () => lean(proxy.skew),
+              })
             }
           },
         },
@@ -141,11 +159,14 @@ function ServiceStrip() {
     <section
       ref={section}
       data-theme="dark"
-      className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red-bright pb-10 pt-32 text-cream md:pt-[7.75rem]"
+      className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red-bright pb-6 pt-24 text-cream md:pb-10 md:pt-[7.75rem]"
     >
       <Plan drawing={drawings.roofPlan} className="right-[4vw] top-[9vh] w-[30vw] max-w-[480px]" />
       <Plan drawing={drawings.truss} className="bottom-[2vh] left-[3vw] w-[38vw] max-w-[620px]" />
-      <div data-parallax-in="80" className="flex flex-wrap items-end justify-between gap-6 px-6 md:px-12">
+      <div
+        data-parallax-in="80"
+        className="flex flex-wrap items-end justify-between gap-6 px-6 md:px-12"
+      >
         <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
           <Rise>What we do</Rise>
         </h2>
@@ -155,11 +176,22 @@ function ServiceStrip() {
           </LinkButton>
         </div>
       </div>
-      <div data-exit className="mt-10 flex flex-1 items-center">
-        <ul ref={track} className="flex w-max gap-6 px-6 will-change-transform md:gap-10 md:pl-12 md:pr-72">
+      <div data-exit className="mt-6 flex flex-1 items-center md:mt-10">
+        <ul
+          ref={track}
+          className="flex w-max gap-6 px-6 will-change-transform md:gap-10 md:pl-12 md:pr-72"
+        >
           {services.map((s) => (
-            <li key={s.slug} className="w-[68vw] shrink-0 sm:w-[44vw] md:w-[min(26vw,calc((100svh-430px)*0.8))]">
-              <MorphLink to={`/services/${s.slug}`} landAt={serviceImageBox} className="group block" data-hover-sound>
+            <li
+              key={s.slug}
+              className="w-[max(170px,min(68vw,calc((100svh-430px)*0.8)))] shrink-0 md:w-[min(26vw,calc((100svh-430px)*0.8))]"
+            >
+              <MorphLink
+                to={`/services/${s.slug}`}
+                landAt={serviceImageBox}
+                className="group block"
+                data-hover-sound
+              >
                 <div data-lean data-theme="dark" className="aspect-[4/5] overflow-hidden">
                   <img
                     src={s.image}
@@ -168,7 +200,9 @@ function ServiceStrip() {
                   />
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-4">
-                  <h3 className="font-display text-[1.4rem] leading-tight md:text-[1.6rem]">{s.name}</h3>
+                  <h3 className="font-display text-[1.4rem] leading-tight md:text-[1.6rem]">
+                    {s.name}
+                  </h3>
                   <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
                 </div>
                 <p className="mt-1 text-sm">{s.blurb}</p>
@@ -189,69 +223,89 @@ function PastWork() {
   const [active, setActive] = useState(0)
   const [hovering, setHovering] = useState(false)
   return (
-    <section data-theme="dark" className="grain overflow-hidden bg-red-bright px-6 pb-12 pt-12 text-cream md:px-12 md:pb-16 md:pt-16">
-      <Plan drawing={drawings.gableSection} className="-left-[2vw] top-[34%] w-[24vw] max-w-[420px]" />
+    <section
+      data-theme="dark"
+      className="grain overflow-hidden bg-red-bright px-6 pb-12 pt-12 text-cream md:px-12 md:pb-16 md:pt-16"
+    >
+      <Plan
+        drawing={drawings.gableSection}
+        className="-left-[2vw] top-[34%] w-[24vw] max-w-[420px]"
+      />
       <Drift>
-      <div className="mx-auto md:w-[70%]">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
-            <Rise>Past work</Rise>
-          </h2>
-          <div data-reveal className="mb-[0.735rem] md:mb-[1.54rem]">
-            <LinkButton to="/past-work" tone="cream">
-              See more projects
-            </LinkButton>
+        <div className="mx-auto md:w-[70%]">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
+              <Rise>Past work</Rise>
+            </h2>
+            <div data-reveal className="mb-[0.735rem] md:mb-[1.54rem]">
+              <LinkButton to="/past-work" tone="cream">
+                See more projects
+              </LinkButton>
+            </div>
           </div>
-        </div>
-        <div className="mt-10 grid gap-8 md:grid-cols-12">
-          <div data-reveal className="relative hidden overflow-hidden md:col-span-4 md:block">
-            {featuredWork.map((p, i) => (
-              <img
-                key={p.name}
-                src={p.image}
-                alt=""
-                className={`absolute inset-0 h-full w-full object-cover ${i === active ? "opacity-100" : "opacity-0"}`}
-              />
-            ))}
-          </div>
-          {/* rows rise one after another, each with its rule drawing in */}
-          <ul data-stagger="0.08" className="md:col-span-8" onMouseLeave={() => setHovering(false)}>
-            {featuredWork.map((p, i) => {
-              const on = hovering && i === active
-              const dim = hovering && i !== active
-              return (
-                <li
+          <div className="mt-10 grid gap-8 md:grid-cols-12">
+            <div data-reveal className="relative hidden overflow-hidden md:col-span-4 md:block">
+              {featuredWork.map((p, i) => (
+                <img
                   key={p.name}
-                  data-stagger-item
-                  data-hover-sound
-                  onMouseEnter={() => {
-                    setActive(i)
-                    setHovering(true)
-                  }}
-                  className={`relative grid grid-cols-12 gap-3 py-3.5 text-sm transition-all duration-500 ${
-                    on ? "font-semibold text-cream" : dim ? "text-cream/60" : "text-cream"
-                  }`}
-                >
-                  <TLink to={`/past-work/${p.slug}`} className="absolute inset-0 z-10" aria-label={p.name} />
-                  <span data-line className="absolute inset-x-0 top-0 h-px origin-left bg-cream/25" />
-                  {i === featuredWork.length - 1 && (
-                    <span data-line className="absolute inset-x-0 bottom-0 h-px origin-left bg-cream/25" />
-                  )}
-                  <span className="col-span-12 text-base md:col-span-5">
-                    <Rise>{p.name}</Rise>
-                  </span>
-                  <span className="col-span-6 md:col-span-4">
-                    <Rise>{p.service}</Rise>
-                  </span>
-                  <span className="col-span-6 text-right md:col-span-3">
-                    <Rise>{p.location}</Rise>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
+                  src={p.image}
+                  alt=""
+                  className={`absolute inset-0 h-full w-full object-cover ${i === active ? "opacity-100" : "opacity-0"}`}
+                />
+              ))}
+            </div>
+            {/* rows rise one after another, each with its rule drawing in */}
+            <ul
+              data-stagger="0.08"
+              className="md:col-span-8"
+              onMouseLeave={() => setHovering(false)}
+            >
+              {featuredWork.map((p, i) => {
+                const on = hovering && i === active
+                const dim = hovering && i !== active
+                return (
+                  <li
+                    key={p.name}
+                    data-stagger-item
+                    data-hover-sound
+                    onMouseEnter={() => {
+                      setActive(i)
+                      setHovering(true)
+                    }}
+                    className={`relative grid grid-cols-12 gap-3 py-3.5 text-sm transition-all duration-500 ${
+                      on ? "font-semibold text-cream" : dim ? "text-cream/60" : "text-cream"
+                    }`}
+                  >
+                    <TLink
+                      to={`/past-work/${p.slug}`}
+                      className="absolute inset-0 z-10"
+                      aria-label={p.name}
+                    />
+                    <span
+                      data-line
+                      className="absolute inset-x-0 top-0 h-px origin-left bg-cream/25"
+                    />
+                    {i === featuredWork.length - 1 && (
+                      <span
+                        data-line
+                        className="absolute inset-x-0 bottom-0 h-px origin-left bg-cream/25"
+                      />
+                    )}
+                    <span className="col-span-12 text-base md:col-span-5">
+                      <Rise>{p.name}</Rise>
+                    </span>
+                    <span className="col-span-6 md:col-span-4">
+                      <Rise>{p.service}</Rise>
+                    </span>
+                    <span className="col-span-6 text-right md:col-span-3">
+                      <Rise>{p.location}</Rise>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         </div>
-      </div>
       </Drift>
     </section>
   )
@@ -267,7 +321,8 @@ function ServiceArea() {
               <Rise>Service area</Rise>
             </h2>
             <p data-reveal className="mt-4 max-w-lg text-lg opacity-80">
-              We serve homes across Pittsburgh and the surrounding boroughs, from the North Hills to the South Hills.
+              We serve homes across Pittsburgh and the surrounding boroughs, from the North Hills to
+              the South Hills.
             </p>
           </div>
           <div data-reveal>
@@ -283,27 +338,29 @@ function ServiceArea() {
 function Faq() {
   return (
     // red, running straight on from Past work as one band (overlapping by a pixel so no seam shows)
-    <section data-theme="dark" className="grain -mt-px overflow-hidden bg-red-bright px-6 pb-14 pt-14 text-cream md:px-12 md:pb-20 md:pt-20">
+    <section
+      data-theme="dark"
+      className="grain -mt-px overflow-hidden bg-red-bright px-6 pb-14 pt-14 text-cream md:px-12 md:pb-20 md:pt-20"
+    >
       <Plan drawing={drawings.eave} className="bottom-[8%] left-[6vw] w-[26vw] max-w-[400px]" />
       <Drift>
-      <div className="grid gap-12 md:grid-cols-12">
-        <div className="md:col-span-5">
-          <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
-            <Rise>FAQ</Rise>
-          </h2>
-          <p data-reveal className="mt-6 max-w-sm opacity-80">
-            Straight answers to what homeowners ask us most.
-          </p>
-          <div data-reveal className="mt-8">
-            <LinkButton to="/faq" tone="cream">
-              More questions
-            </LinkButton>
+        <div className="grid gap-12 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
+              <Rise>FAQ</Rise>
+            </h2>
+            <p data-reveal className="mt-6 max-w-sm opacity-80">
+              Straight answers to what homeowners ask us most.
+            </p>
+            <div data-reveal className="mt-8">
+              <LinkButton to="/faq" tone="cream">
+                More questions
+              </LinkButton>
+            </div>
           </div>
+          <FaqList items={faqs} tone="dark" className="md:col-span-7" />
         </div>
-        <FaqList items={faqs} tone="dark" className="md:col-span-7" />
-      </div>
       </Drift>
     </section>
   )
 }
-

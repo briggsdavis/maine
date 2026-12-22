@@ -8,12 +8,20 @@ import { useLayoutEffect, useRef } from "react"
  */
 
 type Pt = readonly [number, number]
-type Label = { x: number; y: number; t: string; anchor?: "start" | "middle" | "end"; rot?: number; size?: number }
+type Label = {
+  x: number
+  y: number
+  t: string
+  anchor?: "start" | "middle" | "end"
+  rot?: number
+  size?: number
+}
 export type Drawing = { w: number; h: number; strokes: string[]; labels: Label[] }
 
 const f = (n: number) => Math.round(n * 10) / 10
 const line = (...pts: Pt[]) => pts.map((p, i) => `${i ? "L" : "M"}${f(p[0])} ${f(p[1])}`).join("")
-const rect = (x: number, y: number, w: number, h: number) => line([x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y])
+const rect = (x: number, y: number, w: number, h: number) =>
+  line([x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y])
 
 /** A dashed line as separate short strokes, so it can still draw itself. */
 function dashed(a: Pt, b: Pt, dash = 7, gap = 5) {
@@ -27,7 +35,11 @@ function dashed(a: Pt, b: Pt, dash = 7, gap = 5) {
   }
   return d
 }
-const dashedPath = (pts: Pt[]) => pts.slice(1).map((p, i) => dashed(pts[i], p)).join("")
+const dashedPath = (pts: Pt[]) =>
+  pts
+    .slice(1)
+    .map((p, i) => dashed(pts[i], p))
+    .join("")
 
 /** A dimension line with architectural slash ticks and extension lines back to the object. */
 function dim(a: Pt, b: Pt, ext: number) {
@@ -37,8 +49,10 @@ function dim(a: Pt, b: Pt, ext: number) {
   // extension lines run perpendicular, towards the drawing (`ext` px), and a little past the line
   const nx = -uy
   const ny = ux
-  const tick = (p: Pt) => line([p[0] - 4 * (ux - nx), p[1] - 4 * (uy - ny)], [p[0] + 4 * (ux - nx), p[1] + 4 * (uy - ny)])
-  const extLine = (p: Pt) => line([p[0] - nx * 4, p[1] - ny * 4], [p[0] + nx * ext, p[1] + ny * ext])
+  const tick = (p: Pt) =>
+    line([p[0] - 4 * (ux - nx), p[1] - 4 * (uy - ny)], [p[0] + 4 * (ux - nx), p[1] + 4 * (uy - ny)])
+  const extLine = (p: Pt) =>
+    line([p[0] - nx * 4, p[1] - ny * 4], [p[0] + nx * ext, p[1] + ny * ext])
   return [line(a, b), tick(a) + tick(b), extLine(a) + extLine(b)]
 }
 
@@ -58,7 +72,17 @@ const roofPlan: Drawing = {
     line([310, 190], [310, 350]),
     line([250, 250], [310, 190]) + line([370, 250], [310, 190]),
     // walls below the eaves
-    dashedPath([[52, 82], [408, 82], [408, 238], [358, 238], [358, 338], [262, 338], [262, 238], [52, 238], [52, 82]]),
+    dashedPath([
+      [52, 82],
+      [408, 82],
+      [408, 238],
+      [358, 238],
+      [358, 338],
+      [262, 338],
+      [262, 238],
+      [52, 238],
+      [52, 82],
+    ]),
     // chimney
     rect(168, 96, 22, 22) + line([168, 96], [190, 118]) + line([190, 96], [168, 118]),
     // slope arrows on the front faces
@@ -75,7 +99,7 @@ const roofPlan: Drawing = {
     { x: 8, y: 160, t: "18'-0\"", anchor: "middle", rot: -90 },
     { x: 215, y: 232, t: "6/12" },
     { x: 468, y: 306, t: "N", anchor: "middle" },
-    { x: 40, y: 400, t: "ROOF PLAN   1/8\" = 1'-0\"", size: 11 },
+    { x: 40, y: 400, t: 'ROOF PLAN   1/8" = 1\'-0"', size: 11 },
   ],
 }
 
@@ -117,7 +141,10 @@ const truss: Drawing = {
   h: 260,
   strokes: [
     line([20, 180], [290, 45], [560, 180]),
-    line([20, 180], [560, 180]) + line([28, 188], [552, 188]) + line([20, 180], [28, 188]) + line([560, 180], [552, 188]),
+    line([20, 180], [560, 180]) +
+      line([28, 188], [552, 188]) +
+      line([20, 180], [28, 188]) +
+      line([560, 180], [552, 188]),
     // tails past the heel
     line([20, 180], [2, 189]) + line([560, 180], [578, 189]),
     // webs
@@ -135,7 +162,7 @@ const truss: Drawing = {
   labels: [
     { x: 132, y: 122, t: "DETAIL A" },
     { x: 290, y: 214, t: "26'-0\"", anchor: "middle" },
-    { x: 20, y: 252, t: "TRUSS T1   24\" O.C.", size: 11 },
+    { x: 20, y: 252, t: 'TRUSS T1   24" O.C.', size: 11 },
   ],
 }
 
@@ -146,7 +173,9 @@ const eave: Drawing = (() => {
   for (let k = 0; k < 7; k++) {
     const x0 = 56 + k * 40
     const x1 = Math.min(x0 + 44, 340)
-    shingles.push(line([x0, deck(x0) - 6], [x1, deck(x1) - 6]) + line([x0, deck(x0) - 6], [x0, deck(x0) - 1]))
+    shingles.push(
+      line([x0, deck(x0) - 6], [x1, deck(x1) - 6]) + line([x0, deck(x0) - 6], [x0, deck(x0) - 1]),
+    )
   }
   return {
     w: 420,
@@ -177,7 +206,7 @@ const eave: Drawing = (() => {
       { x: 232, y: 50, t: "6", anchor: "end" },
       { x: 80, y: 252, t: "1'-4\"", anchor: "middle" },
       { x: 190, y: 220, t: "SOFFIT VENT" },
-      { x: 10, y: 322, t: "EAVE DETAIL   1\" = 1'-0\"", size: 11 },
+      { x: 10, y: 322, t: 'EAVE DETAIL   1" = 1\'-0"', size: 11 },
     ],
   }
 })()

@@ -19,7 +19,8 @@ export const submitInspection = mutation({
   },
   returns: v.id("inspections"),
   handler: async (ctx, a) => {
-    if (!a.firstName.trim() || !a.phone.trim() || !a.address.trim()) throw new ConvexError("Missing fields")
+    if (!a.firstName.trim() || !a.phone.trim() || !a.address.trim())
+      throw new ConvexError("Missing fields")
     return await ctx.db.insert("inspections", {
       firstName: clean(a.firstName),
       lastName: clean(a.lastName),
@@ -43,7 +44,8 @@ export const submitMessage = mutation({
   },
   returns: v.id("messages"),
   handler: async (ctx, a) => {
-    if (!a.name.trim() || !a.email.trim() || !a.message.trim()) throw new ConvexError("Missing fields")
+    if (!a.name.trim() || !a.email.trim() || !a.message.trim())
+      throw new ConvexError("Missing fields")
     return await ctx.db.insert("messages", {
       kind: a.kind,
       name: clean(a.name),
