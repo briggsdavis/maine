@@ -139,7 +139,7 @@ export function ProjectPage() {
 
       <section className="mx-auto mt-28 max-w-[960px] md:mt-36">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
+          <h2 className="font-display text-[2.1rem] uppercase md:text-[4.4rem]">
             <Rise>More projects</Rise>
           </h2>
           <div data-reveal className="mb-[0.735rem] md:mb-[1.54rem]">

@@ -8,7 +8,11 @@
  * @module
  */
 
+import type * as access from "../access.js";
+import type * as analytics from "../analytics.js";
 import type * as auth from "../auth.js";
+import type * as contacts from "../contacts.js";
+import type * as geocode from "../geocode.js";
 import type * as leads from "../leads.js";
 import type * as serviceArea from "../serviceArea.js";
 import type * as siteContent from "../siteContent.js";
@@ -21,7 +25,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  access: typeof access;
+  analytics: typeof analytics;
   auth: typeof auth;
+  contacts: typeof contacts;
+  geocode: typeof geocode;
   leads: typeof leads;
   serviceArea: typeof serviceArea;
   siteContent: typeof siteContent;

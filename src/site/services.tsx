@@ -40,6 +40,7 @@ export function ServicesPage() {
             >
               <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
                 <img
+                  data-morph-card={s.slug}
                   src={s.image}
                   alt=""
                   className="h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
@@ -77,6 +78,7 @@ export function ServicePage() {
       >
         <img
           ref={img}
+          data-morph-slug={s.slug}
           src={s.image}
           alt={s.name}
           className="absolute inset-0 h-full w-full object-cover"

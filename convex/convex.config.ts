@@ -11,6 +11,8 @@ const app = defineApp({
     SENDER_EMAIL: v.string(),
     SENDER_NAME: v.optional(v.string()),
     SITE_URL: v.optional(v.string()),
+    /** "true" lets anyone read contacts and analytics in /admin. Local machines only. */
+    ADMIN_OPEN: v.optional(v.string()),
   },
 })
 

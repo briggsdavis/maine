@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values"
 import { action, mutation, query } from "./_generated/server"
+import { AGENT, findAddress, findZip, withCity } from "./geocode"
 
 const ring = v.array(v.array(v.number()))
 
@@ -43,41 +44,13 @@ export const geocode = action({
     const query = q.trim().slice(0, 200)
     if (!query) return null
 
-    // A bare zip is looked up as one and nothing else, wherever it is, so a far away zip is told
-    // it is outside and a made up one is not found. As free text it would match any nearby
-    // business with those digits.
     if (/^\d{5}$/.test(query)) {
-      const url = new URL("https://nominatim.openstreetmap.org/search")
-      url.searchParams.set("format", "json")
-      url.searchParams.set("limit", "1")
-      url.searchParams.set("countrycodes", "us")
-      url.searchParams.set("postalcode", query)
-      const res = await fetch(url, { headers: { "User-Agent": "service-area-map/1.0" } })
-      if (!res.ok) return null
-      const [hit] = (await res.json()) as { lat: string; lon: string; display_name: string }[]
-      if (!hit?.display_name.startsWith(query)) return null
-      return { lon: Number(hit.lon), lat: Number(hit.lat), label: `Zip ${query}` }
+      return await findZip(query).catch(() => null)
     }
 
-    const withCity = /pittsburgh|, ?pa\b|\b15\d{3}\b/i.test(query)
-      ? query
-      : `${query}, Pittsburgh, PA`
-
     try {
-      const url = new URL("https://geocoding.geo.census.gov/geocoder/locations/onelineaddress")
-      url.searchParams.set("address", withCity)
-      url.searchParams.set("benchmark", "Public_AR_Current")
-      url.searchParams.set("format", "json")
-      const res = await fetch(url)
-      if (res.ok) {
-        const data = (await res.json()) as {
-          result?: {
-            addressMatches?: { matchedAddress: string; coordinates: { x: number; y: number } }[]
-          }
-        }
-        const m = data.result?.addressMatches?.find((m) => inBox(m.coordinates.x, m.coordinates.y))
-        if (m) return { lon: m.coordinates.x, lat: m.coordinates.y, label: m.matchedAddress }
-      }
+      const m = (await findAddress(withCity(query))).find((m) => inBox(m.lon, m.lat))
+      if (m) return { lon: m.lon, lat: m.lat, label: m.label }
     } catch {
       // fall through to OpenStreetMap
     }
@@ -89,7 +62,7 @@ export const geocode = action({
     url.searchParams.set("bounded", "1")
     url.searchParams.set("viewbox", `${BOX.west},${BOX.north},${BOX.east},${BOX.south}`)
     url.searchParams.set("q", query)
-    const res = await fetch(url, { headers: { "User-Agent": "service-area-map/1.0" } })
+    const res = await fetch(url, { headers: AGENT })
     if (!res.ok) return null
     const hits = (await res.json()) as { lat: string; lon: string; display_name: string }[]
     const h = hits[0]

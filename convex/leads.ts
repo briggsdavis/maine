@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values"
+import { internal } from "./_generated/api"
 import { mutation } from "./_generated/server"
 
 const clean = (s: string, max = 200) => {
@@ -21,7 +22,7 @@ export const submitInspection = mutation({
   handler: async (ctx, a) => {
     if (!a.firstName.trim() || !a.phone.trim() || !a.address.trim())
       throw new ConvexError("Missing fields")
-    return await ctx.db.insert("inspections", {
+    const id = await ctx.db.insert("inspections", {
       firstName: clean(a.firstName),
       lastName: clean(a.lastName),
       phone: clean(a.phone, 40),
@@ -29,6 +30,8 @@ export const submitInspection = mutation({
       zip: clean(a.zip, 12),
       service: clean(a.service),
     })
+    await ctx.scheduler.runAfter(0, internal.contacts.locate, { id })
+    return id
   },
 })
 
@@ -46,7 +49,7 @@ export const submitMessage = mutation({
   handler: async (ctx, a) => {
     if (!a.name.trim() || !a.email.trim() || !a.message.trim())
       throw new ConvexError("Missing fields")
-    return await ctx.db.insert("messages", {
+    const id = await ctx.db.insert("messages", {
       kind: a.kind,
       name: clean(a.name),
       email: clean(a.email),
@@ -54,5 +57,7 @@ export const submitMessage = mutation({
       address: clean(a.address),
       message: clean(a.message, 5000),
     })
+    if (a.address.trim()) await ctx.scheduler.runAfter(0, internal.contacts.locate, { id })
+    return id
   },
 })

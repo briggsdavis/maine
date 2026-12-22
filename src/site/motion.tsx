@@ -49,6 +49,13 @@ export function scrollToElement(el: HTMLElement, offset = 120) {
     })
 }
 
+/** Moves the page straight to a scroll position, including on a page that has only just appeared. */
+function jumpTo(y: number) {
+  window.scrollTo(0, y)
+  lenis?.resize()
+  lenis?.scrollTo(y, { immediate: true, force: true })
+}
+
 export function setScrollLocked(locked: boolean) {
   if (locked) lenis?.stop()
   else lenis?.start()
@@ -72,13 +79,15 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
         return false
       }
       busy = true
+      if (to === LISTING) liftBack()
       const items = visibleExitTargets()
       gsap.to(items, {
         opacity: 0,
         y: -24,
         duration: 0.45,
         ease: "power2.in",
-        stagger: { each: 0.05, from: "start" },
+        // quicker when an image is waiting to fly back, so it isn't left hanging
+        stagger: returning ? { amount: 0.15 } : { each: 0.05, from: "start" },
         onComplete: () => {
           navigate(to)
           busy = false
@@ -155,6 +164,111 @@ export function serviceImageBox(): Box {
     : { left: 0, top: 0, width: w, height: h * 0.6 }
 }
 
+/** A copy of an image, held above the page at the given spot on screen. */
+function floatingCopy(img: HTMLImageElement, at: Box) {
+  const clone = img.cloneNode() as HTMLImageElement
+  clone.removeAttribute("class")
+  clone.removeAttribute("style")
+  Object.assign(clone.style, {
+    position: "fixed",
+    left: `${at.left}px`,
+    top: `${at.top}px`,
+    width: `${at.width}px`,
+    height: `${at.height}px`,
+    objectFit: "cover",
+    zIndex: "45",
+    pointerEvents: "none",
+  })
+  document.body.appendChild(clone)
+  return clone
+}
+
+/* The way back: leaving a service page for the listing, its image flies into its own card there. */
+const LISTING = "/services"
+let returning: { clone: HTMLImageElement; slug: string; from: Box; finish: () => void } | null =
+  null
+/** How far down the listing was when a card was opened, to come back to the same view. */
+let leftAt = 0
+
+/** Lifts the open service page's image off the page, ready to land once the listing is up. */
+function liftBack() {
+  const img = document.querySelector<HTMLImageElement>("img[data-morph-slug]")
+  if (!img || returning) return
+  // it may still be on its way in, in which case it turns round from wherever it has got to
+  const r = (morph?.clone ?? img.parentElement!).getBoundingClientRect()
+  if (morph) {
+    gsap.killTweensOf(morph.clone)
+    morph.clone.remove()
+    morph = null
+  }
+  // when scrolled out of sight it comes in from just above the screen
+  const from = {
+    left: r.left,
+    top: Math.max(r.top, -r.height),
+    width: r.width,
+    height: r.height,
+  }
+  const clone = floatingCopy(img, from)
+  img.style.visibility = "hidden"
+  returning = {
+    clone,
+    slug: img.dataset.morphSlug!,
+    from,
+    finish: () => {
+      clone.remove()
+      returning = null
+    },
+  }
+}
+
+/** Scrolls the new listing to the card and flies the image into it. False if none is on its way. */
+function landBack() {
+  const flight = returning
+  if (!flight) return false
+  const img = document.querySelector<HTMLImageElement>(`[data-morph-card="${flight.slug}"]`)
+  if (!img) {
+    flight.finish()
+    return false
+  }
+  const frame = img.parentElement!
+  const card = frame.closest("[data-reveal]")
+  // where the image will rest, leaving out the card's own rise into place
+  const rest = () => {
+    const r = frame.getBoundingClientRect()
+    const rise = card ? Number(gsap.getProperty(card, "y")) : 0
+    return { left: r.left, top: r.top - rise, width: r.width, height: r.height }
+  }
+  const at = rest()
+  const top = at.top + window.scrollY
+  const inView = top - leftAt > 90 && top + at.height - leftAt < window.innerHeight
+  jumpTo(inView ? leftAt : Math.max(0, top + at.height / 2 - window.innerHeight / 2))
+
+  img.style.visibility = "hidden"
+  const { clone, from } = flight
+  const state = { p: 0 }
+  const started = performance.now()
+  // aims at the card afresh every frame, so scrolling meanwhile doesn't throw it off
+  const follow = () => {
+    if (returning !== flight || !img.isConnected) return flight.finish()
+    const to = rest()
+    for (const k of ["left", "top", "width", "height"] as const)
+      clone.style[k] = `${from[k] + (to[k] - from[k]) * state.p}px`
+    // hand over once the card around it has faded in, or the picture would dip
+    const shown = !card || Number(gsap.getProperty(card, "opacity")) > 0.99
+    if (state.p === 1 && (shown || performance.now() - started > 4000)) flight.finish()
+  }
+  flight.finish = () => {
+    gsap.ticker.remove(follow)
+    gsap.killTweensOf(state)
+    img.style.visibility = ""
+    clone.remove()
+    if (returning === flight) returning = null
+  }
+  gsap.to(state, { p: 1, duration: 1, ease: "power3.inOut" })
+  gsap.ticker.add(follow)
+  return true
+}
+
 /**
  * Link whose image flies to where the next page shows it while the page changes underneath.
  * The image is cloned above the page, so it keeps moving through the exit and the new page's
@@ -174,20 +288,9 @@ export function MorphLink({
         e.preventDefault()
         const img = e.currentTarget.querySelector("img")
         if (!go(to) || !img) return
-        const r = img.getBoundingClientRect()
-        const clone = img.cloneNode() as HTMLImageElement
-        clone.removeAttribute("class")
-        Object.assign(clone.style, {
-          position: "fixed",
-          left: `${r.left}px`,
-          top: `${r.top}px`,
-          width: `${r.width}px`,
-          height: `${r.height}px`,
-          objectFit: "cover",
-          zIndex: "45",
-          pointerEvents: "none",
-        })
-        document.body.appendChild(clone)
+        returning?.finish()
+        if (window.location.pathname === LISTING) leftAt = window.scrollY
+        const clone = floatingCopy(img, img.getBoundingClientRect())
         img.style.visibility = "hidden"
         const end = landAt()
         const done = new Promise<void>((resolve) =>
@@ -210,7 +313,8 @@ export function MorphLink({
 
 /**
  * The image a MorphLink flies to. If one is on its way it lands here and hands over; otherwise
- * (a direct visit, or the back button) the image simply fades in.
+ * (a direct visit, or the back button) the image simply fades in. Mark the image with
+ * data-morph-slug, and its card's image on the listing with data-morph-card, for the way back.
  */
 export function useMorphTarget() {
   const ref = useRef<HTMLImageElement>(null)
@@ -218,13 +322,17 @@ export function useMorphTarget() {
     const img = ref.current
     if (!img) return
     const incoming = morph
+    // the browser's back button skips the page transition: this is the last look at the image
+    const liftOnBack = () => {
+      if (window.location.pathname === LISTING) liftBack()
+    }
     if (!incoming) {
       gsap.fromTo(
         img,
         { opacity: 0, scale: 1.06 },
         { opacity: 1, scale: 1, duration: 1.4, ease, delay: 0.1 },
       )
-      return
+      return liftOnBack
     }
     img.style.opacity = "0"
     // React may run this twice in development: only the latest run hands over
@@ -249,6 +357,7 @@ export function useMorphTarget() {
       })
     })
     return () => {
+      liftOnBack()
       setTimeout(() => {
         // the page really went away before the image landed
         if (incoming.owner === token && !img.isConnected) {
@@ -266,8 +375,7 @@ export function useMorphTarget() {
 export function useScrollToTopOnRoute() {
   const { pathname } = useLocation()
   useLayoutEffect(() => {
-    window.scrollTo(0, 0)
-    lenis?.scrollTo(0, { immediate: true })
+    if (!landBack()) jumpTo(0)
   }, [pathname])
 }
 

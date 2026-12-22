@@ -3,6 +3,8 @@ import { useMutation, useQuery } from "convex/react"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, Navigate, useLocation } from "react-router"
 import { api } from "../../convex/_generated/api"
+import { Analytics } from "./admin-analytics"
+import { Contacts } from "./admin-contacts"
 import { defaultArea, ZoneMap, type Poly } from "./map"
 import { Button, Logo } from "./shell"
 import { SiteEditor } from "./site-editor"
@@ -48,12 +50,14 @@ export function Admin() {
       >
         <Logo className="mx-4 mb-8 mt-6 w-40 text-red" />
         <ul>
+          <li>{item("/admin/contacts", "Contacts")}</li>
+          <li>{item("/admin/analytics", "Analytics")}</li>
           <li>{item("/admin", "Service area")}</li>
           <li>
             <button
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
-              className="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-red/10"
+              className="flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors hover:bg-red/10"
             >
               Site editor
               <svg
@@ -91,6 +95,10 @@ export function Admin() {
       </nav>
       {pathname === "/admin" ? (
         <AreaEditor />
+      ) : pathname === "/admin/contacts" ? (
+        <Contacts />
+      ) : pathname === "/admin/analytics" ? (
+        <Analytics />
       ) : pathname === "/admin/site/home" ? (
         <SiteEditor onDirty={onDirty} />
       ) : (

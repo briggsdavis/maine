@@ -1,0 +1,52 @@
+/* Address and zip lookups shared by the visitors' address check and the contacts list. */
+
+export type Spot = { lon: number; lat: number; label: string }
+
+export const AGENT = { "User-Agent": "service-area-map/1.0" }
+
+/**
+ * A bare zip is looked up as one and nothing else, wherever it is, so a far away zip is told it is
+ * outside and a made up one is not found. As free text it would match any nearby business with
+ * those digits.
+ */
+export async function findZip(zip: string): Promise<Spot | null> {
+  const url = new URL("https://nominatim.openstreetmap.org/search")
+  url.searchParams.set("format", "json")
+  url.searchParams.set("limit", "1")
+  url.searchParams.set("countrycodes", "us")
+  url.searchParams.set("postalcode", zip)
+  const res = await fetch(url, { headers: AGENT })
+  if (!res.ok) throw new Error(`Zip lookup failed: ${res.status}`)
+  const [hit] = (await res.json()) as { lat: string; lon: string; display_name: string }[]
+  if (!hit?.display_name.startsWith(zip)) return null
+  return { lon: Number(hit.lon), lat: Number(hit.lat), label: `Zip ${zip}` }
+}
+
+/** Every match the US Census has for a street address. */
+export async function findAddress(address: string): Promise<(Spot & { zip: string })[]> {
+  const url = new URL("https://geocoding.geo.census.gov/geocoder/locations/onelineaddress")
+  url.searchParams.set("address", address)
+  url.searchParams.set("benchmark", "Public_AR_Current")
+  url.searchParams.set("format", "json")
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`Address lookup failed: ${res.status}`)
+  const data = (await res.json()) as {
+    result?: {
+      addressMatches?: {
+        matchedAddress: string
+        coordinates: { x: number; y: number }
+        addressComponents?: { zip?: string }
+      }[]
+    }
+  }
+  return (data.result?.addressMatches ?? []).map((m) => ({
+    lon: m.coordinates.x,
+    lat: m.coordinates.y,
+    label: m.matchedAddress,
+    zip: m.addressComponents?.zip ?? "",
+  }))
+}
+
+/** Adds the city to an address that names neither it nor a local zip. */
+export const withCity = (q: string) =>
+  /pittsburgh|, ?pa\b|\b15\d{3}\b/i.test(q) ? q : `${q}, Pittsburgh, PA`

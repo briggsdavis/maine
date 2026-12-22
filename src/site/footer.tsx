@@ -39,8 +39,7 @@ export function Footer() {
           <div data-reveal>
             <Logo className="w-48 md:w-44" />
             <p className="mt-4 max-w-xs opacity-75">
-              Three generations of Pittsburgh roofers. Storm repair, replacement and restoration
-              across Allegheny County since 1990.
+              Storm repair, replacement and restoration across Allegheny County since 1990.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-10 gap-y-12 sm:flex sm:gap-16 lg:gap-24">
@@ -84,9 +83,12 @@ export function Footer() {
           href="https://socialsatisfaction.agency"
           target="_blank"
           rel="noreferrer"
-          className="transition-opacity hover:opacity-100"
+          className="group"
         >
-          Made by Social Satisfaction
+          Made by{" "}
+          <span className="underline-offset-4 group-hover:underline group-focus-visible:underline">
+            Social Satisfaction
+          </span>
         </a>
       </div>
     </footer>

@@ -1,11 +1,11 @@
 import gsap from "gsap"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { useAction, useQuery } from "convex/react"
+import { useAction, useMutation, useQuery } from "convex/react"
 import { play } from "cuelume"
 import { api } from "../../convex/_generated/api"
 import { useContent } from "./content"
-import { edit, locked } from "./editing"
+import { edit, editing, locked } from "./editing"
 import { defaultArea, insideArea, ZoneMap } from "./map"
 import { setScrollLocked } from "./motion"
 import { Button, LinkButton } from "./shell"
@@ -299,6 +299,11 @@ function useAreaFinder() {
   const saved = useQuery(api.serviceArea.get)
   const polygons = saved ?? defaultArea
   const geocode = useAction(api.serviceArea.geocode)
+  const checked = useMutation(api.analytics.checked)
+  // counted for the analytics tab: the result and zip only, never the address
+  const count = (result: "inside" | "outside" | "missing", zip?: string) => {
+    if (!editing) void checked({ result, zip }).catch(() => {})
+  }
   const [found, setFound] = useState<Found | null>(null)
   const [status, setStatus] = useState<"idle" | "looking" | "missing">("idle")
 
@@ -316,10 +321,12 @@ function useAreaFinder() {
       if (!hit) {
         setStatus("missing")
         play("error", { emphasis: "subtle" })
+        count("missing")
         return
       }
       setStatus("idle")
       settle(hit, label ?? hit.label)
+      count(insideArea(polygons, hit) ? "inside" : "outside", /\b\d{5}$/.exec(hit.label)?.[0])
     } catch {
       setStatus("missing")
     }

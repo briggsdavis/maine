@@ -19,6 +19,7 @@ import {
   useSmoothScroll,
 } from "./site/motion.tsx"
 import { Footer } from "./site/footer.tsx"
+import { useTrackViews } from "./site/track.ts"
 import { CallNow, Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 
 function App() {
@@ -57,6 +58,7 @@ function App() {
 function Pages() {
   const { pathname } = useLocation()
   useScrollToTopOnRoute()
+  useTrackViews()
   const { ready } = useContent()
   // wait a moment for edited wording rather than showing the old words and swapping them
   if (!ready && ["/", "/faq", "/contact"].includes(pathname))

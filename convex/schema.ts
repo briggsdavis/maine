@@ -1,6 +1,16 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
+/** Where a contact's address is: its exact spot, the middle of its zip, or null if not found. */
+export const place = v.union(
+  v.null(),
+  v.object({
+    lon: v.number(),
+    lat: v.number(),
+    by: v.union(v.literal("address"), v.literal("zip")),
+  }),
+)
+
 export default defineSchema({
   users: defineTable({}),
   inspections: defineTable({
@@ -10,6 +20,7 @@ export default defineSchema({
     address: v.string(),
     zip: v.string(),
     service: v.string(),
+    place: v.optional(place),
   }),
   /** The drawn service area. One row; each polygon is a ring of [lon, lat] points. */
   serviceArea: defineTable({
@@ -28,5 +39,13 @@ export default defineSchema({
     phone: v.string(),
     address: v.string(),
     message: v.string(),
+    place: v.optional(place),
   }),
+  /** Visitor counts for the analytics tab: running totals per day, nothing about anyone. */
+  stats: defineTable({
+    day: v.string(),
+    metric: v.string(),
+    key: v.string(),
+    n: v.number(),
+  }).index("by_day_metric_key", ["day", "metric", "key"]),
 })
