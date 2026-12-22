@@ -4,13 +4,13 @@ import { services } from "./data"
 import { EchoTitle, MorphLink, serviceImageBox, TLink, useMorphTarget, usePageMotion } from "./motion"
 import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 
-/** A short page header, a third of the screen tall, with the title sitting on its bottom edge. */
+/** A short page header, a third of the screen tall, with the title on its bottom edge. For red pages. */
 export function PageHero({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-32 md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
-      <EchoTitle text={title} className="text-[2.625rem] leading-none md:text-[4.2rem]" />
+      <EchoTitle text={title} on="red" className="text-[2.625rem] leading-none md:text-[4.2rem]" />
       {children && (
-        <p data-reveal className="max-w-sm pb-2 opacity-80">
+        <p data-reveal className="max-w-sm pb-2">
           {children}
         </p>
       )}
@@ -21,7 +21,11 @@ export function PageHero({ title, children }: { title: string; children?: ReactN
 export function ServicesPage() {
   const root = usePageMotion()
   return (
-    <div ref={root} className="pb-4 md:pb-10">
+    <div
+      ref={root}
+      data-theme="dark"
+      className="grain min-h-svh bg-red-bright pb-16 text-cream md:pb-24"
+    >
       <PageHero title="Services">
         Roofing, siding and gutters for Pittsburgh homes, from a single repair to a whole new roof.
       </PageHero>
@@ -31,7 +35,7 @@ export function ServicesPage() {
             <MorphLink
               to={`/services/${s.slug}`}
               landAt={serviceImageBox}
-              className="group block h-full border border-red-deep/25 p-3 pb-6 transition-colors duration-500 hover:border-red-deep/60"
+              className="group block h-full border border-cream/30 p-3 pb-6 transition-colors duration-500 hover:border-cream/80"
               data-hover-sound
             >
               <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
@@ -47,7 +51,7 @@ export function ServicesPage() {
                 </h2>
                 <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
               </div>
-              <p className="mt-1 px-2 text-sm opacity-70">{s.blurb}</p>
+              <p className="mt-1 px-2 text-sm">{s.blurb}</p>
             </MorphLink>
           </li>
         ))}

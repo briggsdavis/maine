@@ -62,8 +62,8 @@ const fills: Record<Tone, { block: string; box: string; marks: string }> = {
     marks: "border-red-bright",
   },
   cream: {
-    block: "bg-cream text-red",
-    box: "border-red bg-red-bright text-cream",
+    block: "bg-cream text-dirt",
+    box: "border-dirt bg-dirt text-cream",
     marks: "border-cream",
   },
   ghost: {
@@ -362,7 +362,7 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
               <li key={p.to}>
                 <button onClick={() => nav(p.to)} className="group text-left">
                   <span className="rise">
-                    <span className="font-display text-[2rem] leading-[1.05] transition-opacity duration-300 group-hover:opacity-60 md:text-5xl">
+                    <span className="font-display text-[2rem] uppercase leading-[1.05] transition-opacity duration-300 group-hover:opacity-60 md:text-5xl">
                       {p.label}
                     </span>
                   </span>
@@ -521,11 +521,13 @@ export function Rulers() {
       { opacity: 1, rotate: 0, duration: 1, ease, delay: 1.2, stagger: 0.08 },
     )
   }, [])
+  // each tick is a dark line with a cream one beside it, so it shows on cream and on the reds
   const tick = "rgb(114 0 0 / 0.28)"
-  const ticksX = `repeating-linear-gradient(to right, ${tick} 0 1px, transparent 1px 10px)`
-  const ticksY = `repeating-linear-gradient(to bottom, ${tick} 0 1px, transparent 1px 10px)`
+  const lit = "rgb(229 215 154 / 0.3)"
+  const ticksX = `repeating-linear-gradient(to right, ${tick} 0 1px, ${lit} 1px 2px, transparent 2px 10px)`
+  const ticksY = `repeating-linear-gradient(to bottom, ${tick} 0 1px, ${lit} 1px 2px, transparent 2px 10px)`
   const major = (d: string) =>
-    `repeating-linear-gradient(to ${d}, ${tick} 0 1px, transparent 1px 100px)`
+    `repeating-linear-gradient(to ${d}, ${tick} 0 1px, ${lit} 1px 2px, transparent 2px 100px)`
   return (
     <div ref={root} aria-hidden className="pointer-events-none fixed inset-0 z-30 hidden md:block">
       <div
@@ -572,7 +574,7 @@ export function Rulers() {
         <span
           key={pos}
           data-corner
-          className={`absolute ${pos} grid h-4 w-4 place-items-center text-red/50`}
+          className={`absolute ${pos} grid h-4 w-4 place-items-center text-red/50 drop-shadow-[1px_1px_0_rgb(229_215_154/0.35)]`}
         >
           <span className="absolute h-px w-3 bg-current" />
           <span className="absolute h-3 w-px bg-current" />

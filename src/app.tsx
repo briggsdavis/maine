@@ -59,7 +59,8 @@ function Pages() {
   useScrollToTopOnRoute()
   const { ready } = useContent()
   // wait a moment for edited wording rather than showing the old words and swapping them
-  if (!ready && (pathname === "/" || pathname === "/faq")) return <main className="min-h-svh" />
+  if (!ready && ["/", "/faq", "/contact"].includes(pathname))
+    return <main className="min-h-svh" />
   return (
     <main key={pathname}>
       <Routes>

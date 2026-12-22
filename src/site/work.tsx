@@ -10,7 +10,11 @@ const year = (date: string) => date.split(" ").pop()
 export function WorkPage() {
   const root = usePageMotion()
   return (
-    <div ref={root} className="pb-4 md:pb-10">
+    <div
+      ref={root}
+      data-theme="dark"
+      className="grain min-h-svh bg-red-bright pb-16 text-cream md:pb-24"
+    >
       <PageHero title="Past work">
         Roofs, siding and gutters we have finished across Pittsburgh.{" "}
         <span className="hidden [@media(hover:hover)]:inline">
@@ -18,15 +22,15 @@ export function WorkPage() {
         </span>
       </PageHero>
       <div className="px-6 md:px-12">
-        <div data-reveal className="hidden grid-cols-12 gap-4 pb-3 text-sm opacity-60 md:grid">
+        <div data-reveal className="hidden grid-cols-12 gap-4 pb-3 text-sm md:grid">
           <span className="col-span-5">Project</span>
           <span className="col-span-3">Services</span>
           <span className="col-span-2">Location</span>
           <span className="col-span-2 text-right">Year</span>
         </div>
-        <ul className="border-b border-red-deep/20 [&:hover>li>a]:opacity-40 [&>li:hover>a]:opacity-100">
+        <ul className="border-b border-cream/25 [&:hover>li>a]:opacity-55 [&>li:hover>a]:opacity-100">
           {pastWork.map((p) => (
-            <li key={p.slug} data-reveal className="border-t border-red-deep/20">
+            <li key={p.slug} data-reveal className="border-t border-cream/25">
               <TLink
                 to={`/past-work/${p.slug}`}
                 className="group block py-5 transition-opacity duration-500 md:py-6"
@@ -59,7 +63,7 @@ export function WorkPage() {
                         />
                       </div>
                       <div className="col-span-7 md:col-span-5 md:col-start-6">
-                        <p className="text-sm opacity-60">{p.date}</p>
+                        <p className="text-sm">{p.date}</p>
                         <p className="mt-2 text-lg leading-snug">{p.description}</p>
                       </div>
                       <span className="col-span-12 flex items-center justify-end gap-3 text-sm md:col-span-2 md:col-start-11">
@@ -87,7 +91,11 @@ export function ProjectPage() {
   const p = pastWork[i]
   const more = [1, 2, 3].map((k) => pastWork[(i + k) % pastWork.length])
   return (
-    <div ref={root} className="px-6 pb-4 pt-32 md:px-12 md:pb-10 md:pt-36">
+    <div
+      ref={root}
+      data-theme="dark"
+      className="grain min-h-svh bg-red-bright px-6 pb-16 pt-32 text-cream md:px-12 md:pb-24 md:pt-36"
+    >
       <article className="mx-auto max-w-[960px]">
         <div data-reveal>
           <BackLink to="/past-work">All projects</BackLink>
@@ -106,9 +114,11 @@ export function ProjectPage() {
         </div>
         <EchoTitle
           text={p.name}
+          on="red"
           className="mt-12 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[4rem]"
         />
         <InfoGrid
+          tone="dark"
           className="mt-10"
           items={[
             { label: "Date", value: p.date, accent: true },
@@ -121,7 +131,9 @@ export function ProjectPage() {
           {p.description}
         </p>
         <div data-reveal className="mt-10">
-          <LinkButton to="/contact">Book a free inspection</LinkButton>
+          <LinkButton to="/contact" tone="cream">
+            Book a free inspection
+          </LinkButton>
         </div>
       </article>
 
@@ -150,7 +162,7 @@ export function ProjectPage() {
                   <h3 className="font-display text-[1.35rem] leading-tight">{m.name}</h3>
                   <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
                 </div>
-                <p className="mt-1 text-sm opacity-70">
+                <p className="mt-1 text-sm">
                   {m.service}, {m.location}
                 </p>
               </TLink>

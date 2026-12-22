@@ -13,7 +13,8 @@ export function Footer() {
   return (
     <footer
       {...locked("The footer is shared by every page, so it is not edited here.")}
-      className="relative overflow-hidden bg-cream text-red-deep"
+      data-theme="dark"
+      className="relative overflow-hidden bg-dirt text-cream"
     >
       <div ref={root}>
         <div data-parallax="0.12" className="px-6 pt-20 text-center md:px-12 md:pt-20">
@@ -25,7 +26,9 @@ export function Footer() {
             We climb up, photograph it and tell you straight. No obligation.
           </p>
           <div data-reveal className="mt-7 flex flex-wrap items-center justify-center gap-6">
-            <LinkButton to="/contact">Contact us</LinkButton>
+            <LinkButton to="/contact" tone="cream">
+              Contact us
+            </LinkButton>
             <span className="text-[13px] font-semibold uppercase tracking-[0.2em]">
               {contact.phone}
             </span>
@@ -34,7 +37,7 @@ export function Footer() {
 
         <div className="mt-16 flex flex-col gap-12 px-6 text-[13px] md:mt-10 md:flex-row md:justify-between md:px-12">
           <div data-reveal>
-            <Logo className="w-48 text-red md:w-44" />
+            <Logo className="w-48 md:w-44" />
             <p className="mt-4 max-w-xs opacity-75">
               Three generations of Pittsburgh roofers. Storm repair, replacement and restoration
               across Allegheny County since 1990.
@@ -108,7 +111,7 @@ function FooterColumn({
 }
 
 /**
- * Roofers on a Pittsburgh house, in red pencil on the cream sky. It draws itself as the footer
+ * Roofers on a Pittsburgh house, in cream pencil on a dirt brown sky. It draws itself as the footer
  * scrolls in, stroke by stroke: the house first, the crew and trees next, the shading last, and is
  * finished by the time the page reaches its end.
  */
@@ -178,7 +181,7 @@ function FooterSketch() {
       aria-label="Pencil drawing of roofers at work on a Pittsburgh house"
       role="img"
       style={{ aspectRatio: `${VIEW.w} / ${VIEW.h}` }}
-      className="mx-auto mt-8 block h-auto w-full text-red md:mt-3 md:h-[clamp(110px,8vw,170px)] md:w-auto md:max-w-full md:[mask-image:linear-gradient(to_right,transparent,#000_14%,#000_86%,transparent)]"
+      className="mx-auto mt-8 block h-auto w-full md:mt-3 md:h-[clamp(110px,8vw,170px)] md:w-auto md:max-w-full md:[mask-image:linear-gradient(to_right,transparent,#000_14%,#000_86%,transparent)]"
       fill="none"
       stroke="currentColor"
       strokeLinecap="round"
@@ -186,7 +189,7 @@ function FooterSketch() {
     >
       {scene.map((it, i) =>
         it.fill ? (
-          <path key={i} d={it.d} fill="var(--color-cream)" stroke="none" />
+          <path key={i} d={it.d} fill="var(--color-dirt)" stroke="none" />
         ) : (
           <path key={i} data-g={it.g} d={it.d} strokeWidth={it.w} strokeOpacity={it.o} />
         ),

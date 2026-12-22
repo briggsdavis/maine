@@ -9,6 +9,8 @@ import { drawings, Plan } from "./plans"
 import { EchoTitle, MorphLink, Rise, serviceImageBox, TLink, usePageMotion } from "./motion"
 import { Arrow, InfoGrid, LinkButton } from "./shell"
 import { AreaFinder } from "./area"
+import { Ridge } from "./ridge"
+import { Testimonials } from "./testimonials"
 
 export function Home() {
   const root = usePageMotion()
@@ -19,7 +21,8 @@ export function Home() {
       <ServiceStrip />
       <ServiceArea />
       <PastWork />
-      <Faq />
+      <Testimonials />
+      <FaqSection />
     </div>
   )
 }
@@ -35,7 +38,7 @@ function ContentButton({ id, tone }: { id: string; tone?: "cream" | "ghost" }) {
 }
 
 /** A section's title, from the site editor. */
-function SectionTitle({ id, on }: { id: string; on: "red" | "cream" }) {
+function SectionTitle({ id, on }: { id: string; on: "red" | "minor" }) {
   const { t } = useContent()
   return (
     <EchoTitle
@@ -152,9 +155,8 @@ function ServiceStrip() {
     const proxy = { skew: 0 }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const ctx = gsap.context(() => {
-      gsap.to(el, {
-        x: () => -distance(),
-        ease: "none",
+      const slide = gsap.timeline({
+        defaults: { ease: "none", duration: 1 },
         scrollTrigger: {
           trigger: section.current,
           start: "top top",
@@ -179,6 +181,10 @@ function ServiceStrip() {
           },
         },
       })
+      slide.to(el, { x: () => -distance() })
+      // the ridge behind follows more slowly than the cards, so it sits further back
+      const ridge = section.current!.querySelector("[data-ridge]")!
+      slide.to(ridge, { x: () => window.innerWidth - ridge.getBoundingClientRect().width }, 0)
     })
     return () => ctx.revert()
   }, [])
@@ -189,6 +195,7 @@ function ServiceStrip() {
       data-theme="dark"
       className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red-bright pb-6 pt-24 text-cream md:pb-10 md:pt-[7.75rem]"
     >
+      <Ridge flip className="-bottom-px left-0 h-[94%] w-[max(110%,900px)]" />
       <Plan drawing={drawings.roofPlan} className="right-[4vw] top-[9vh] w-[30vw] max-w-[480px]" />
       <Plan drawing={drawings.truss} className="bottom-[2vh] left-[3vw] w-[38vw] max-w-[620px]" />
       <div
@@ -255,6 +262,9 @@ function PastWork() {
       data-theme="dark"
       className="grain overflow-hidden bg-red-bright px-6 pb-12 pt-12 text-cream md:px-12 md:pb-16 md:pt-16"
     >
+      <div data-parallax="0.3" className="!absolute inset-x-0 -bottom-[16%] h-[78%]">
+        <Ridge flip className="right-0 top-0 h-full w-[max(100%,900px)]" />
+      </div>
       <Plan
         drawing={drawings.gableSection}
         className="-left-[2vw] top-[34%] w-[24vw] max-w-[420px]"
@@ -341,11 +351,14 @@ function PastWork() {
 function ServiceArea() {
   const { t } = useContent()
   return (
-    <section className="bg-cream px-6 py-14 md:px-12 md:py-20">
+    <section
+      data-theme="dark"
+      className="grain overflow-hidden bg-red px-6 py-14 text-cream md:px-12 md:py-20"
+    >
       <Drift>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <SectionTitle id="home.area.title" on="cream" />
+            <SectionTitle id="home.area.title" on="minor" />
             <p
               data-reveal
               {...edit("home.area.text")}
@@ -355,28 +368,28 @@ function ServiceArea() {
             </p>
           </div>
           <div data-reveal>
-            <ContentButton id="home.area.button" />
+            <ContentButton id="home.area.button" tone="cream" />
           </div>
         </div>
-        <AreaFinder still wording="home.area.check" className="mt-12" />
+        <AreaFinder still tone="dark" wording="home.area.check" className="mt-12" />
       </Drift>
     </section>
   )
 }
 
-function Faq() {
+/** The main questions on a red band. Shared with the contact page. */
+export function FaqSection() {
   const { t } = useContent()
   return (
-    // red, running straight on from Past work as one band (overlapping by a pixel so no seam shows)
     <section
       data-theme="dark"
-      className="grain -mt-px overflow-hidden bg-red-bright px-6 pb-14 pt-14 text-cream md:px-12 md:pb-20 md:pt-20"
+      className="grain overflow-hidden bg-red px-6 pb-14 pt-14 text-cream md:px-12 md:pb-20 md:pt-20"
     >
       <Plan drawing={drawings.eave} className="bottom-[8%] left-[6vw] w-[26vw] max-w-[400px]" />
       <Drift>
         <div className="grid gap-12 md:grid-cols-12">
           <div className="md:col-span-5">
-            <SectionTitle id="home.faq.title" on="red" />
+            <SectionTitle id="home.faq.title" on="minor" />
             <p
               data-reveal
               {...edit("home.faq.text")}

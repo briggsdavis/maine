@@ -86,12 +86,13 @@
 }
 
 @theme {
-  /* red-bright fills backgrounds; red and red-deep are for text and lines on cream */
+  /* red-bright is the main red background, red the minor one beside it, and dirt the footer and
+     the ink inside cream buttons. red and red-deep are also text and lines on cream. */
   --color-red-bright: #d02727;
   --color-red: #930001;
   --color-red-deep: #720000;
   --color-cream: #e5d79a;
-  --color-brown: #4c1c0f;
+  --color-dirt: #4c1c0f;
   --color-tan: #e2b579;
 }
 

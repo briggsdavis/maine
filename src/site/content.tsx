@@ -51,6 +51,7 @@ const defaults: Record<string, string> = {
   "home.work.title": "Past work",
   "home.work.button.label": "See more projects",
   "home.work.button.to": "/past-work",
+  "home.reviews.title": "What neighbors say",
   "home.faq.title": "FAQ",
   "home.faq.text": "Straight answers to what homeowners ask us most.",
   "home.faq.button.label": "More questions",
@@ -60,6 +61,14 @@ metrics.forEach((m, i) => {
   defaults[`home.metrics.${i}.value`] = m.value.toLocaleString("en-US") + m.suffix
   defaults[`home.metrics.${i}.label`] = m.label
 })
+/** Stand-ins, worded so nobody takes them for real reviews. Swap in real ones before launch. */
+export const reviewCount = 3
+for (let i = 0; i < reviewCount; i++) {
+  defaults[`home.reviews.${i}.quote`] =
+    "A real customer review goes here. Two or three sentences about the roof, the crew and how the house was left works best."
+  defaults[`home.reviews.${i}.name`] = "Customer name"
+  defaults[`home.reviews.${i}.detail`] = "Neighborhood, type of job"
+}
 for (const f of faqGroups.flatMap((g) => g.items)) {
   defaults[`${faqId(f)}.q`] = f.q
   defaults[`${faqId(f)}.a`] = f.a

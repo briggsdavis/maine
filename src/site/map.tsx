@@ -418,7 +418,7 @@ export function ZoneMap({
         </p>
       )}
 
-      <p className="pointer-events-none absolute bottom-1.5 right-2 text-[10px] text-brown/70">
+      <p className="pointer-events-none absolute bottom-1.5 right-2 text-[10px] text-dirt/70">
         Esri, HERE, Garmin, © OpenStreetMap contributors
       </p>
     </div>

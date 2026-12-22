@@ -20,7 +20,7 @@ type Tone = "light" | "dark"
 
 const fieldCls: Record<Tone, string> = {
   light: "border-red-deep/30 placeholder:text-red-deep/45 focus:border-red-deep",
-  dark: "border-cream/35 placeholder:text-cream/55 focus:border-cream",
+  dark: "border-cream/50 placeholder:text-cream/80 focus:border-cream",
 }
 
 export function Input({
@@ -149,7 +149,7 @@ export function Dropdown({
         onKeyDown={onKey}
         className={`group flex w-full items-center justify-between gap-4 border-b bg-transparent py-3 text-left text-base outline-none transition-colors ${fieldCls[tone]}`}
       >
-        <span className={value ? "" : "opacity-55"}>{value || label}</span>
+        <span className={value ? "" : tone === "dark" ? "opacity-80" : "opacity-55"}>{value || label}</span>
         <span
           aria-hidden
           className="grid h-7 w-7 shrink-0 place-items-center border border-current transition-colors duration-300 group-hover:bg-current/10"
@@ -211,7 +211,11 @@ export function Dropdown({
   )
 }
 
-export function Textarea({ label, ...props }: { label: string } & ComponentProps<"textarea">) {
+export function Textarea({
+  label,
+  tone = "light",
+  ...props
+}: { label: string; tone?: Tone } & ComponentProps<"textarea">) {
   return (
     <label className="block">
       <span className="sr-only">{label}</span>
@@ -219,7 +223,7 @@ export function Textarea({ label, ...props }: { label: string } & ComponentProps
         data-cuelume-type=""
         placeholder={label}
         rows={4}
-        className={`w-full resize-none border-b bg-transparent py-3 text-base outline-none transition-colors ${fieldCls.light}`}
+        className={`w-full resize-none border-b bg-transparent py-3 text-base outline-none transition-colors ${fieldCls[tone]}`}
         {...props}
       />
     </label>
@@ -251,7 +255,7 @@ export function InspectionFields({
     onChange: (e: { target: { value: string } }) => set({ ...value, [k]: e.target.value }),
   })
   return (
-    <div className="grid grid-cols-2 gap-x-5">
+    <div className="grid grid-cols-2 gap-x-5 gap-y-6">
       <Input tone={tone} label="First name" autoComplete="given-name" {...bind("firstName")} />
       <Input tone={tone} label="Last name" autoComplete="family-name" {...bind("lastName")} />
       <div className="col-span-2">

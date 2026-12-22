@@ -10,6 +10,8 @@ import { defaultArea, insideArea, ZoneMap } from "./map"
 import { setScrollLocked } from "./motion"
 import { Button, LinkButton } from "./shell"
 
+type Tone = "light" | "dark"
+
 /**
  * The service area checker shared by the home page and the service area page: a panel with a
  * zip code search and an address search, beside the zone map (which can also be clicked). With
@@ -18,10 +20,13 @@ import { Button, LinkButton } from "./shell"
 export function AreaFinder({
   className = "",
   still = false,
+  tone = "light",
   wording,
 }: {
   className?: string
   still?: boolean
+  /** The background it sits on: cream, or one of the reds. */
+  tone?: Tone
   /** Where the panel's title and text come from in the site editor; the standard ones if left out. */
   wording?: string
 }) {
@@ -39,7 +44,7 @@ export function AreaFinder({
       <div
         data-reveal
         data-stagger="0.06"
-        className={`flex min-w-0 flex-col border border-red-deep/30 p-6 md:p-8 ${still ? "" : "md:col-span-4"}`}
+        className={`flex min-w-0 flex-col border ${tone === "dark" ? "border-cream/30" : "border-red-deep/30"} p-6 md:p-8 ${still ? "" : "md:col-span-4"}`}
       >
         <h3
           data-stagger-item
@@ -58,6 +63,7 @@ export function AreaFinder({
             : "Search by zip code or street address, or pick your house on the map."}
         </p>
         <SearchField
+          tone={tone}
           label="Zip code"
           placeholder="15222"
           inputMode="numeric"
@@ -67,6 +73,7 @@ export function AreaFinder({
           onSearch={(zip) => finder.search(zip, `Zip ${zip}`)}
         />
         <SearchField
+          tone={tone}
           label="Street address"
           placeholder="2120 Penn Ave"
           busy={finder.status === "looking"}
@@ -88,7 +95,7 @@ export function AreaFinder({
           {/* the still map has no popup, so its button goes here */}
           {still && finder.status !== "missing" && finder.found && (
             <div className="mt-4">
-              <LinkButton to="/contact" size="sm">
+              <LinkButton to="/contact" size="sm" tone={tone === "dark" ? "cream" : "red"}>
                 {finder.found.inside ? "Book inspection" : "Contact us"}
               </LinkButton>
             </div>
@@ -110,6 +117,7 @@ export function AreaFinder({
 }
 
 function SearchField({
+  tone,
   label,
   placeholder,
   inputMode,
@@ -118,6 +126,7 @@ function SearchField({
   check,
   onSearch,
 }: {
+  tone: Tone
   label: string
   placeholder: string
   inputMode?: "numeric"
@@ -149,9 +158,18 @@ function SearchField({
             maxLength={maxLength}
             onChange={(e) => setValue(e.target.value)}
             placeholder={placeholder}
-            className="min-w-0 flex-1 border border-red-deep/30 bg-red-deep/[0.04] px-4 py-2.5 text-base text-red-deep outline-none transition-colors placeholder:text-red-deep/40 focus:border-red"
+            className={`min-w-0 flex-1 border px-4 py-2.5 text-base outline-none transition-colors ${
+              tone === "dark"
+                ? "border-cream/40 bg-cream/[0.06] placeholder:text-cream/55 focus:border-cream"
+                : "border-red-deep/30 bg-red-deep/[0.04] placeholder:text-red-deep/40 focus:border-red"
+            }`}
           />
-          <Button size="sm" arrow={false} disabled={busy}>
+          <Button
+            size="sm"
+            tone={tone === "dark" ? "cream" : "red"}
+            arrow={false}
+            disabled={busy}
+          >
             Check
           </Button>
         </span>

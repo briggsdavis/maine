@@ -422,6 +422,13 @@ export function Rise({ children, className = "" }: { children: ReactNode; classN
   )
 }
 
+/* what a title's faded copies fade towards: the background behind it */
+const echoOn = {
+  cream: "[--echo-on:var(--color-cream)]",
+  red: "[--echo-on:var(--color-red-bright)]",
+  minor: "[--echo-on:var(--color-red)]",
+}
+
 /**
  * A large title in capitals with faded copies fanned out above and below it. It rises in as one
  * word, the copies slide out from behind it, and hovering spreads them wider (see .echo). Each
@@ -433,7 +440,7 @@ export function EchoTitle({
   on = "cream",
   className = "",
   ...props
-}: { as?: "h1" | "h2"; text: string; on?: "red" | "cream" } & ComponentProps<"h1">) {
+}: { as?: "h1" | "h2"; text: string; on?: keyof typeof echoOn } & ComponentProps<"h1">) {
   const title = useRef<HTMLHeadingElement>(null)
   const [fanned, setFanned] = useState(editing)
   useEffect(() => {
@@ -458,7 +465,7 @@ export function EchoTitle({
     <Tag
       ref={title}
       data-fanned={fanned}
-      className={`echo font-display uppercase ${on === "red" ? "[--echo-on:var(--color-red-bright)]" : "[--echo-on:var(--color-cream)]"} ${className}`}
+      className={`echo font-display uppercase ${echoOn[on]} ${className}`}
       {...props}
     >
       <span aria-hidden data-exit className="echo-copies">
