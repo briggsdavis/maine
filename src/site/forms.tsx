@@ -108,7 +108,7 @@ export function Dropdown({
   }
 
   const list = tone === "dark" ? "border-cream/40 bg-red-deep text-cream" : "border-red-deep/30 bg-cream text-red-deep"
-  const hover = tone === "dark" ? "bg-cream text-red-deep" : "bg-red text-cream"
+  const hover = tone === "dark" ? "bg-cream text-red-deep" : "bg-red-bright text-cream"
   return (
     <div ref={root} className="relative">
       <button
@@ -256,7 +256,7 @@ export function useSubmit<T>(fn: (v: T) => Promise<unknown>) {
   return { state, submit, reset: () => setState("idle") }
 }
 
-/** The free inspection card on the hero. */
+/** The free inspection card on the hero. No paper grain here: it would dull the bright red. */
 export function InspectionCard() {
   const [v, setV] = useState(emptyInspection)
   const send = useMutation(api.leads.submitInspection)
@@ -265,18 +265,19 @@ export function InspectionCard() {
   return (
     <form
       onSubmit={(e) => void submit(e, v)}
-      className="grain w-full max-w-[582px] bg-red-deep/85 p-9 text-cream backdrop-blur-md md:p-11 [&_input]:py-4 [&_input]:text-lg [&_[data-field]]:py-4 [&_[data-field]]:text-lg"
+      className="flex w-full max-w-[582px] flex-col bg-red-bright p-9 text-cream md:min-h-[min(680px,calc(100svh-13rem))] md:p-11 [&_[data-field]>span]:opacity-100 [&_[data-field]]:border-cream/60 [&_[data-field]]:py-4 [&_[data-field]]:text-lg [&_input]:border-cream/60 [&_input]:py-4 [&_input]:text-lg [&_input]:placeholder:text-cream"
     >
       {state === "sent" ? (
         <div className="py-10">
           <h2 className="font-display text-3xl">Thank you</h2>
-          <p className="mt-3 opacity-80">We will call you within one business day to book your inspection.</p>
+          <p className="mt-3">We get back to you in one day!</p>
         </div>
       ) : (
         <>
           <h2 className="font-display text-3xl leading-tight">Book a free roof inspection</h2>
-          <p className="mt-3 text-base opacity-75">Fill out the form and we will call to schedule a visit.</p>
-          <div className="mt-4">
+          <p className="mt-3 text-lg">We get back to you in one day!</p>
+          {/* the fields spread out to fill the card's height */}
+          <div className="mt-4 flex flex-1 flex-col [&>div]:flex-1 [&>div]:content-between">
             <InspectionFields value={v} set={setV} tone="dark" />
           </div>
           <div className="mt-9 flex flex-col gap-4">

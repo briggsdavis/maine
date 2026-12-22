@@ -40,15 +40,19 @@ export function Logo({ className = "", variant = "full" }: { className?: string;
  *   ghost no fill, in the surrounding text colour
  */
 type Tone = "red" | "cream" | "ghost"
-type Size = "md" | "sm"
+type Size = "lg" | "md" | "sm"
 const fills: Record<Tone, { block: string; box: string; marks: string }> = {
-  red: { block: "bg-red text-cream", box: "border-cream bg-cream text-red", marks: "border-red" },
-  cream: { block: "bg-cream text-red", box: "border-red bg-red text-cream", marks: "border-cream" },
+  red: { block: "bg-red-bright text-cream", box: "border-cream bg-cream text-red", marks: "border-red-bright" },
+  cream: { block: "bg-cream text-red", box: "border-red bg-red-bright text-cream", marks: "border-cream" },
   ghost: { block: "bg-current/[0.08] text-current", box: "border-current", marks: "border-current" },
 }
 
 export function buttonClass(tone: Tone = "red", size: Size = "md", className = "") {
-  const pad = size === "sm" ? "gap-3 px-4 py-2 text-[11px]" : "gap-4 px-6 py-2.5 text-[13px]"
+  const pad = {
+    sm: "gap-3 px-4 py-2 text-[11px]",
+    md: "gap-4 px-6 py-2.5 text-[13px]",
+    lg: "gap-4 px-6 py-3 text-[13px] md:px-9 md:py-3.5 md:text-[15px]",
+  }[size]
   return `group/btn relative inline-flex items-center justify-center font-semibold uppercase tracking-[0.2em] disabled:opacity-50 ${pad} ${fills[tone].block} ${className}`
 }
 
@@ -114,35 +118,6 @@ export const pages = [
   { to: "/contact", label: "Contact" },
 ]
 
-/** Is the nav currently over a section marked data-theme="dark"? */
-function useNavOnDark() {
-  const [dark, setDark] = useState(false)
-  const { pathname } = useLocation()
-  useEffect(() => {
-    let raf = 0
-    const check = () => {
-      raf = 0
-      const els = document.elementsFromPoint(80, 40)
-      const themed = els.find((e) => e instanceof HTMLElement && e.closest("[data-theme]"))
-      const t = (themed as HTMLElement | undefined)?.closest<HTMLElement>("[data-theme]")?.dataset.theme
-      setDark(t === "dark")
-    }
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(check)
-    }
-    check()
-    const id = setTimeout(check, 900)
-    window.addEventListener("scroll", onScroll, { passive: true })
-    window.addEventListener("resize", onScroll)
-    return () => {
-      clearTimeout(id)
-      window.removeEventListener("scroll", onScroll)
-      window.removeEventListener("resize", onScroll)
-    }
-  }, [pathname])
-  return dark
-}
-
 /**
  * Has the page scrolled far enough for the nav to sit on its own cream bar? On the home page
  * that is as soon as it leaves the very top; every other page always has it.
@@ -167,9 +142,9 @@ function useNavBar() {
 
 export function Nav() {
   const [open, setOpen] = useState(false)
-  const onDark = useNavOnDark()
   const bar = useNavBar() && !open
-  const light = open || (onDark && !bar)
+  // without its bar the nav is always over the hero photo
+  const light = open || !bar
   const go = useGo()
 
   return (
@@ -198,9 +173,9 @@ export function Nav() {
               setOpen(false)
               go("/contact")
             }}
-            className={buttonClass(open || !bar ? "cream" : "red", "sm", "hidden sm:inline-flex")}
+            className={buttonClass(open || !bar ? "cream" : "red", "lg")}
           >
-            <ButtonInner tone={open || !bar ? "cream" : "red"} size="sm" arrow={false}>
+            <ButtonInner tone={open || !bar ? "cream" : "red"} size="lg" arrow={false}>
               Contact
             </ButtonInner>
           </button>
@@ -224,6 +199,30 @@ export function Nav() {
         </div>
       </header>
     </>
+  )
+}
+
+/**
+ * Always in the bottom right corner. A cream line and a dark red line run around it so it stands
+ * out on cream, red and photos alike; both thicken on hover.
+ */
+export function CallNow() {
+  const { pathname } = useLocation()
+  if (pathname === "/admin") return null
+  return (
+    <a
+      href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
+      data-cuelume-tap=""
+      data-hover-sound
+      className="fixed bottom-7 right-7 z-[55] inline-flex items-center gap-4 bg-red-bright py-2.5 pl-3 pr-6 text-[13px] font-semibold uppercase tracking-[0.2em] text-cream shadow-[0_0_0_3px_var(--color-cream),0_0_0_5px_var(--color-red),0_12px_28px_rgba(76,28,15,0.45)] transition-shadow duration-300 ease-out hover:shadow-[0_0_0_4px_var(--color-cream),0_0_0_8px_var(--color-red),0_12px_28px_rgba(76,28,15,0.45)] md:right-12"
+    >
+      <span className="grid h-8 w-8 shrink-0 place-items-center bg-cream text-red">
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden>
+          <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z" />
+        </svg>
+      </span>
+      Call now
+    </a>
   )
 }
 
@@ -288,7 +287,7 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
       <div
         ref={panel}
         aria-hidden={!open}
-        className="grain invisible fixed inset-x-0 top-0 z-40 flex h-[60vh] min-h-[560px] flex-col justify-end bg-red px-6 pb-10 pt-28 text-cream md:px-12"
+        className="grain invisible fixed inset-x-0 top-0 z-40 flex h-[60vh] min-h-[560px] flex-col justify-end bg-red-bright px-6 pb-10 pt-28 text-cream md:px-12"
       >
         <div className="grid gap-10 md:grid-cols-12">
           <ul className="md:col-span-5">
@@ -494,7 +493,7 @@ export function InfoGrid({
 }) {
   const rule = tone === "dark" ? "border-cream/25" : "border-red-deep/20"
   const line = tone === "dark" ? "bg-cream/25" : "bg-red-deep/20"
-  const accent = tone === "dark" ? "text-tan" : "text-red"
+  const accent = tone === "dark" ? "font-semibold" : "text-red"
   return (
     <div data-reveal className={`relative ${className}`}>
       <span className={`absolute -left-3 -right-3 top-0 h-px ${line}`} />
@@ -504,7 +503,7 @@ export function InfoGrid({
       <dl className={`grid overflow-hidden ${cols === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}>
         {items.map((it) => (
           <div key={it.label} className={`-ml-px -mt-px border-l border-t ${rule} px-5 py-5 md:px-7 md:py-6 ${it.wide ? "col-span-2" : ""}`}>
-            <dt className="text-[11px] uppercase tracking-[0.22em] opacity-60">{it.label}</dt>
+            <dt className={`text-[11px] uppercase tracking-[0.22em] ${tone === "dark" ? "" : "opacity-60"}`}>{it.label}</dt>
             <dd className={`mt-2 ${valueClassName} ${it.accent ? accent : ""}`}>{it.value}</dd>
           </div>
         ))}

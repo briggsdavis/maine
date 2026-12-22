@@ -16,7 +16,7 @@ export function AreaFinder({ className = "", short = false }: { className?: stri
   const finder = useAreaFinder()
   return (
     <div className={`grid gap-8 md:grid-cols-12 ${short ? "md:h-[480px]" : "md:h-[600px]"} ${className}`}>
-      <div data-reveal data-stagger="0.06" className="flex flex-col border border-red-deep/30 p-6 md:col-span-4 md:p-8">
+      <div data-reveal data-stagger="0.06" className="flex min-w-0 flex-col border border-red-deep/30 p-6 md:col-span-4 md:p-8">
         <h3 data-stagger-item className="font-display text-[1.6rem] leading-tight md:text-[2rem]">
           Check your address
         </h3>
@@ -49,7 +49,7 @@ export function AreaFinder({ className = "", short = false }: { className?: stri
           )}
         </div>
       </div>
-      <div data-reveal className="relative h-[520px] md:col-span-8 md:h-auto">
+      <div data-reveal className="relative h-[520px] min-w-0 md:col-span-8 md:h-auto">
         <Expandable>{(ctl) => <AreaMap finder={finder} ctl={ctl} />}</Expandable>
       </div>
     </div>
@@ -289,7 +289,7 @@ function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ct
         data-hover-sound
         aria-label={ctl.expanded ? "Close map" : "Expand map"}
         onClick={ctl.expanded ? ctl.close : ctl.open}
-        className="absolute right-4 top-4 grid h-11 w-11 place-items-center bg-cream text-red shadow-lg transition-colors duration-500 hover:bg-red hover:text-cream"
+        className="absolute right-4 top-4 grid h-11 w-11 place-items-center bg-cream text-red shadow-lg transition-colors duration-500 hover:bg-red-bright hover:text-cream"
       >
         {ctl.expanded ? (
           <span className="relative h-4 w-4">

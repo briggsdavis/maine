@@ -311,7 +311,9 @@ export function usePageMotion() {
         a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
       )
       ScrollTrigger.batch(targets, {
-        start: "top 88%",
+        // anything already on the first screen comes in on load, even right at its bottom edge
+        start: (self) =>
+          self.trigger!.getBoundingClientRect().top + window.scrollY < window.innerHeight ? "top 150%" : "top 88%",
         once: true,
         onEnter: (batch) => {
           batch.forEach((t, i) => {

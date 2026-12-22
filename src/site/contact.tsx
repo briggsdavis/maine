@@ -57,7 +57,7 @@ export function Contact() {
                 message.reset()
               }}
               className={`border border-red px-3 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-colors duration-500 ${
-                kind === t.id ? "bg-red text-cream" : "hover:bg-red hover:text-cream"
+                kind === t.id ? "bg-red-bright text-cream" : "hover:bg-red-bright hover:text-cream"
               }`}
             >
               {t.label}

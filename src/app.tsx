@@ -10,7 +10,7 @@ import { ProjectPage, WorkPage } from "./site/work.tsx"
 import { ServiceAreaPage } from "./site/service-area.tsx"
 import { Rise, TransitionProvider, usePageMotion, useScrollToTopOnRoute, useSmoothScroll } from "./site/motion.tsx"
 import { Footer } from "./site/footer.tsx"
-import { Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
+import { CallNow, Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 
 function App() {
   useSmoothScroll()
@@ -30,6 +30,7 @@ function App() {
       <Rulers />
       <Cursor />
       <Nav />
+      <CallNow />
       <Pages />
     </TransitionProvider>
   )

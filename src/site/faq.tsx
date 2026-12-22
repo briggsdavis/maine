@@ -33,7 +33,7 @@ export function FaqList({
             </span>
           </button>
           <div className={`grid transition-[grid-template-rows] duration-500 ease-out ${open === i ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-            <p className="overflow-hidden pr-10 opacity-75">
+            <p className={`overflow-hidden pr-10 ${tone === "dark" ? "" : "opacity-75"}`}>
               <span className="block pb-6">{f.a}</span>
             </p>
           </div>

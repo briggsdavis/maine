@@ -117,7 +117,7 @@ export function Admin() {
                   <button
                     onClick={() => setSelected(i)}
                     className={`flex w-full justify-between px-4 py-2 text-left text-sm transition-colors duration-300 ${
-                      selected === i ? "bg-red text-cream" : "hover:bg-red/10"
+                      selected === i ? "bg-red-bright text-cream" : "hover:bg-red/10"
                     }`}
                   >
                     Zone {i + 1}

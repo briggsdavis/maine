@@ -62,7 +62,7 @@ export function ServicePage() {
       <div data-theme="dark" data-exit className="relative h-[60svh] overflow-hidden md:sticky md:top-0 md:h-[100svh]">
         <img ref={img} src={s.image} alt={s.name} className="absolute inset-0 h-full w-full object-cover" />
       </div>
-      <section data-theme="dark" className="grain min-h-[100svh] bg-red px-6 pb-14 pt-14 text-cream md:px-14 md:pb-20 md:pt-36 lg:px-16">
+      <section data-theme="dark" className="grain min-h-[100svh] bg-red-bright px-6 pb-14 pt-14 text-cream md:px-14 md:pb-20 md:pt-36 lg:px-16">
         <div data-reveal>
           <BackLink to="/services">All services</BackLink>
         </div>
@@ -95,7 +95,7 @@ export function ServicePage() {
         </div>
         <div data-reveal className="mt-20 border-t border-cream/20 pt-6">
           <TLink to={`/services/${next.slug}`} className="group flex items-center justify-between gap-6">
-            <span className="text-sm opacity-70">Next service</span>
+            <span className="text-sm">Next service</span>
             <span className="flex items-center gap-4 font-display text-[1.5rem]">
               {next.name}
               <Arrow className="transition-transform duration-500 group-hover:translate-x-1.5" />

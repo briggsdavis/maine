@@ -39,7 +39,7 @@ function Hero() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/30" />
       </div>
-      <div data-parallax="0.2" className="relative mx-auto flex min-h-[100svh] flex-col justify-end gap-12 px-6 pb-14 pt-32 md:px-12 lg:flex-row lg:items-end lg:justify-between">
+      <div data-parallax="0.2" className="relative mx-auto flex min-h-[100svh] flex-col justify-end gap-12 px-6 pb-28 pt-32 md:px-12 lg:flex-row lg:pt-24 lg:items-end lg:justify-between">
         <div className="max-w-4xl">
           <h1 className="font-display text-[7.5vw] leading-[0.95] tracking-tight md:text-[4.3vw]">
             <Rise>Roofs built</Rise>
@@ -141,7 +141,7 @@ function ServiceStrip() {
     <section
       ref={section}
       data-theme="dark"
-      className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red pb-10 pt-32 text-cream md:pt-[7.75rem]"
+      className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red-bright pb-10 pt-32 text-cream md:pt-[7.75rem]"
     >
       <Plan drawing={drawings.roofPlan} className="right-[4vw] top-[9vh] w-[30vw] max-w-[480px]" />
       <Plan drawing={drawings.truss} className="bottom-[2vh] left-[3vw] w-[38vw] max-w-[620px]" />
@@ -156,7 +156,7 @@ function ServiceStrip() {
         </div>
       </div>
       <div data-exit className="mt-10 flex flex-1 items-center">
-        <ul ref={track} className="flex w-max gap-6 px-6 will-change-transform md:gap-10 md:px-12">
+        <ul ref={track} className="flex w-max gap-6 px-6 will-change-transform md:gap-10 md:pl-12 md:pr-72">
           {services.map((s) => (
             <li key={s.slug} className="w-[68vw] shrink-0 sm:w-[44vw] md:w-[min(26vw,calc((100svh-430px)*0.8))]">
               <MorphLink to={`/services/${s.slug}`} landAt={serviceImageBox} className="group block" data-hover-sound>
@@ -171,7 +171,7 @@ function ServiceStrip() {
                   <h3 className="font-display text-[1.4rem] leading-tight md:text-[1.6rem]">{s.name}</h3>
                   <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
                 </div>
-                <p className="mt-1 text-sm opacity-70">{s.blurb}</p>
+                <p className="mt-1 text-sm">{s.blurb}</p>
               </MorphLink>
             </li>
           ))}
@@ -189,7 +189,7 @@ function PastWork() {
   const [active, setActive] = useState(0)
   const [hovering, setHovering] = useState(false)
   return (
-    <section data-theme="dark" className="grain overflow-hidden bg-red px-6 pb-12 pt-12 text-cream md:px-12 md:pb-16 md:pt-16">
+    <section data-theme="dark" className="grain overflow-hidden bg-red-bright px-6 pb-12 pt-12 text-cream md:px-12 md:pb-16 md:pt-16">
       <Plan drawing={drawings.gableSection} className="-left-[2vw] top-[34%] w-[24vw] max-w-[420px]" />
       <Drift>
       <div className="mx-auto md:w-[70%]">
@@ -229,7 +229,7 @@ function PastWork() {
                     setHovering(true)
                   }}
                   className={`relative grid grid-cols-12 gap-3 py-3.5 text-sm transition-all duration-500 ${
-                    on ? "font-semibold text-cream" : dim ? "text-cream/35" : "text-cream/85"
+                    on ? "font-semibold text-cream" : dim ? "text-cream/60" : "text-cream"
                   }`}
                 >
                   <TLink to={`/past-work/${p.slug}`} className="absolute inset-0 z-10" aria-label={p.name} />
@@ -283,7 +283,7 @@ function ServiceArea() {
 function Faq() {
   return (
     // red, running straight on from Past work as one band (overlapping by a pixel so no seam shows)
-    <section data-theme="dark" className="grain -mt-px overflow-hidden bg-red px-6 pb-14 pt-14 text-cream md:px-12 md:pb-20 md:pt-20">
+    <section data-theme="dark" className="grain -mt-px overflow-hidden bg-red-bright px-6 pb-14 pt-14 text-cream md:px-12 md:pb-20 md:pt-20">
       <Plan drawing={drawings.eave} className="bottom-[8%] left-[6vw] w-[26vw] max-w-[400px]" />
       <Drift>
       <div className="grid gap-12 md:grid-cols-12">

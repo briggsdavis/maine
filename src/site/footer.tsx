@@ -79,7 +79,8 @@ export function Footer() {
 
       <FooterSketch />
 
-      <div className="flex flex-wrap justify-between gap-4 px-6 pb-6 pt-2 text-xs opacity-70 md:px-12">
+      {/* the space at the end keeps the credit clear of the fixed Call now button */}
+      <div className="flex flex-wrap justify-between gap-4 px-6 pb-28 pt-2 text-xs opacity-70 md:pb-6 md:pl-12 md:pr-72">
         <span>© {new Date().getFullYear()} Maine Storm Roofing and Restoration</span>
         <a href="https://socialsatisfaction.agency" target="_blank" rel="noreferrer" className="transition-opacity hover:opacity-100">
           Made by Social Satisfaction

@@ -86,6 +86,8 @@
 }
 
 @theme {
+  /* red-bright fills backgrounds; red and red-deep are for text and lines on cream */
+  --color-red-bright: #d02727;
   --color-red: #930000;
   --color-red-deep: #720000;
   --color-cream: #e5d79a;
