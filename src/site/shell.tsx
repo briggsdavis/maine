@@ -9,6 +9,7 @@ import {
 } from "react"
 import { useLocation } from "react-router"
 import { contact, services } from "./data"
+import { edit, editing, locked } from "./editing"
 import { ease, setScrollLocked, TLink, useGo } from "./motion"
 
 /* ---------- logo: single-colour mask so it can take any colour ---------- */
@@ -159,6 +160,7 @@ export function LinkButton({
   className = "",
   to,
   children,
+  ...props
 }: BtnOpts & { className?: string; to: string; children: ReactNode }) {
   return (
     <TLink
@@ -166,6 +168,7 @@ export function LinkButton({
       data-hover-sound
       to={to}
       className={buttonClass(tone, size, className)}
+      {...props}
     >
       <ButtonInner tone={tone} size={size} arrow={arrow}>
         {children}
@@ -218,6 +221,7 @@ export function Nav() {
     <>
       <Menu open={open} close={() => setOpen(false)} />
       <header
+        {...locked("The menu is shared by every page, so it is not edited here.")}
         className={`pointer-events-none fixed inset-x-0 top-[5px] z-50 flex items-center justify-between px-6 transition-[color,padding] duration-500 md:px-12 ${
           bar ? "py-3" : "py-5"
         } ${light ? "text-cream" : "text-red"}`}
@@ -274,10 +278,10 @@ export function Nav() {
  * out on cream, red and photos alike.
  */
 export function CallNow() {
-  const { pathname } = useLocation()
-  if (pathname === "/admin") return null
   return (
-    <div className="fixed bottom-5 right-5 z-[55] inline-flex items-center gap-2.5 bg-red-bright py-1.5 pl-1.5 pr-3 text-xs font-semibold uppercase tracking-[0.08em] text-cream md:bottom-7 md:gap-4 md:py-2.5 md:pl-3 md:pr-6 md:text-[13px] md:tracking-[0.2em] shadow-[0_0_0_3px_var(--color-cream),0_0_0_5px_var(--color-red),0_12px_28px_rgba(76,28,15,0.45)] md:right-12">
+    <div
+      {...locked("The phone number is shared by every page, so it is not edited here.")}
+      className="fixed bottom-5 right-5 z-[55] inline-flex items-center gap-2.5 bg-red-bright py-1.5 pl-1.5 pr-3 text-xs font-semibold uppercase tracking-[0.08em] text-cream md:bottom-7 md:gap-4 md:py-2.5 md:pl-3 md:pr-6 md:text-[13px] md:tracking-[0.2em] shadow-[0_0_0_3px_var(--color-cream),0_0_0_5px_var(--color-red),0_12px_28px_rgba(76,28,15,0.45)] md:right-12">
       <span className="grid h-8 w-8 shrink-0 place-items-center bg-cream text-red">
         <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden>
           <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z" />
@@ -499,6 +503,7 @@ function contrastAt(el: Element | null) {
 export function Rulers() {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
+    if (editing) return
     const r = root.current!
     gsap.fromTo(
       r.querySelectorAll("[data-ruler-x]"),
@@ -626,7 +631,14 @@ export function BackLink({
 
 /* ---------- boxed info grid, like a title block on a drawing ---------- */
 
-export type Info = { label: string; value: ReactNode; accent?: boolean; wide?: boolean }
+export type Info = {
+  /** Set when the site editor can change this fact. */
+  id?: string
+  label: string
+  value: ReactNode
+  accent?: boolean
+  wide?: boolean
+}
 
 /**
  * Short facts in ruled boxes: small spaced capitals for the label, the value under it. The
@@ -660,15 +672,21 @@ export function InfoGrid({
       >
         {items.map((it) => (
           <div
-            key={it.label}
+            key={it.id ?? it.label}
             className={`-ml-px -mt-px border-l border-t ${rule} px-4 py-5 sm:px-5 md:px-7 md:py-6 ${it.wide ? "col-span-2" : ""}`}
           >
             <dt
+              {...(it.id && edit(`${it.id}.label`, "line"))}
               className={`text-[11px] uppercase tracking-[0.22em] ${tone === "dark" ? "" : "opacity-60"}`}
             >
               {it.label}
             </dt>
-            <dd className={`mt-2 ${valueClassName} ${it.accent ? accent : ""}`}>{it.value}</dd>
+            <dd
+              {...(it.id && edit(`${it.id}.value`, "line"))}
+              className={`mt-2 ${valueClassName} ${it.accent ? accent : ""}`}
+            >
+              {it.value}
+            </dd>
           </div>
         ))}
       </dl>

@@ -64,6 +64,8 @@ type Props = {
   }
   /** One finger moves the map. Otherwise it scrolls the page and two fingers move the map. */
   captureTouch?: boolean
+  /** Holds the map zoomed out on the whole area: no panning, zooming or clicking. */
+  still?: boolean
   className?: string
 }
 
@@ -74,6 +76,7 @@ export function ZoneMap({
   onPick,
   edit,
   captureTouch = false,
+  still = false,
   className = "",
 }: Props) {
   const box = useRef<HTMLDivElement>(null)
@@ -87,6 +90,59 @@ export function ZoneMap({
   pickRef.current = onPick
   const captureRef = useRef(captureTouch)
   captureRef.current = captureTouch
+  const lastSize = useRef({ w: 0, h: 0 })
+  const stillRef = useRef(still)
+  stillRef.current = still
+  // the view the map had when it was last told to hold still, to ease out from as it shrinks
+  const wasStill = useRef(still)
+  const leaving = useRef<{ at: number; k: number; center: [number, number] } | null>(null)
+  useEffect(() => {
+    if (still && !wasStill.current && svgRef.current) {
+      const now = d3.zoomTransform(svgRef.current)
+      const { w, h } = lastSize.current
+      leaving.current = {
+        at: performance.now(),
+        k: now.k,
+        center: now.invert([w / 2, h / 2]) as [number, number],
+      }
+      // runs on its own clock, so it always finishes on the whole area
+      const timer = d3.timer(() => {
+        holdStill()
+        if (!leaving.current) timer.stop()
+      })
+      return () => {
+        timer.stop()
+        leaving.current = null
+      }
+    }
+  }, [still])
+
+  /** Shows the whole 20 mile circle, or a step on the way back out to it. */
+  const holdStill = () => {
+    const { w, h } = lastSize.current
+    if (!zoomRef.current || !w || !h) return
+    const minK = Math.max(w / (bx1 - bx0), h / (by1 - by0))
+    let center: [number, number] = [(bx0 + bx1) / 2, (by0 + by1) / 2]
+    let k = minK
+    const from = leaving.current
+    const p = from ? Math.min(1, (performance.now() - from.at) / 700) : 1
+    if (from && p < 1) {
+      k = from.k * (minK / from.k) ** d3.easeCubicInOut(p)
+      // tied to the zoom, so the view pulls straight back instead of sweeping sideways
+      const u = from.k === minK ? p : (1 / k - 1 / from.k) / (1 / minK - 1 / from.k)
+      center = [
+        from.center[0] + (center[0] - from.center[0]) * u,
+        from.center[1] + (center[1] - from.center[1]) * u,
+      ]
+    } else leaving.current = null
+    d3.select(svgRef.current!).call(
+      zoomRef.current.transform,
+      d3.zoomIdentity
+        .translate(w / 2, h / 2)
+        .scale(k)
+        .translate(-center[0], -center[1]),
+    )
+  }
 
   useLayoutEffect(() => {
     const ro = new ResizeObserver(([e]) =>
@@ -97,7 +153,6 @@ export function ZoneMap({
   }, [])
 
   // zoom and pan, held inside the 20 mile circle. Created once; on resize the view keeps its centre.
-  const lastSize = useRef({ w: 0, h: 0 })
   useEffect(() => {
     const { w, h } = size
     if (!w || !h) return
@@ -116,6 +171,7 @@ export function ZoneMap({
         .clickDistance(5)
         .filter(
           (e: Event) =>
+            !stillRef.current &&
             !(e.target as Element).closest?.("[data-handle]") &&
             !(e as MouseEvent).button &&
             (e.type !== "touchstart" || captureRef.current || (e as TouchEvent).touches.length > 1),
@@ -128,6 +184,8 @@ export function ZoneMap({
       [0, 0],
       [w, h],
     ])
+    lastSize.current = { w, h }
+    if (stillRef.current) return holdStill()
     let center: [number, number]
     let k: number
     if (!prev.w) {
@@ -137,7 +195,6 @@ export function ZoneMap({
       center = current.invert([prev.w / 2, prev.h / 2]) as [number, number]
       k = Math.max(current.k, minK)
     }
-    lastSize.current = { w, h }
     svg.call(
       zoom.transform,
       d3.zoomIdentity
@@ -149,25 +206,33 @@ export function ZoneMap({
 
   useEffect(() => () => void d3.select(svgRef.current).on(".zoom", null), [])
 
-  // glide to a new pin
+  // glide to a new pin, or to the one already there once a still map has finished expanding
   useEffect(() => {
-    if (!pin || !zoomRef.current || !size.w) return
+    const opening = wasStill.current && !still
+    wasStill.current = still
+    if (still || !pin || !zoomRef.current || !size.w) return
     const [x, y] = world(pin.lon, pin.lat)
-    const k = Math.max(t.k, 256 * 2 ** 14)
-    d3.select(svgRef.current!)
-      .transition()
-      .duration(1100)
-      .ease(d3.easeCubicInOut)
-      .call(
-        zoomRef.current.transform,
-        d3.zoomIdentity
-          .translate(size.w / 2, size.h / 2 + 60)
-          .scale(k)
-          .translate(-x, -y),
-      )
-    // only when the pin itself moves
+    const glide = () => {
+      const { w, h } = lastSize.current
+      const k = Math.max(d3.zoomTransform(svgRef.current!).k, 256 * 2 ** 14)
+      d3.select(svgRef.current!)
+        .transition()
+        .duration(1100)
+        .ease(d3.easeCubicInOut)
+        .call(
+          zoomRef.current!.transform,
+          d3.zoomIdentity
+            .translate(w / 2, h / 2 + 60)
+            .scale(k)
+            .translate(-x, -y),
+        )
+    }
+    if (!opening) return glide()
+    const timer = setTimeout(glide, 1000)
+    return () => clearTimeout(timer)
+    // only when the pin itself moves, or the map is let go
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pin?.lon, pin?.lat])
+  }, [pin?.lon, pin?.lat, still])
 
   const px = (lon: number, lat: number) => t.apply(world(lon, lat)) as [number, number]
   const toLonLat = (sx: number, sy: number): Pin => {
@@ -185,7 +250,7 @@ export function ZoneMap({
   const mask = `M0,0H${size.w}V${size.h}H0Z` + ringPath(circle.map(([lo, la]) => px(lo, la)))
 
   const onClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if ((e.target as Element).closest("[data-handle], [data-zone]")) return
+    if (still || (e.target as Element).closest("[data-handle], [data-zone]")) return
     const r = svgRef.current!.getBoundingClientRect()
     const p = toLonLat(e.clientX - r.left, e.clientY - r.top)
     const ed = editRef.current
@@ -238,7 +303,7 @@ export function ZoneMap({
   return (
     <div
       ref={box}
-      data-lenis-prevent
+      data-lenis-prevent={still ? undefined : ""}
       className={`overflow-hidden bg-[#efe6c3] ${className || "relative"}`}
     >
       <svg
@@ -246,7 +311,7 @@ export function ZoneMap({
         width={size.w}
         height={size.h}
         onClick={onClick}
-        className={`block select-none ${captureTouch ? "touch-none" : "touch-pan-y"}`}
+        className={`block select-none ${captureTouch ? "touch-none" : still ? "" : "touch-pan-y"}`}
       >
         {tiles &&
           ([[streetUrl, {}]] as const).map(([url, style], li) => (
@@ -347,7 +412,7 @@ export function ZoneMap({
         </div>
       )}
 
-      {!captureTouch && (
+      {!captureTouch && !still && (
         <p className="pointer-events-none absolute left-4 top-4 hidden max-w-[calc(100%-6rem)] bg-cream px-3 py-2 text-xs text-red-deep shadow-lg pointer-coarse:block">
           Use two fingers to move the map
         </p>

@@ -1,6 +1,6 @@
 import { useParams } from "react-router"
 import { pastWork } from "./data"
-import { Rise, TLink, usePageMotion } from "./motion"
+import { EchoTitle, Rise, TLink, usePageMotion } from "./motion"
 import { NotFound, PageHero } from "./services"
 import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 
@@ -104,9 +104,10 @@ export function ProjectPage() {
             className="h-full w-full scale-[1.14] object-cover object-[50%_40%]"
           />
         </div>
-        <h1 className="mt-12 font-display text-[2.625rem] leading-[0.95] md:text-[4rem]">
-          <Rise>{p.name}</Rise>
-        </h1>
+        <EchoTitle
+          text={p.name}
+          className="mt-12 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[4rem]"
+        />
         <InfoGrid
           className="mt-10"
           items={[

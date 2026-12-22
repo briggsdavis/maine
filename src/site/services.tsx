@@ -1,16 +1,14 @@
 import type { ReactNode } from "react"
 import { useParams } from "react-router"
 import { services } from "./data"
-import { MorphLink, Rise, serviceImageBox, TLink, useMorphTarget, usePageMotion } from "./motion"
+import { EchoTitle, MorphLink, serviceImageBox, TLink, useMorphTarget, usePageMotion } from "./motion"
 import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 
 /** A short page header, a third of the screen tall, with the title sitting on its bottom edge. */
 export function PageHero({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-32 md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
-      <h1 className="font-display text-[2.625rem] leading-none md:text-[4.2rem]">
-        <Rise>{title}</Rise>
-      </h1>
+      <EchoTitle text={title} className="text-[2.625rem] leading-none md:text-[4.2rem]" />
       {children && (
         <p data-reveal className="max-w-sm pb-2 opacity-80">
           {children}
@@ -87,9 +85,11 @@ export function ServicePage() {
         <div data-reveal>
           <BackLink to="/services">All services</BackLink>
         </div>
-        <h1 className="mt-10 font-display text-[2.625rem] leading-[0.95] md:text-[3.6rem]">
-          <Rise>{s.name}</Rise>
-        </h1>
+        <EchoTitle
+          text={s.name}
+          on="red"
+          className="mt-10 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[min(3.6rem,4.35vw)]"
+        />
         <p data-reveal className="mt-8 max-w-xl text-xl leading-snug md:text-2xl">
           {s.intro}
         </p>
@@ -142,9 +142,7 @@ export function NotFound({ to, label }: { to: string; label: string }) {
       ref={root}
       className="flex min-h-[70svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12"
     >
-      <h1 className="font-display text-[2.625rem] md:text-[4.2rem]">
-        <Rise>Not found</Rise>
-      </h1>
+      <EchoTitle text="Not found" className="text-[2.625rem] md:text-[4.2rem]" />
       <div data-reveal>
         <BackLink to={to}>{label}</BackLink>
       </div>

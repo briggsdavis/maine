@@ -1,6 +1,8 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { faqId, useContent } from "./content"
 import { contact, faqGroups, type Faq } from "./data"
-import { Rise, scrollToElement, usePageMotion } from "./motion"
+import { edit, editing } from "./editing"
+import { EchoTitle, Rise, scrollToElement, usePageMotion } from "./motion"
 import { LinkButton } from "./shell"
 
 /** Questions that open one at a time. `dark` is for the red band on the home page. */
@@ -16,17 +18,27 @@ export function FaqList({
   className?: string
 }) {
   const [open, setOpen] = useState<number | null>(openFirst ? 0 : null)
+  const { t, selected } = useContent()
+  // in the site editor, picking a question opens it so its answer can be edited too
+  useEffect(() => {
+    if (!editing || !selected) return
+    const i = items.findIndex((f) => selected === `${faqId(f)}.q`)
+    if (i >= 0) setOpen(i)
+  }, [selected, items])
   const rule = tone === "dark" ? "border-cream/20" : "border-red-deep/20"
   return (
     <ul className={className}>
       {items.map((f, i) => (
-        <li key={f.q} data-reveal className={`border-t last:border-b ${rule}`}>
+        <li key={faqId(f)} data-reveal className={`border-t last:border-b ${rule}`}>
           <button
+            {...(editing && { "data-edit-for": `${faqId(f)}.q` })}
             aria-expanded={open === i}
             onClick={() => setOpen(open === i ? null : i)}
             className="flex w-full items-center justify-between gap-6 py-6 text-left text-xl"
           >
-            {f.q}
+            <span {...edit(`${faqId(f)}.q`, "line")} className="flex-1">
+              {t(`${faqId(f)}.q`)}
+            </span>
             <span
               className={`relative h-4 w-4 shrink-0 transition-transform duration-500 ${open === i ? "rotate-45" : ""}`}
             >
@@ -38,7 +50,11 @@ export function FaqList({
             className={`grid transition-[grid-template-rows] duration-500 ease-out ${open === i ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
           >
             <p className={`overflow-hidden pr-10 ${tone === "dark" ? "" : "opacity-75"}`}>
-              <span className="block pb-6">{f.a}</span>
+              <span className="block pb-6">
+                <span {...edit(`${faqId(f)}.a`)} className="block whitespace-pre-line">
+                  {t(`${faqId(f)}.a`)}
+                </span>
+              </span>
             </p>
           </div>
         </li>
@@ -56,10 +72,10 @@ export function FaqPage() {
       <div className="grid gap-16 md:grid-cols-12 md:gap-x-8">
         <aside className="md:col-span-5">
           <div className="md:sticky md:top-32">
-            <h1 className="font-display text-[2.625rem] leading-[0.95] md:text-[2.4rem] lg:text-[3.4rem] xl:text-[4.2rem]">
-              <Rise>Questions</Rise>
-              <Rise>and answers</Rise>
-            </h1>
+            <EchoTitle
+              text={"Questions\nand answers"}
+              className="text-[2.625rem] leading-[1.15] md:text-[2.4rem] lg:text-[3.4rem] xl:text-[4.2rem]"
+            />
             <p data-reveal className="mt-6 max-w-sm text-lg opacity-80">
               Straight answers to what Pittsburgh homeowners ask us most. If yours is not here, call
               us on <span className="whitespace-nowrap">{contact.phone}</span>.

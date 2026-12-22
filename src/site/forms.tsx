@@ -11,7 +11,9 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 import { api } from "../../convex/_generated/api"
+import { useContent } from "./content"
 import { services } from "./data"
+import { edit, locked } from "./editing"
 import { Button } from "./shell"
 
 type Tone = "light" | "dark"
@@ -300,21 +302,30 @@ export function InspectionCard() {
   const [v, setV] = useState(emptyInspection)
   const send = useMutation(api.leads.submitInspection)
   const { state, submit } = useSubmit(send)
+  const { t } = useContent()
 
   return (
     <form
+      {...locked("The form's fields are fixed. Its title, text and button can be edited.")}
       onSubmit={(e) => void submit(e, v)}
       className="flex w-full max-w-[582px] flex-col bg-red-bright p-6 text-cream sm:p-9 md:min-h-[min(680px,calc(100svh-13rem))] md:p-11 [&_[data-field]>span]:opacity-100 [&_[data-field]]:border-cream/60 [&_[data-field]]:py-4 [&_[data-field]]:text-lg [&_input]:border-cream/60 [&_input]:py-4 [&_input]:text-lg [&_input]:placeholder:text-cream"
     >
       {state === "sent" ? (
         <div className="py-10">
           <h2 className="font-display text-3xl">Thank you</h2>
-          <p className="mt-3">We get back to you in one day!</p>
+          <p className="mt-3 whitespace-pre-line">{t("home.form.text")}</p>
         </div>
       ) : (
         <>
-          <h2 className="font-display text-3xl leading-tight">Book a free roof inspection</h2>
-          <p className="mt-3 text-lg">We get back to you in one day!</p>
+          <h2
+            {...edit("home.form.title")}
+            className="whitespace-pre-line font-display text-3xl leading-tight"
+          >
+            {t("home.form.title")}
+          </h2>
+          <p {...edit("home.form.text")} className="mt-3 whitespace-pre-line text-lg">
+            {t("home.form.text")}
+          </p>
           {/* the fields spread out to fill the card's height */}
           <div className="mt-4 flex flex-1 flex-col [&>div]:flex-1 [&>div]:content-between">
             <InspectionFields value={v} set={setV} tone="dark" />
@@ -324,8 +335,9 @@ export function InspectionCard() {
               tone="cream"
               className="w-full !justify-between whitespace-nowrap max-sm:tracking-[0.12em]"
               disabled={state === "sending"}
+              {...edit("home.form.button", "label")}
             >
-              {state === "sending" ? "Sending" : "Request inspection"}
+              {state === "sending" ? "Sending" : t("home.form.button.label")}
             </Button>
             {state === "error" && <p className="text-sm">Something went wrong. Please call us.</p>}
           </div>

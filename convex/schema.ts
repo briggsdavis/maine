@@ -15,6 +15,12 @@ export default defineSchema({
   serviceArea: defineTable({
     polygons: v.array(v.array(v.array(v.number()))),
   }),
+  /** Site editor changes: one row per edited field, holding either its text or its image. */
+  siteContent: defineTable({
+    key: v.string(),
+    text: v.optional(v.string()),
+    image: v.optional(v.id("_storage")),
+  }).index("by_key", ["key"]),
   messages: defineTable({
     kind: v.union(v.literal("emergency"), v.literal("general")),
     name: v.string(),

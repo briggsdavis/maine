@@ -1,10 +1,12 @@
 import gsap from "gsap"
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { faqs, heroImage, metrics, pastWork, services } from "./data"
+import { faqs, metrics, pastWork, services } from "./data"
+import { Figure, Lines, useContent } from "./content"
+import { edit, editing, locked } from "./editing"
 import { FaqList } from "./faq"
 import { InspectionCard } from "./forms"
 import { drawings, Plan } from "./plans"
-import { MorphLink, Rise, serviceImageBox, TLink, usePageMotion } from "./motion"
+import { EchoTitle, MorphLink, Rise, serviceImageBox, TLink, usePageMotion } from "./motion"
 import { Arrow, InfoGrid, LinkButton } from "./shell"
 import { AreaFinder } from "./area"
 
@@ -22,18 +24,47 @@ export function Home() {
   )
 }
 
+/** A link button whose label and link come from the site editor. */
+function ContentButton({ id, tone }: { id: string; tone?: "cream" | "ghost" }) {
+  const { t } = useContent()
+  return (
+    <LinkButton to={t(`${id}.to`)} tone={tone} {...edit(id, "button")}>
+      {t(`${id}.label`)}
+    </LinkButton>
+  )
+}
+
+/** A section's title, from the site editor. */
+function SectionTitle({ id, on }: { id: string; on: "red" | "cream" }) {
+  const { t } = useContent()
+  return (
+    <EchoTitle
+      as="h2"
+      text={t(id)}
+      on={on}
+      className="text-[2.1rem] md:text-[4.4rem]"
+      {...edit(id)}
+    />
+  )
+}
+
 /* Section content drifts against the scroll inside its band, giving depth between sections. */
 function Drift({ children, speed = 0.14 }: { children: ReactNode; speed?: number }) {
   return <div data-parallax={speed}>{children}</div>
 }
 
 function Hero() {
+  const { t } = useContent()
   return (
     <section data-theme="dark" className="relative min-h-[100svh] overflow-hidden text-cream">
-      <div className="absolute inset-0 overflow-hidden" data-exit>
+      <div
+        className="absolute inset-0 overflow-hidden"
+        data-exit
+        {...edit("home.hero.image", "image")}
+      >
         <img
           data-parallax="0.75"
-          src={heroImage}
+          src={t("home.hero.image")}
           alt=""
           className="absolute inset-x-0 -top-[15%] h-[130%] w-full object-cover"
         />
@@ -44,22 +75,22 @@ function Hero() {
         className="relative mx-auto flex min-h-[100svh] flex-col justify-end gap-12 px-6 pb-28 pt-32 md:px-12 lg:flex-row lg:pt-24 lg:items-end lg:justify-between"
       >
         <div className="max-w-4xl">
-          <h1 className="font-display text-[11vw] leading-[0.95] tracking-tight md:text-[4.3vw]">
-            <Rise>Roofs built</Rise>
-            <Rise>for Pittsburgh</Rise>
-            <Rise>weather</Rise>
+          <h1
+            {...edit("home.hero.title")}
+            className="font-display text-[11vw] leading-[0.95] tracking-tight md:text-[4.3vw]"
+          >
+            <Lines id="home.hero.title" />
           </h1>
-          <p data-reveal className="mt-8 max-w-md text-lg opacity-85">
-            Storm repair, replacement and careful restoration of older homes across Allegheny County
-            since 1990.
+          <p
+            data-reveal
+            {...edit("home.hero.text")}
+            className="mt-8 max-w-md whitespace-pre-line text-lg opacity-85"
+          >
+            {t("home.hero.text")}
           </p>
           <div data-reveal className="mt-8 flex flex-wrap gap-6">
-            <LinkButton to="/services" tone="cream">
-              Our services
-            </LinkButton>
-            <LinkButton to="/past-work" tone="ghost">
-              See past work
-            </LinkButton>
+            <ContentButton id="home.hero.button1" tone="cream" />
+            <ContentButton id="home.hero.button2" tone="ghost" />
           </div>
         </div>
         <div className="w-full max-w-[582px]">
@@ -71,34 +102,30 @@ function Hero() {
 }
 
 function Metrics() {
+  const { t } = useContent()
   return (
     <section className="bg-cream px-6 pb-28 pt-14 md:px-12 md:pb-40 md:pt-20">
       <Drift>
-        <h2 className="max-w-4xl font-display text-[min(1.7rem,6.6vw)] leading-[1.08] md:text-[2.625rem]">
-          <span className="md:hidden">
-            <Rise>Three generations of</Rise>
-            <Rise>roofers who treat every</Rise>
-            <Rise>house like the one</Rise>
-            <Rise>they grew up in</Rise>
+        <h2
+          {...edit("home.metrics.title")}
+          className="max-w-4xl font-display text-[min(1.7rem,6.6vw)] leading-[1.08] md:text-[2.625rem]"
+        >
+          {/* its line breaks are set for wide screens; phones wrap it to fit */}
+          <span className="text-balance md:hidden">
+            <Rise>{t("home.metrics.title").replaceAll("\n", " ")}</Rise>
           </span>
           <span className="hidden md:block">
-            <Rise>Three generations of roofers who</Rise>
-            <Rise>treat every house like the one</Rise>
-            <Rise>they grew up in</Rise>
+            <Lines id="home.metrics.title" />
           </span>
         </h2>
         <InfoGrid
           cols={4}
           className="mt-14 md:mt-20"
           valueClassName="mt-4 font-display text-5xl md:text-6xl"
-          items={metrics.map((m) => ({
-            label: m.label,
-            value: (
-              <>
-                <span data-count={m.value}>0</span>
-                <span className="font-sans font-light">{m.suffix}</span>
-              </>
-            ),
+          items={metrics.map((_, i) => ({
+            id: `home.metrics.${i}`,
+            label: t(`home.metrics.${i}.label`),
+            value: <Figure id={`home.metrics.${i}.value`} />,
           }))}
         />
       </Drift>
@@ -116,11 +143,12 @@ function ServiceStrip() {
   const track = useRef<HTMLUListElement>(null)
 
   useLayoutEffect(() => {
+    if (editing) return
     const el = track.current!
     const frames = Array.from(el.querySelectorAll<HTMLElement>("[data-lean]"))
     const distance = () => Math.max(0, el.scrollWidth - window.innerWidth)
     const lean = gsap.quickSetter(frames, "skewX", "deg")
-    const clamp = gsap.utils.clamp(-16, 16)
+    const clamp = gsap.utils.clamp(-9.6, 9.6)
     const proxy = { skew: 0 }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const ctx = gsap.context(() => {
@@ -136,7 +164,7 @@ function ServiceStrip() {
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             if (reduced) return
-            const skew = clamp(self.getVelocity() / -260)
+            const skew = clamp(self.getVelocity() / -433)
             // only a harder push takes over; the lean then eases back to square
             if (Math.abs(skew) > Math.abs(proxy.skew)) {
               proxy.skew = skew
@@ -167,16 +195,16 @@ function ServiceStrip() {
         data-parallax-in="80"
         className="flex flex-wrap items-end justify-between gap-6 px-6 md:px-12"
       >
-        <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
-          <Rise>What we do</Rise>
-        </h2>
+        <SectionTitle id="home.services.title" on="red" />
         <div data-reveal className="mb-[0.735rem] md:mb-[1.54rem]">
-          <LinkButton to="/services" tone="cream">
-            View services
-          </LinkButton>
+          <ContentButton id="home.services.button" tone="cream" />
         </div>
       </div>
-      <div data-exit className="mt-6 flex flex-1 items-center md:mt-10">
+      <div
+        data-exit
+        {...locked("Services are managed on their own page, which comes later.")}
+        className="mt-6 flex flex-1 items-center md:mt-10"
+      >
         <ul
           ref={track}
           className="flex w-max gap-6 px-6 will-change-transform md:gap-10 md:pl-12 md:pr-72"
@@ -234,16 +262,15 @@ function PastWork() {
       <Drift>
         <div className="mx-auto md:w-[70%]">
           <div className="flex flex-wrap items-end justify-between gap-6">
-            <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
-              <Rise>Past work</Rise>
-            </h2>
+            <SectionTitle id="home.work.title" on="red" />
             <div data-reveal className="mb-[0.735rem] md:mb-[1.54rem]">
-              <LinkButton to="/past-work" tone="cream">
-                See more projects
-              </LinkButton>
+              <ContentButton id="home.work.button" tone="cream" />
             </div>
           </div>
-          <div className="mt-10 grid gap-8 md:grid-cols-12">
+          <div
+            {...locked("Projects are managed on the Past Work page, which comes later.")}
+            className="mt-10 grid gap-8 md:grid-cols-12"
+          >
             <div data-reveal className="relative hidden overflow-hidden md:col-span-4 md:block">
               {featuredWork.map((p, i) => (
                 <img
@@ -312,30 +339,33 @@ function PastWork() {
 }
 
 function ServiceArea() {
+  const { t } = useContent()
   return (
     <section className="bg-cream px-6 py-14 md:px-12 md:py-20">
       <Drift>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
-              <Rise>Service area</Rise>
-            </h2>
-            <p data-reveal className="mt-4 max-w-lg text-lg opacity-80">
-              We serve homes across Pittsburgh and the surrounding boroughs, from the North Hills to
-              the South Hills.
+            <SectionTitle id="home.area.title" on="cream" />
+            <p
+              data-reveal
+              {...edit("home.area.text")}
+              className="mt-4 max-w-lg whitespace-pre-line text-lg opacity-80"
+            >
+              {t("home.area.text")}
             </p>
           </div>
           <div data-reveal>
-            <LinkButton to="/service-area">See service area</LinkButton>
+            <ContentButton id="home.area.button" />
           </div>
         </div>
-        <AreaFinder short className="mt-12" />
+        <AreaFinder still wording="home.area.check" className="mt-12" />
       </Drift>
     </section>
   )
 }
 
 function Faq() {
+  const { t } = useContent()
   return (
     // red, running straight on from Past work as one band (overlapping by a pixel so no seam shows)
     <section
@@ -346,16 +376,16 @@ function Faq() {
       <Drift>
         <div className="grid gap-12 md:grid-cols-12">
           <div className="md:col-span-5">
-            <h2 className="font-display text-[2.1rem] md:text-[4.4rem]">
-              <Rise>FAQ</Rise>
-            </h2>
-            <p data-reveal className="mt-6 max-w-sm opacity-80">
-              Straight answers to what homeowners ask us most.
+            <SectionTitle id="home.faq.title" on="red" />
+            <p
+              data-reveal
+              {...edit("home.faq.text")}
+              className="mt-6 max-w-sm whitespace-pre-line opacity-80"
+            >
+              {t("home.faq.text")}
             </p>
             <div data-reveal className="mt-8">
-              <LinkButton to="/faq" tone="cream">
-                More questions
-              </LinkButton>
+              <ContentButton id="home.faq.button" tone="cream" />
             </div>
           </div>
           <FaqList items={faqs} tone="dark" className="md:col-span-7" />

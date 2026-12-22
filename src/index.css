@@ -159,6 +159,44 @@ body::before,
   will-change: transform;
 }
 
+/* section titles with faded copies stacked above and below (EchoTitle) */
+.echo {
+  --gap: 0.06em;
+  position: relative;
+  isolation: isolate;
+}
+.echo:hover {
+  --gap: 0.1em;
+}
+.echo-copies {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.echo-copies > span {
+  position: absolute;
+  inset: 0;
+  white-space: pre-line;
+  /* solid tints rather than see-through ones, so overlapping copies stay clean; the outer pair
+     is fainter. The fill is set too, as the site editor clears the title's own while typing. */
+  --strength: calc(32% - 11% * max(var(--step), -1 * var(--step)));
+  color: color-mix(in srgb, currentColor var(--strength), var(--echo-on));
+  -webkit-text-fill-color: currentColor;
+  opacity: 0;
+  transition:
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.3s;
+}
+.echo[data-fanned="true"] .echo-copies > span {
+  opacity: 1;
+  transform: translateY(calc(var(--gap) * var(--step)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .echo-copies > span {
+    transition: none;
+  }
+}
+
 @media (pointer: fine) {
   html.has-cursor,
   html.has-cursor * {
@@ -181,4 +219,21 @@ body::before,
 *::after {
   font-style: normal !important;
   font-synthesis: none;
+}
+
+/* the home page as shown in the site editor: it holds still, and can be hit-tested everywhere */
+.editing *,
+.editing *::before,
+.editing *::after {
+  transition: none !important;
+  animation: none !important;
+}
+.editing header {
+  pointer-events: auto;
+}
+/* emptied text keeps a spot to click */
+.editing [data-kind="text"],
+.editing [data-kind="line"] {
+  min-height: 1lh;
+  min-width: 3rem;
 }

@@ -8,10 +8,14 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type AnchorHTMLAttributes,
+  type ComponentProps,
+  type CSSProperties,
   type ReactNode,
 } from "react"
 import { useLocation, useNavigate } from "react-router"
+import { editing } from "./editing"
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -21,6 +25,7 @@ let lenis: Lenis | null = null
 
 export function useSmoothScroll() {
   useEffect(() => {
+    if (editing) return
     lenis = new Lenis({ lerp: 0.1 })
     lenis.on("scroll", ScrollTrigger.update)
     const tick = (t: number) => lenis?.raf(t * 1000)
@@ -110,6 +115,18 @@ export function TLink({
   ...props
 }: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
   const go = useGo()
+  // the site editor can point a button at another site, a phone number or an email address
+  if (!to.startsWith("/")) {
+    const site = to.startsWith("https://")
+    return (
+      <a
+        href={to}
+        onClick={onClick}
+        {...(site && { target: "_blank", rel: "noreferrer" })}
+        {...props}
+      />
+    )
+  }
   return (
     <a
       href={to}
@@ -268,7 +285,7 @@ export function usePageMotion() {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = root.current
-    if (!el) return
+    if (!el || editing) return
     const ctx = gsap.context(() => {
       const q = <T extends Element = HTMLElement>(s: string) =>
         Array.from(el.querySelectorAll<T & HTMLElement>(s))
@@ -365,16 +382,28 @@ export function usePageMotion() {
       })
 
       q("[data-count]").forEach((n, i) => {
-        const end = parseFloat(n.dataset.count || "0")
-        const obj = { v: 0 }
+        const obj = { p: 0 }
         n.textContent = "0"
         gsap.to(obj, {
-          v: end,
+          p: 1,
           duration: 2,
           ease: "power3.out",
           delay: 0.2 + i * 0.12,
           scrollTrigger: { trigger: n, start: "top 88%", once: true },
-          onUpdate: () => (n.textContent = Math.round(obj.v).toLocaleString()),
+          // read as it goes, since the wording can change under it; ends exactly as written
+          onUpdate: () => {
+            const end = n.dataset.count ?? "0"
+            const v = parseFloat(end.replaceAll(",", "")) || 0
+            const places = end.split(".")[1]?.length ?? 0
+            n.textContent =
+              obj.p === 1
+                ? end
+                : (v * obj.p).toLocaleString("en-US", {
+                    minimumFractionDigits: places,
+                    maximumFractionDigits: places,
+                    useGrouping: end.includes(","),
+                  })
+          },
         })
       })
     }, el)
@@ -390,5 +419,58 @@ export function Rise({ children, className = "" }: { children: ReactNode; classN
     <span className={`rise ${className}`}>
       <span>{children}</span>
     </span>
+  )
+}
+
+/**
+ * A large title in capitals with faded copies fanned out above and below it. It rises in as one
+ * word, the copies slide out from behind it, and hovering spreads them wider (see .echo). Each
+ * line of `text` rises in turn. `on` is the background, which the copies fade into.
+ */
+export function EchoTitle({
+  as: Tag = "h1",
+  text,
+  on = "cream",
+  className = "",
+  ...props
+}: { as?: "h1" | "h2"; text: string; on?: "red" | "cream" } & ComponentProps<"h1">) {
+  const title = useRef<HTMLHeadingElement>(null)
+  const [fanned, setFanned] = useState(editing)
+  useEffect(() => {
+    if (editing) return
+    let timer = 0
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        seen.disconnect()
+        // once the title itself has risen into place
+        timer = window.setTimeout(() => setFanned(true), 1000)
+      },
+      { rootMargin: "0px 0px -12% 0px" },
+    )
+    seen.observe(title.current!)
+    return () => {
+      seen.disconnect()
+      clearTimeout(timer)
+    }
+  }, [])
+  return (
+    <Tag
+      ref={title}
+      data-fanned={fanned}
+      className={`echo font-display uppercase ${on === "red" ? "[--echo-on:var(--color-red-bright)]" : "[--echo-on:var(--color-cream)]"} ${className}`}
+      {...props}
+    >
+      <span aria-hidden data-exit className="echo-copies">
+        {[-2, 2, -1, 1].map((step) => (
+          <span key={step} style={{ "--step": step } as CSSProperties}>
+            {text}
+          </span>
+        ))}
+      </span>
+      {text.split("\n").map((line, i) => (
+        <Rise key={i}>{line || "\u00a0"}</Rise>
+      ))}
+    </Tag>
   )
 }

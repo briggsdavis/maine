@@ -1,6 +1,7 @@
 import gsap from "gsap"
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { contact, services } from "./data"
+import { editing, locked } from "./editing"
 import { Rise, TLink, usePageMotion } from "./motion"
 import { LinkButton, Logo, pages } from "./shell"
 import { buildScene, groups, VIEW } from "./sketch"
@@ -10,7 +11,10 @@ const scene = buildScene()
 export function Footer() {
   const root = usePageMotion()
   return (
-    <footer className="relative overflow-hidden bg-cream text-red-deep">
+    <footer
+      {...locked("The footer is shared by every page, so it is not edited here.")}
+      className="relative overflow-hidden bg-cream text-red-deep"
+    >
       <div ref={root}>
         <div data-parallax="0.12" className="px-6 pt-20 text-center md:px-12 md:pt-20">
           <h2 className="mx-auto font-display text-[2.4rem] leading-[0.98] tracking-tight md:text-[3.3rem]">
@@ -144,7 +148,7 @@ function FooterSketch() {
     }
     paths.forEach((p, i) => (p.style.strokeDasharray = `${lens[i]} ${lens[i]}`))
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (editing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       render(1)
       return
     }

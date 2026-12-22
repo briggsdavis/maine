@@ -42,6 +42,23 @@ export const geocode = action({
   handler: async (_ctx, { q }) => {
     const query = q.trim().slice(0, 200)
     if (!query) return null
+
+    // A bare zip is looked up as one and nothing else, wherever it is, so a far away zip is told
+    // it is outside and a made up one is not found. As free text it would match any nearby
+    // business with those digits.
+    if (/^\d{5}$/.test(query)) {
+      const url = new URL("https://nominatim.openstreetmap.org/search")
+      url.searchParams.set("format", "json")
+      url.searchParams.set("limit", "1")
+      url.searchParams.set("countrycodes", "us")
+      url.searchParams.set("postalcode", query)
+      const res = await fetch(url, { headers: { "User-Agent": "service-area-map/1.0" } })
+      if (!res.ok) return null
+      const [hit] = (await res.json()) as { lat: string; lon: string; display_name: string }[]
+      if (!hit?.display_name.startsWith(query)) return null
+      return { lon: Number(hit.lon), lat: Number(hit.lat), label: `Zip ${query}` }
+    }
+
     const withCity = /pittsburgh|, ?pa\b|\b15\d{3}\b/i.test(query)
       ? query
       : `${query}, Pittsburgh, PA`

@@ -2,6 +2,9 @@ import { bind, play } from "cuelume"
 import { useEffect } from "react"
 import { Route, Routes, useLocation } from "react-router"
 import { Admin } from "./site/admin.tsx"
+import { ContentProvider, useContent } from "./site/content.tsx"
+import { EditLayer } from "./site/edit-layer.tsx"
+import { editing } from "./site/editing.ts"
 import { Contact } from "./site/contact.tsx"
 import { FaqPage } from "./site/faq.tsx"
 import { Home } from "./site/home.tsx"
@@ -9,7 +12,7 @@ import { ServicePage, ServicesPage } from "./site/services.tsx"
 import { ProjectPage, WorkPage } from "./site/work.tsx"
 import { ServiceAreaPage } from "./site/service-area.tsx"
 import {
-  Rise,
+  EchoTitle,
   TransitionProvider,
   usePageMotion,
   useScrollToTopOnRoute,
@@ -20,7 +23,9 @@ import { CallNow, Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 
 function App() {
   useSmoothScroll()
+  const admin = useLocation().pathname.startsWith("/admin")
   useEffect(() => {
+    if (editing) return
     // only buttons click (data-cuelume-tap); chimes are kept for results (area check, form sent)
     document.body.dataset.cuelumeEmphasis = "subtle"
     document.body.dataset.cuelumeTheme = "mech"
@@ -33,11 +38,18 @@ function App() {
   }, [])
   return (
     <TransitionProvider>
-      <Rulers />
-      <Cursor />
-      <Nav />
-      <CallNow />
-      <Pages />
+      {admin ? (
+        <Admin />
+      ) : (
+        <ContentProvider>
+          <Rulers />
+          {!editing && <Cursor />}
+          <Nav />
+          <CallNow />
+          <Pages />
+          {editing && <EditLayer />}
+        </ContentProvider>
+      )}
     </TransitionProvider>
   )
 }
@@ -45,6 +57,9 @@ function App() {
 function Pages() {
   const { pathname } = useLocation()
   useScrollToTopOnRoute()
+  const { ready } = useContent()
+  // wait a moment for edited wording rather than showing the old words and swapping them
+  if (!ready && (pathname === "/" || pathname === "/faq")) return <main className="min-h-svh" />
   return (
     <main key={pathname}>
       <Routes>
@@ -56,7 +71,6 @@ function Pages() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/service-area" element={<ServiceAreaPage />} />
-        <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<Placeholder />} />
       </Routes>
       <Footer />
@@ -72,9 +86,7 @@ function Placeholder() {
       ref={root}
       className="flex min-h-[80svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12"
     >
-      <h1 className="font-display text-[2.625rem] md:text-[4.2rem]">
-        <Rise>Coming soon</Rise>
-      </h1>
+      <EchoTitle text="Coming soon" className="text-[2.625rem] md:text-[4.2rem]" />
       <div data-reveal>
         <LinkButton to="/">Back home</LinkButton>
       </div>

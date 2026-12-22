@@ -3,7 +3,7 @@ import { useState } from "react"
 import { api } from "../../convex/_generated/api"
 import { contact } from "./data"
 import { emptyInspection, Input, InspectionFields, Textarea, useSubmit } from "./forms"
-import { Rise, usePageMotion } from "./motion"
+import { EchoTitle, usePageMotion } from "./motion"
 import { Button, InfoGrid } from "./shell"
 
 const types = [
@@ -39,9 +39,7 @@ export function Contact() {
           the form's fields start level with the boxes */}
       <div className="grid gap-x-16 gap-y-10 md:grid-cols-2 md:gap-y-14">
         <div>
-          <h1 className="font-display text-[2.625rem] leading-[0.95] md:text-[4.2rem]">
-            <Rise>Contact</Rise>
-          </h1>
+          <EchoTitle text="Contact" className="text-[2.625rem] leading-[0.95] md:text-[4.2rem]" />
           <p data-reveal className="mt-8 text-lg opacity-80">
             Book a free inspection, report storm damage or ask us anything. A real person answers
             every message.

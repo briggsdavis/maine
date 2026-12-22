@@ -1,3 +1,4 @@
+import { editing } from "./editing"
 import gsap from "gsap"
 import { useLayoutEffect, useRef } from "react"
 
@@ -238,7 +239,7 @@ export function Plan({ drawing, className = "" }: { drawing: Drawing; className?
       const o = Math.min(1, Math.max(0, (prog - 0.72) / 0.2))
       labels.forEach((l) => (l.style.opacity = String(o)))
     }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (editing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       render(1)
       return
     }

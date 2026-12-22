@@ -1,6 +1,6 @@
 import { services, zipCodes } from "./data"
 import { AreaFinder } from "./area"
-import { Rise, TLink, usePageMotion } from "./motion"
+import { EchoTitle, Rise, TLink, usePageMotion } from "./motion"
 import { LinkButton } from "./shell"
 
 export function ServiceAreaPage() {
@@ -9,9 +9,7 @@ export function ServiceAreaPage() {
   return (
     <div ref={root} className="pb-4 md:pb-10">
       <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-32 md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
-        <h1 className="font-display text-[2.625rem] leading-none md:text-[4.2rem]">
-          <Rise>Service area</Rise>
-        </h1>
+        <EchoTitle text="Service area" className="text-[2.625rem] leading-none md:text-[4.2rem]" />
         <div data-reveal className="pb-2">
           <LinkButton to="/contact">Contact</LinkButton>
         </div>

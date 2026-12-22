@@ -1,14 +1,107 @@
 import { play } from "cuelume"
 import { useMutation, useQuery } from "convex/react"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { Link, Navigate, useLocation } from "react-router"
 import { api } from "../../convex/_generated/api"
 import { defaultArea, ZoneMap, type Poly } from "./map"
-import { Rise, usePageMotion } from "./motion"
-import { Button } from "./shell"
+import { Button, Logo } from "./shell"
+import { SiteEditor } from "./site-editor"
 
-/** /admin: draw the service area. No login, as requested. */
+/* Every page of the site. Those with a path can be edited; the rest are still to come. */
+const editable = [
+  { label: "Home", to: "/admin/site/home" },
+  { label: "About" },
+  { label: "Services" },
+  { label: "Past Work" },
+  { label: "Service Area" },
+  { label: "Contact" },
+  { label: "FAQ" },
+]
+
+/** /admin: a side panel on the left and the chosen tool on the right. No login, as requested. */
 export function Admin() {
-  const root = usePageMotion()
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState(pathname.startsWith("/admin/site"))
+  const dirty = useRef(false)
+  const onDirty = useCallback((d: boolean) => void (dirty.current = d), [])
+
+  const item = (to: string, children: ReactNode, className = "") => (
+    <Link
+      to={to}
+      aria-current={pathname === to ? "page" : undefined}
+      onClick={(e) => {
+        if (pathname === to) e.preventDefault()
+        else if (dirty.current && !window.confirm("Leave without saving your changes?"))
+          e.preventDefault()
+      }}
+      className={`block px-4 py-2.5 ${pathname === to ? "bg-red-bright text-cream" : "hover:bg-red/10"} ${className}`}
+    >
+      {children}
+    </Link>
+  )
+
+  return (
+    <div className="text-red-deep md:pl-60">
+      <nav
+        aria-label="Admin"
+        className="flex flex-col border-b border-red-deep/20 bg-cream md:fixed md:inset-y-0 md:left-0 md:w-60 md:overflow-y-auto md:border-b-0 md:border-r"
+      >
+        <Logo className="mx-4 mb-8 mt-6 w-40 text-red" />
+        <ul>
+          <li>{item("/admin", "Service area")}</li>
+          <li>
+            <button
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+              className="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-red/10"
+            >
+              Site editor
+              <svg
+                viewBox="0 0 12 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                aria-hidden
+                className={`h-3 w-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+              >
+                <path d="M1.5 4l4.5 4.5L10.5 4" />
+              </svg>
+            </button>
+            {open && (
+              <ul className="pb-2 text-sm">
+                {editable.map((p) => (
+                  <li key={p.label}>
+                    {p.to ? (
+                      item(p.to, p.label, "!pl-8")
+                    ) : (
+                      <span className="flex justify-between py-2.5 pl-8 pr-4 opacity-50">
+                        {p.label}
+                        <span>Coming later</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        </ul>
+        <a href="/" target="_blank" className="px-4 py-5 text-sm underline md:mt-auto">
+          View site
+        </a>
+      </nav>
+      {pathname === "/admin" ? (
+        <AreaEditor />
+      ) : pathname === "/admin/site/home" ? (
+        <SiteEditor onDirty={onDirty} />
+      ) : (
+        <Navigate to="/admin" replace />
+      )}
+    </div>
+  )
+}
+
+/** Draw the service area. */
+function AreaEditor() {
   const saved = useQuery(api.serviceArea.get)
   const save = useMutation(api.serviceArea.save)
   const [polygons, setPolygons] = useState<Poly[] | null>(null)
@@ -37,18 +130,18 @@ export function Admin() {
   }
 
   return (
-    <div ref={root} className="px-6 pb-4 pt-32 md:px-12 md:pb-10">
+    <div className="px-6 py-10 md:px-12">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <h1 className="font-display text-[2.1rem] md:text-[4.4rem]">
-            <Rise>Service area editor</Rise>
+            Service area editor
           </h1>
-          <p data-reveal className="mt-3 max-w-xl opacity-80">
+          <p className="mt-3 max-w-xl opacity-80">
             Draw the areas you work in. Clients see them on the home page map and get told if their
             address is inside.
           </p>
         </div>
-        <div data-reveal className="flex items-center gap-5">
+        <div className="flex items-center gap-5">
           {state === "saved" && <span className="text-sm opacity-70">Saved</span>}
           {state === "error" && (
             <span className="text-sm">Could not save. Check each zone has at least 3 corners.</span>
@@ -74,7 +167,7 @@ export function Admin() {
       </div>
 
       <div className="mt-10 grid gap-6 md:grid-cols-12">
-        <aside data-reveal className="space-y-6 md:col-span-3">
+        <aside className="space-y-6 md:col-span-3">
           <div className="border border-red-deep/25 p-5">
             <h2 className="font-semibold">Draw</h2>
             {draft ? (
@@ -172,7 +265,6 @@ export function Admin() {
         </aside>
 
         <div
-          data-reveal
           className="relative h-[72vh] overflow-hidden md:col-span-9"
           data-theme="dark"
         >

@@ -4,36 +4,58 @@ import { createPortal } from "react-dom"
 import { useAction, useQuery } from "convex/react"
 import { play } from "cuelume"
 import { api } from "../../convex/_generated/api"
+import { useContent } from "./content"
+import { edit, locked } from "./editing"
 import { defaultArea, insideArea, ZoneMap } from "./map"
 import { setScrollLocked } from "./motion"
 import { Button, LinkButton } from "./shell"
 
 /**
  * The service area checker shared by the home page and the service area page: a panel with a
- * zip code search and an address search, beside the zone map (which can also be clicked).
+ * zip code search and an address search, beside the zone map (which can also be clicked). With
+ * `still` the map is a square showing the whole area, and only moves once it is expanded.
  */
 export function AreaFinder({
   className = "",
-  short = false,
+  still = false,
+  wording,
 }: {
   className?: string
-  short?: boolean
+  still?: boolean
+  /** Where the panel's title and text come from in the site editor; the standard ones if left out. */
+  wording?: string
 }) {
   const finder = useAreaFinder()
+  const { t } = useContent()
   return (
     <div
-      className={`grid gap-8 md:grid-cols-12 ${short ? "md:h-[480px]" : "md:h-[600px]"} ${className}`}
+      {...locked("The address search works by itself. Draw the map under Service area.")}
+      className={`grid gap-8 ${
+        still
+          ? "md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_min(40%,560px)]"
+          : "md:h-[600px] md:grid-cols-12"
+      } ${className}`}
     >
       <div
         data-reveal
         data-stagger="0.06"
-        className="flex min-w-0 flex-col border border-red-deep/30 p-6 md:col-span-4 md:p-8"
+        className={`flex min-w-0 flex-col border border-red-deep/30 p-6 md:p-8 ${still ? "" : "md:col-span-4"}`}
       >
-        <h3 data-stagger-item className="font-display text-[1.6rem] leading-tight md:text-[2rem]">
-          Check your address
+        <h3
+          data-stagger-item
+          {...(wording && edit(`${wording}.title`, "line"))}
+          className="font-display text-[1.6rem] leading-tight md:text-[2rem]"
+        >
+          {wording ? t(`${wording}.title`) : "Check your address"}
         </h3>
-        <p data-stagger-item className="mt-2 text-sm opacity-75">
-          Search by zip code or street address, or pick your house on the map.
+        <p
+          data-stagger-item
+          {...(wording && edit(`${wording}.text`))}
+          className="mt-2 whitespace-pre-line text-sm opacity-75"
+        >
+          {wording
+            ? t(`${wording}.text`)
+            : "Search by zip code or street address, or pick your house on the map."}
         </p>
         <SearchField
           label="Zip code"
@@ -42,7 +64,7 @@ export function AreaFinder({
           maxLength={5}
           busy={finder.status === "looking"}
           check={(v) => (/^\d{5}$/.test(v) ? "" : "Enter a 5 digit zip code.")}
-          onSearch={(zip) => finder.search(`${zip}, Pennsylvania, USA`, `Zip ${zip}`)}
+          onSearch={(zip) => finder.search(zip, `Zip ${zip}`)}
         />
         <SearchField
           label="Street address"
@@ -63,10 +85,25 @@ export function AreaFinder({
                 : "is outside our service area, but call us anyway."}
             </p>
           )}
+          {/* the still map has no popup, so its button goes here */}
+          {still && finder.status !== "missing" && finder.found && (
+            <div className="mt-4">
+              <LinkButton to="/contact" size="sm">
+                {finder.found.inside ? "Book inspection" : "Contact us"}
+              </LinkButton>
+            </div>
+          )}
         </div>
       </div>
-      <div data-reveal className="relative h-[520px] min-w-0 md:col-span-8 md:h-auto">
-        <Expandable>{(ctl) => <AreaMap finder={finder} ctl={ctl} />}</Expandable>
+      <div
+        data-reveal
+        className={`relative min-w-0 ${
+          still ? "aspect-square self-start" : "h-[520px] md:col-span-8 md:h-auto"
+        }`}
+      >
+        <Expandable>
+          {(ctl) => <AreaMap finder={finder} ctl={ctl} still={still && !ctl.expanded} />}
+        </Expandable>
       </div>
     </div>
   )
@@ -255,6 +292,7 @@ function useAreaFinder() {
   const search = async (q: string, label?: string) => {
     if (!q.trim()) return
     setStatus("looking")
+    setFound(null)
     try {
       const hit = await geocode({ q })
       if (!hit) {
@@ -275,18 +313,28 @@ function useAreaFinder() {
   return { polygons, found, status, search, pick, clear: () => setFound(null) }
 }
 
-function AreaMap({ finder, ctl }: { finder: ReturnType<typeof useAreaFinder>; ctl: ExpandCtl }) {
+function AreaMap({
+  finder,
+  ctl,
+  still,
+}: {
+  finder: ReturnType<typeof useAreaFinder>
+  ctl: ExpandCtl
+  still: boolean
+}) {
   const { found } = finder
   return (
     <>
       <ZoneMap
         className="absolute inset-0"
         captureTouch={ctl.expanded}
+        still={still}
         polygons={finder.polygons}
         pin={found}
         onPick={finder.pick}
         popup={
-          found && (
+          found &&
+          !still && (
             <div className="bg-cream p-4 text-red-deep shadow-xl">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-xs opacity-60">{found.label}</p>
