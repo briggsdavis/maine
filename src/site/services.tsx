@@ -61,7 +61,11 @@ export function ServicesPage() {
   )
 }
 
-/** One service: its photo held on the left, the details on a red panel to the right. */
+/**
+ * One service: its photo held on the left, the details to the right. The photo sits in from the
+ * left edge by the page margin (24px on phones, 48px above), with that same gap under the nav,
+ * below it and beside the text. serviceImageBox works out the same spot for the photo's flight.
+ */
 export function ServicePage() {
   const { slug } = useParams()
   const root = usePageMotion()
@@ -70,25 +74,27 @@ export function ServicePage() {
   if (!s) return <NotFound to="/services" label="All services" />
   const next = services[(services.indexOf(s) + 1) % services.length]
   return (
-    <div ref={root} className="md:grid md:grid-cols-2">
+    <div
+      ref={root}
+      data-theme="dark"
+      className="grain bg-red-bright text-cream md:grid md:grid-cols-2"
+    >
       <div
-        data-theme="dark"
         data-exit
-        className="relative h-[60svh] overflow-hidden md:sticky md:top-0 md:h-[100svh]"
+        className="px-6 pt-[calc(var(--nav-h)+24px)] md:sticky md:top-0 md:h-[100svh] md:pb-12 md:pl-12 md:pr-0 md:pt-[calc(var(--nav-h)+48px)]"
       >
-        <ServicePhoto
-          key={s.slug}
-          ref={img}
-          service={s}
-          control
-          data-morph-slug={s.slug}
-          className="absolute inset-0"
-        />
+        <div className="relative h-[50svh] overflow-hidden md:h-full">
+          <ServicePhoto
+            key={s.slug}
+            ref={img}
+            service={s}
+            control
+            data-morph-slug={s.slug}
+            className="absolute inset-0"
+          />
+        </div>
       </div>
-      <section
-        data-theme="dark"
-        className="grain min-h-[100svh] bg-red-bright px-6 pb-14 pt-14 text-cream md:px-14 md:pb-20 md:pt-36 lg:px-16"
-      >
+      <section className="min-h-[100svh] px-6 pb-14 pt-10 md:px-12 md:pb-20 md:pt-[calc(var(--nav-h)+48px)]">
         <div data-reveal>
           <BackLink to="/services">All services</BackLink>
         </div>

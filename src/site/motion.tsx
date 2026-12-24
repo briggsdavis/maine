@@ -130,13 +130,19 @@ export function TLink({
 type Box = { left: number; top: number; width: number; height: number }
 let morph: { clone: HTMLElement; done: Promise<void>; owner?: object } | null = null
 
-/** Where a service page puts its image: the left half on wide screens, the top on narrow ones. */
+/**
+ * Where a service page puts its image: in the left half on wide screens, at the top on narrow
+ * ones, inside the page margin. Keep in step with ServicePage.
+ */
 export function serviceImageBox(): Box {
   const w = window.innerWidth
   const h = window.innerHeight
+  const gap = w >= 768 ? 48 : 24
+  const nav = getComputedStyle(document.documentElement).getPropertyValue("--nav-h")
+  const top = parseFloat(nav) + gap
   return w >= 768
-    ? { left: 0, top: 0, width: w / 2, height: h }
-    : { left: 0, top: 0, width: w, height: h * 0.6 }
+    ? { left: gap, top, width: w / 2 - gap, height: h - top - gap }
+    : { left: gap, top, width: w - gap * 2, height: h * 0.5 }
 }
 
 /** A copy of a photo (a [data-morph] box), held above the page at the given spot on screen. */
