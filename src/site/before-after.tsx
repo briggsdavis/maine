@@ -5,7 +5,7 @@ import type { Service } from "./data"
 const splits: Record<string, number> = {}
 
 const tag =
-  "pointer-events-none absolute bottom-3 bg-dirt px-2.5 py-1 text-xs text-cream transition-opacity duration-200"
+  "pointer-events-none absolute bottom-3 -skew-x-[10deg] bg-dirt px-3 py-1 text-xs text-cream transition-opacity duration-200"
 
 /**
  * A service's photo, filling its box. With a finished photo it becomes a slider: before on the
@@ -105,8 +105,12 @@ export function ServicePhoto({
             className={img}
             style={{ clipPath: "inset(0 0 0 var(--split))" }}
           />
-          <span className={`${tag} left-3 group-data-[side=after]/split:opacity-0`}>Before</span>
-          <span className={`${tag} right-3 group-data-[side=before]/split:opacity-0`}>After</span>
+          <span className={`${tag} left-4 group-data-[side=after]/split:opacity-0`}>
+            <span className="inline-block skew-x-[10deg]">Before</span>
+          </span>
+          <span className={`${tag} right-4 group-data-[side=before]/split:opacity-0`}>
+            <span className="inline-block skew-x-[10deg]">After</span>
+          </span>
           <span
             className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-cream"
             style={{ left: "var(--split)" }}
