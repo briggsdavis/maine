@@ -5,6 +5,8 @@ export type Service = {
   name: string
   blurb: string
   image: string
+  /** The same view once the work is done, for the before and after slider. */
+  after?: string
   /** One sentence under the title on the service page. */
   intro: string
   body: string[]
@@ -20,6 +22,7 @@ export const services: Service[] = [
     name: "Roofing",
     blurb: "Every roofing service",
     image: "/images/services/roofing.jpg",
+    after: "/images/services/after/roofing.jpg",
     intro: "One crew for the whole roof, from a single missing shingle to a full replacement.",
     body: [
       "Pittsburgh roofs take a beating: freeze and thaw, heavy snow, summer storms and a century of patches on older houses. We work on all of them, from brick foursquares and hillside rowhouses to slate Victorians and flat-roof additions.",
@@ -43,6 +46,7 @@ export const services: Service[] = [
     name: "Roof Replacement",
     blurb: "Full tear-off, GAF system",
     image: "/images/services/roof-replacement.jpg",
+    after: "/images/services/after/roof-replacement.jpg",
     intro:
       "A full tear-off down to the decking and a complete GAF roof system, usually in one to three days.",
     body: [
@@ -67,6 +71,7 @@ export const services: Service[] = [
     name: "Roof Repair",
     blurb: "Leaks, shingles, flashing",
     image: "/images/services/roof-repair.jpg",
+    after: "/images/services/after/roof-repair.jpg",
     intro:
       "Most leaks come down to a few shingles or a failed flashing, and we fix that before we ever talk about a new roof.",
     body: [
@@ -115,6 +120,7 @@ export const services: Service[] = [
     name: "Roof Replacement Cost",
     blurb: "What drives the price",
     image: "/images/services/roof-replacement-cost.jpg",
+    after: "/images/services/after/roof-replacement-cost.jpg",
     intro:
       "What a new roof costs comes down to size, pitch, material and what we find under the old one.",
     body: [
@@ -139,6 +145,7 @@ export const services: Service[] = [
     name: "Siding",
     blurb: "Vinyl and fiber cement",
     image: "/images/services/siding.jpg",
+    after: "/images/services/after/siding.jpg",
     intro: "New vinyl or fiber cement siding over a properly wrapped and flashed wall.",
     body: [
       "We remove the old siding, repair any damaged sheathing, and wrap the house before new siding goes up, with flashing around every window and door so water stays out of the wall.",
@@ -162,6 +169,7 @@ export const services: Service[] = [
     name: "Gutters",
     blurb: "Seamless, guards, repair",
     image: "/images/services/gutters.jpg",
+    after: "/images/services/after/gutters.jpg",
     intro:
       "Seamless gutters formed on site to fit your house, with guards that keep the leaves out.",
     body: [
@@ -186,6 +194,7 @@ export const services: Service[] = [
     name: "Storm Damage",
     blurb: "Wind, hail, trees, ice",
     image: "/images/services/storm-damage.jpg",
+    after: "/images/services/after/storm-damage.jpg",
     intro:
       "Emergency tarping within 24 hours, then a full repair and help with your insurance claim.",
     body: [

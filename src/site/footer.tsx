@@ -167,7 +167,7 @@ function FooterSketch() {
         trigger: svg.current,
         start: "top bottom",
         end: "bottom bottom",
-        scrub: 1.2,
+        scrub: true,
       },
     })
     return () => {

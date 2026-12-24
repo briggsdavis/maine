@@ -244,10 +244,11 @@ export function Nav() {
               setOpen(false)
               go("/contact")
             }}
-            className={buttonClass(open || !bar ? "cream" : "red", "lg")}
+            className={buttonClass(open || !bar ? "cream" : "red", "lg", "-skew-x-[10deg]")}
           >
             <ButtonInner tone={open || !bar ? "cream" : "red"} size="lg" arrow={false}>
-              Contact
+              {/* the block and its corner marks lean; the word stays upright */}
+              <span className="inline-block skew-x-[10deg]">Contact</span>
             </ButtonInner>
           </button>
           <button
@@ -353,7 +354,6 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
       <div
         ref={panel}
         aria-hidden={!open}
-        data-lenis-prevent
         className="grain invisible fixed inset-x-0 top-0 z-40 flex max-h-[100svh] flex-col overflow-y-auto overscroll-contain bg-red-bright px-6 pb-20 pt-24 text-cream md:pt-28 md:h-[60vh] md:max-h-none md:min-h-[560px] md:justify-end md:overflow-visible md:px-12 md:pb-10"
       >
         <div className="grid gap-8 md:grid-cols-12 md:gap-10">
@@ -400,6 +400,7 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
 /* ---------- crosshair cursor ---------- */
 
 export function Cursor() {
+  const mark = useRef<HTMLDivElement>(null)
   const cross = useRef<HTMLDivElement>(null)
   const dot = useRef<HTMLDivElement>(null)
   const [fine, setFine] = useState(false)
@@ -412,14 +413,6 @@ export function Cursor() {
   useEffect(() => {
     if (!fine) return
     document.documentElement.classList.add("has-cursor")
-    const xTo = [
-      gsap.quickTo(cross.current, "x", { duration: 0.25, ease: "power3" }),
-      gsap.quickTo(dot.current, "x", { duration: 0.12, ease: "power3" }),
-    ]
-    const yTo = [
-      gsap.quickTo(cross.current, "y", { duration: 0.25, ease: "power3" }),
-      gsap.quickTo(dot.current, "y", { duration: 0.12, ease: "power3" }),
-    ]
     let last: PointerEvent | null = null
     let recheck = 0
     const paint = () => {
@@ -437,15 +430,15 @@ export function Cursor() {
     }
     const move = (e: PointerEvent) => {
       last = e
-      xTo.forEach((f) => f(e.clientX))
-      yTo.forEach((f) => f(e.clientY))
-      gsap.to([cross.current, dot.current], { opacity: 1, duration: 0.3, overwrite: "auto" })
+      // straight to the pointer, crosshair and dot as one, with nothing trailing
+      mark.current!.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`
+      gsap.to(mark.current, { opacity: 1, duration: 0.3, overwrite: "auto" })
       paint()
       // hovered buttons swap colours over ~500ms; look again once that settles
       clearTimeout(recheck)
       recheck = window.setTimeout(paint, 550)
     }
-    const leave = () => gsap.to([cross.current, dot.current], { opacity: 0, duration: 0.3 })
+    const leave = () => gsap.to(mark.current, { opacity: 0, duration: 0.3 })
     window.addEventListener("pointermove", move)
     window.addEventListener("scroll", paint, { passive: true })
     document.addEventListener("pointerleave", leave)
@@ -463,23 +456,26 @@ export function Cursor() {
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[100]">
       {/* four short ticks, about a centimetre long, that stop at the circle rather than crossing
           it; red, or cream over red and photos, so they always show */}
-      <div ref={cross} className="absolute left-0 top-0 text-red opacity-0">
-        <div className="absolute -left-[38px] top-0 h-px w-[29px] bg-current" />
-        <div className="absolute left-[9px] top-0 h-px w-[29px] bg-current" />
-        <div className="absolute -top-[38px] left-0 h-[29px] w-px bg-current" />
-        <div className="absolute left-0 top-[9px] h-[29px] w-px bg-current" />
+      <div ref={mark} className="absolute left-0 top-0 opacity-0">
+        {/* the ticks are 1px wide, so the circle is an odd 11px to share their exact centre */}
+        <div ref={cross} className="text-red">
+          <div className="absolute -left-[38px] top-0 h-px w-[29px] bg-current" />
+          <div className="absolute left-[10px] top-0 h-px w-[29px] bg-current" />
+          <div className="absolute -top-[38px] left-0 h-[29px] w-px bg-current" />
+          <div className="absolute left-0 top-[10px] h-[29px] w-px bg-current" />
+        </div>
+        <div
+          ref={dot}
+          className="absolute -left-[5px] -top-[5px] h-[11px] w-[11px] rounded-full border border-red"
+        />
       </div>
-      <div
-        ref={dot}
-        className="absolute left-0 top-0 -ml-[5px] -mt-[5px] h-[10px] w-[10px] rounded-full border border-red opacity-0"
-      />
     </div>
   )
 }
 
 const RED = "#930001"
 const CREAM = "#e5d79a"
-const INTERACTIVE = "a, button, input, select, textarea, label, [role=button]"
+const INTERACTIVE = "a, button, input, select, textarea, label, [role=button], [role=slider]"
 
 /** The brand colour that stands out against whatever is under the pointer. */
 function contrastAt(el: Element | null) {

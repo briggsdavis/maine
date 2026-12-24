@@ -309,8 +309,7 @@ function Details({
       aria-labelledby="contact-name"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
-      data-lenis-prevent
-      className="admin-panel fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-lg overflow-y-auto border-l border-red-deep/30 bg-cream text-red-deep backdrop:bg-dirt/50"
+      className="admin-panel fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-lg overflow-y-auto overscroll-contain border-l border-red-deep/30 bg-cream text-red-deep backdrop:bg-dirt/50"
     >
       <div className="p-6 md:p-8">
         <div className="flex items-start justify-between gap-6">

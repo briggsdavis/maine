@@ -249,7 +249,7 @@ export function Plan({ drawing, className = "" }: { drawing: Drawing; className?
       p: 1,
       ease: "none",
       onUpdate: () => render(state.p),
-      scrollTrigger: { trigger: el, start: "top 95%", end: "center 40%", scrub: 1 },
+      scrollTrigger: { trigger: el, start: "top 95%", end: "center 40%", scrub: true },
     })
     return () => {
       tween.scrollTrigger?.kill()

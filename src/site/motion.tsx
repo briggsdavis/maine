@@ -1,6 +1,5 @@
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
-import Lenis from "lenis"
 import {
   createContext,
   useCallback,
@@ -21,44 +20,20 @@ gsap.registerPlugin(ScrollTrigger)
 
 export const ease = "expo.out"
 
-let lenis: Lenis | null = null
-
-export function useSmoothScroll() {
-  useEffect(() => {
-    if (editing) return
-    lenis = new Lenis({ lerp: 0.1 })
-    lenis.on("scroll", ScrollTrigger.update)
-    const tick = (t: number) => lenis?.raf(t * 1000)
-    gsap.ticker.add(tick)
-    gsap.ticker.lagSmoothing(0)
-    return () => {
-      gsap.ticker.remove(tick)
-      lenis?.destroy()
-      lenis = null
-    }
-  }, [])
-}
-
 /** Smooth-scroll so the element sits `offset` px below the top of the screen. */
 export function scrollToElement(el: HTMLElement, offset = 120) {
-  if (lenis) lenis.scrollTo(el, { offset: -offset })
-  else
-    window.scrollTo({
-      top: el.getBoundingClientRect().top + window.scrollY - offset,
-      behavior: "smooth",
-    })
+  window.scrollTo({
+    top: el.getBoundingClientRect().top + window.scrollY - offset,
+    behavior: "smooth",
+  })
 }
 
-/** Moves the page straight to a scroll position, including on a page that has only just appeared. */
-function jumpTo(y: number) {
-  window.scrollTo(0, y)
-  lenis?.resize()
-  lenis?.scrollTo(y, { immediate: true, force: true })
-}
-
+/** Holds the page still behind the open menu or map. */
 export function setScrollLocked(locked: boolean) {
-  if (locked) lenis?.stop()
-  else lenis?.start()
+  const root = document.documentElement
+  // where the scrollbar takes up room, keep that room so the page doesn't jump sideways
+  root.style.paddingRight = locked ? `${window.innerWidth - root.clientWidth}px` : ""
+  root.style.overflow = locked ? "hidden" : ""
 }
 
 /* ---------- page transitions ---------- */
@@ -75,7 +50,7 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
     (to) => {
       if (busy) return false
       if (to === pathname) {
-        lenis?.scrollTo(0)
+        window.scrollTo({ top: 0, behavior: "smooth" })
         return false
       }
       busy = true
@@ -153,7 +128,7 @@ export function TLink({
 /* ---------- shared image morph between pages ---------- */
 
 type Box = { left: number; top: number; width: number; height: number }
-let morph: { clone: HTMLImageElement; done: Promise<void>; owner?: object } | null = null
+let morph: { clone: HTMLElement; done: Promise<void>; owner?: object } | null = null
 
 /** Where a service page puts its image: the left half on wide screens, the top on narrow ones. */
 export function serviceImageBox(): Box {
@@ -164,9 +139,9 @@ export function serviceImageBox(): Box {
     : { left: 0, top: 0, width: w, height: h * 0.6 }
 }
 
-/** A copy of an image, held above the page at the given spot on screen. */
-function floatingCopy(img: HTMLImageElement, at: Box) {
-  const clone = img.cloneNode() as HTMLImageElement
+/** A copy of a photo (a [data-morph] box), held above the page at the given spot on screen. */
+function floatingCopy(img: HTMLElement, at: Box) {
+  const clone = img.cloneNode(true) as HTMLElement
   clone.removeAttribute("class")
   clone.removeAttribute("style")
   Object.assign(clone.style, {
@@ -175,7 +150,7 @@ function floatingCopy(img: HTMLImageElement, at: Box) {
     top: `${at.top}px`,
     width: `${at.width}px`,
     height: `${at.height}px`,
-    objectFit: "cover",
+    overflow: "hidden",
     zIndex: "45",
     pointerEvents: "none",
   })
@@ -185,14 +160,14 @@ function floatingCopy(img: HTMLImageElement, at: Box) {
 
 /* The way back: leaving a service page for the listing, its image flies into its own card there. */
 const LISTING = "/services"
-let returning: { clone: HTMLImageElement; slug: string; from: Box; finish: () => void } | null =
+let returning: { clone: HTMLElement; slug: string; from: Box; finish: () => void } | null =
   null
 /** How far down the listing was when a card was opened, to come back to the same view. */
 let leftAt = 0
 
 /** Lifts the open service page's image off the page, ready to land once the listing is up. */
 function liftBack() {
-  const img = document.querySelector<HTMLImageElement>("img[data-morph-slug]")
+  const img = document.querySelector<HTMLElement>("main [data-morph-slug]")
   if (!img || returning) return
   // it may still be on its way in, in which case it turns round from wherever it has got to
   const r = (morph?.clone ?? img.parentElement!).getBoundingClientRect()
@@ -225,7 +200,7 @@ function liftBack() {
 function landBack() {
   const flight = returning
   if (!flight) return false
-  const img = document.querySelector<HTMLImageElement>(`[data-morph-card="${flight.slug}"]`)
+  const img = document.querySelector<HTMLElement>(`main [data-morph-card="${flight.slug}"]`)
   if (!img) {
     flight.finish()
     return false
@@ -241,7 +216,7 @@ function landBack() {
   const at = rest()
   const top = at.top + window.scrollY
   const inView = top - leftAt > 90 && top + at.height - leftAt < window.innerHeight
-  jumpTo(inView ? leftAt : Math.max(0, top + at.height / 2 - window.innerHeight / 2))
+  window.scrollTo(0, inView ? leftAt : Math.max(0, top + at.height / 2 - window.innerHeight / 2))
 
   img.style.visibility = "hidden"
   const { clone, from } = flight
@@ -283,10 +258,12 @@ export function MorphLink({
   return (
     <a
       href={to}
+      // browsers let links be picked up and dragged, which would cancel the before and after slider
+      draggable={false}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return
         e.preventDefault()
-        const img = e.currentTarget.querySelector("img")
+        const img = e.currentTarget.querySelector<HTMLElement>("[data-morph]")
         if (!go(to) || !img) return
         returning?.finish()
         if (window.location.pathname === LISTING) leftAt = window.scrollY
@@ -317,7 +294,7 @@ export function MorphLink({
  * data-morph-slug, and its card's image on the listing with data-morph-card, for the way back.
  */
 export function useMorphTarget() {
-  const ref = useRef<HTMLImageElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const img = ref.current
     if (!img) return
@@ -375,7 +352,7 @@ export function useMorphTarget() {
 export function useScrollToTopOnRoute() {
   const { pathname } = useLocation()
   useLayoutEffect(() => {
-    if (!landBack()) jumpTo(0)
+    if (!landBack()) window.scrollTo(0, 0)
   }, [pathname])
 }
 

@@ -180,7 +180,6 @@ export function Dropdown({
           id={id}
           role="listbox"
           aria-label={label}
-          data-lenis-prevent
           style={box}
           className={`fixed z-[90] max-h-72 overflow-y-auto border py-1 shadow-[0_14px_30px_-14px_rgba(76,28,15,0.6)] transition-[opacity,transform] duration-200 ${list} ${
             box.bottom !== undefined ? "origin-bottom" : "origin-top"

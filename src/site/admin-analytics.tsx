@@ -199,7 +199,7 @@ function Columns({ cols, unit, empty }: { cols: Column[]; unit: [string, string]
           </div>
           <details className="mt-4 text-sm">
             <summary className="w-fit underline">Show as a table</summary>
-            <div className="mt-3 max-h-60 overflow-y-auto" data-lenis-prevent>
+            <div className="mt-3 max-h-60 overflow-y-auto overscroll-contain">
               <table className="w-full text-left">
                 <tbody>
                   {cols.map((c, i) => (

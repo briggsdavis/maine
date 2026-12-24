@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { useParams } from "react-router"
+import { ServicePhoto } from "./before-after"
 import { services } from "./data"
 import { EchoTitle, MorphLink, serviceImageBox, TLink, useMorphTarget, usePageMotion } from "./motion"
 import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
@@ -39,11 +40,10 @@ export function ServicesPage() {
               data-hover-sound
             >
               <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
-                <img
+                <ServicePhoto
+                  service={s}
                   data-morph-card={s.slug}
-                  src={s.image}
-                  alt=""
-                  className="h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
+                  className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
                 />
               </div>
               <div className="mt-5 flex items-center justify-between gap-4 px-2">
@@ -76,12 +76,13 @@ export function ServicePage() {
         data-exit
         className="relative h-[60svh] overflow-hidden md:sticky md:top-0 md:h-[100svh]"
       >
-        <img
+        <ServicePhoto
+          key={s.slug}
           ref={img}
+          service={s}
+          control
           data-morph-slug={s.slug}
-          src={s.image}
-          alt={s.name}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0"
         />
       </div>
       <section

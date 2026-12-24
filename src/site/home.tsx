@@ -6,6 +6,7 @@ import { edit, editing, locked } from "./editing"
 import { FaqList } from "./faq"
 import { InspectionCard } from "./forms"
 import { drawings, Plan } from "./plans"
+import { ServicePhoto } from "./before-after"
 import { EchoTitle, MorphLink, Rise, serviceImageBox, TLink, usePageMotion } from "./motion"
 import { Arrow, InfoGrid, LinkButton } from "./shell"
 import { AreaFinder } from "./area"
@@ -162,7 +163,8 @@ function ServiceStrip() {
           start: "top top",
           end: () => `+=${distance()}`,
           pin: section.current,
-          scrub: 0.8,
+          scrub: true,
+          anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             if (reduced) return
@@ -228,10 +230,9 @@ function ServiceStrip() {
                 data-hover-sound
               >
                 <div data-lean data-theme="dark" className="aspect-[4/5] overflow-hidden">
-                  <img
-                    src={s.image}
-                    alt=""
-                    className="h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.04]"
+                  <ServicePhoto
+                    service={s}
+                    className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.04]"
                   />
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-4">

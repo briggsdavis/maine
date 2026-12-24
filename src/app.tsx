@@ -16,14 +16,12 @@ import {
   TransitionProvider,
   usePageMotion,
   useScrollToTopOnRoute,
-  useSmoothScroll,
 } from "./site/motion.tsx"
 import { Footer } from "./site/footer.tsx"
 import { useTrackViews } from "./site/track.ts"
 import { CallNow, Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 
 function App() {
-  useSmoothScroll()
   const admin = useLocation().pathname.startsWith("/admin")
   useEffect(() => {
     if (editing) return

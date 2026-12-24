@@ -105,16 +105,6 @@ html {
   color: var(--color-red-deep);
   -webkit-font-smoothing: antialiased;
 }
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-.lenis.lenis-stopped {
-  overflow: hidden;
-}
 
 /* paper grain over the whole page and on any coloured block */
 body::before,

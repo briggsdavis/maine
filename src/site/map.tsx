@@ -303,7 +303,6 @@ export function ZoneMap({
   return (
     <div
       ref={box}
-      data-lenis-prevent={still ? undefined : ""}
       className={`overflow-hidden bg-[#efe6c3] ${className || "relative"}`}
     >
       <svg
