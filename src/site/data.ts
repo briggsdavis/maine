@@ -7,15 +7,13 @@ export type Service = {
   image: string
   /** The same view once the work is done, for the before and after slider. */
   after?: string
-  /** One sentence under the title on the service page. */
-  intro: string
-  body: string[]
-  includes: string[]
-  /** Four short facts for the boxed grid on the service page. */
+  /** Four short details for the boxed grid on the service page. */
   facts: { label: string; value: string }[]
+  /** One plain, factual paragraph under the details: what the work covers, where, how long. */
+  description: string
 }
 
-/* Draft copy for each service page: edit freely. */
+/* Each service page shows its name, four details and one paragraph. Draft copy: edit freely. */
 export const services: Service[] = [
   {
     slug: "roofing",
@@ -23,23 +21,14 @@ export const services: Service[] = [
     blurb: "Every roofing service",
     image: "/images/services/roofing.jpg",
     after: "/images/services/after/roofing.jpg",
-    intro: "One crew for the whole roof, from a single missing shingle to a full replacement.",
-    body: [
-      "Pittsburgh roofs take a beating: freeze and thaw, heavy snow, summer storms and a century of patches on older houses. We work on all of them, from brick foursquares and hillside rowhouses to slate Victorians and flat-roof additions.",
-      "Every job starts with a free inspection on the roof itself, not from the driveway. You get photos of what we find and a plain answer about whether it needs a repair, a replacement or nothing at all.",
-    ],
-    includes: [
-      "Asphalt shingle, slate and flat roofs",
-      "Chimney, skylight and vent flashing",
-      "Attic ventilation and insulation checks",
-      "25 year workmanship warranty",
-    ],
     facts: [
       { label: "Timeline", value: "1 to 3 days" },
       { label: "Warranty", value: "25 yr workmanship" },
       { label: "Roof types", value: "Shingle, slate, flat" },
       { label: "Inspection", value: "Free, within 3 days" },
     ],
+    description:
+      "Maine Storm Roofing and Restoration installs, repairs and replaces asphalt shingle, slate and flat roofs on homes in Pittsburgh and Allegheny County. Work covers shingles and slate, chimney, skylight and vent flashing, decking, and attic ventilation. Each job starts with a free inspection on the roof, followed by photos of its condition and a recommendation to repair, replace or leave it as is. Most roofing jobs take one to three days and carry a 25 year workmanship warranty.",
   },
   {
     slug: "roof-replacement",
@@ -47,24 +36,14 @@ export const services: Service[] = [
     blurb: "Full tear-off, GAF system",
     image: "/images/services/roof-replacement.jpg",
     after: "/images/services/after/roof-replacement.jpg",
-    intro:
-      "A full tear-off down to the decking and a complete GAF roof system, usually in one to three days.",
-    body: [
-      "We strip every layer, replace soft or rotted decking, and install ice and water shield at the eaves and valleys before synthetic underlayment, new drip edge and flashing go down.",
-      "As a GAF certified installer we fit the whole system, shingles, starter, ridge cap and ventilation, so the manufacturer warranty covers all of it, not just the shingles.",
-    ],
-    includes: [
-      "Complete tear-off and decking repair",
-      "Ice and water shield in every valley",
-      "GAF architectural shingles and ridge vent",
-      "Magnetic sweep of the yard every day",
-    ],
     facts: [
       { label: "Timeline", value: "1 to 3 days" },
       { label: "Warranty", value: "GAF system plus 25 yr" },
       { label: "Shingles", value: "GAF Timberline HDZ" },
       { label: "Estimate", value: "Within 48 hours" },
     ],
+    description:
+      "A roof replacement removes every layer of the existing roof down to the decking. Soft or rotted decking is replaced, then ice and water shield goes on at the eaves and valleys, followed by synthetic underlayment, drip edge, flashing, GAF Timberline HDZ architectural shingles, ridge cap and ridge vent. We are a GAF certified installer, so the manufacturer warranty covers the full system rather than the shingles alone. Most Pittsburgh homes take one to three days, and the yard is swept with a magnet for nails each day.",
   },
   {
     slug: "roof-repair",
@@ -72,48 +51,28 @@ export const services: Service[] = [
     blurb: "Leaks, shingles, flashing",
     image: "/images/services/roof-repair.jpg",
     after: "/images/services/after/roof-repair.jpg",
-    intro:
-      "Most leaks come down to a few shingles or a failed flashing, and we fix that before we ever talk about a new roof.",
-    body: [
-      "We trace the leak back to where water actually gets in, which is often a chimney, a valley or a vent boot rather than the spot on your ceiling.",
-      "Repairs are matched to the roof you have: architectural shingles, three-tab, slate or flat membrane, with new step and counter flashing where the old has rusted or pulled away.",
-    ],
-    includes: [
-      "Leak tracing and same week repairs",
-      "Shingle and slate replacement",
-      "Chimney and wall flashing",
-      "Vent boots and pipe collars",
-    ],
     facts: [
       { label: "Timeline", value: "Same week" },
       { label: "Warranty", value: "5 yr on repairs" },
       { label: "Materials", value: "Matched to your roof" },
       { label: "Active leaks", value: "Covered in 24 hours" },
     ],
+    description:
+      "Roof repair covers leaks, missing or damaged shingles, slate replacement, flashing, vent boots and pipe collars. We trace a leak to the point where water enters, which is often a chimney, valley or vent boot rather than directly above the ceiling stain. Repairs are matched to the existing roof, whether architectural shingle, three-tab, slate or flat membrane, and rusted or loose step and counter flashing is replaced. Repairs in the Pittsburgh area are usually done the same week, active leaks are covered within 24 hours, and the work is warrantied for 5 years.",
   },
   {
     slug: "free-roof-inspection",
     name: "Free Roof Inspection",
     blurb: "On the roof, photo report",
     image: "/images/services/free-roof-inspection.jpg",
-    intro:
-      "We get up on the roof and into the attic, then walk you through photos of everything we find, at no cost.",
-    body: [
-      "An inspection covers the roof surface, flashing, chimney, vents, gutters and the attic underneath, where leaks and poor ventilation usually show first.",
-      "You get a photo report the same day and, if work is needed, a written line by line estimate. There is no obligation and no pressure to book.",
-    ],
-    includes: [
-      "Roof surface, flashing and chimney",
-      "Attic check for leaks and ventilation",
-      "Same day photo report",
-      "Written estimate if work is needed",
-    ],
     facts: [
       { label: "Cost", value: "Free" },
       { label: "Time on site", value: "About 1 hour" },
       { label: "Report", value: "Photos the same day" },
       { label: "Booking", value: "Within 3 days" },
     ],
+    description:
+      "A free roof inspection checks the roof surface, flashing, chimney, vents and gutters, along with the attic, where leaks and poor ventilation often show first. It takes about one hour and can usually be booked within three days anywhere in our Pittsburgh service area. You receive a photo report the same day. If work is needed, you also get a written estimate that lists each item and its price. There is no charge and no obligation to book.",
   },
   {
     slug: "roof-replacement-cost",
@@ -121,24 +80,14 @@ export const services: Service[] = [
     blurb: "What drives the price",
     image: "/images/services/roof-replacement-cost.jpg",
     after: "/images/services/after/roof-replacement-cost.jpg",
-    intro:
-      "What a new roof costs comes down to size, pitch, material and what we find under the old one.",
-    body: [
-      "Steep roofs need more safety setup and time. Each extra layer of old shingles means more labour and disposal. Rotted decking has to be replaced before anything new goes on, and slate or specialty materials cost more than asphalt.",
-      "After the inspection you get a written estimate that lists every one of those items, so the price you agree to is the price you pay.",
-    ],
-    includes: [
-      "Roof size and pitch",
-      "Layers to tear off and disposal",
-      "Decking replacement, if any",
-      "Material and ventilation choices",
-    ],
     facts: [
       { label: "Estimate", value: "Written, line by line" },
       { label: "Typical range", value: "$9k to $25k" },
       { label: "Financing", value: "Available" },
       { label: "Price changes", value: "None after signing" },
     ],
+    description:
+      "A roof replacement in Pittsburgh typically costs between $9,000 and $25,000. The price depends on roof size and pitch, the number of old layers to tear off and dispose of, the condition of the decking, and the choice of shingles and ventilation. Steep roofs take longer and need more safety equipment, and slate or specialty materials cost more than asphalt. After a free inspection you receive a written estimate that lists each of these items. The price does not change after signing, and financing is available.",
   },
   {
     slug: "siding",
@@ -146,23 +95,14 @@ export const services: Service[] = [
     blurb: "Vinyl and fiber cement",
     image: "/images/services/siding.jpg",
     after: "/images/services/after/siding.jpg",
-    intro: "New vinyl or fiber cement siding over a properly wrapped and flashed wall.",
-    body: [
-      "We remove the old siding, repair any damaged sheathing, and wrap the house before new siding goes up, with flashing around every window and door so water stays out of the wall.",
-      "Fiber cement holds up best to Pittsburgh weather and takes paint well. Insulated vinyl costs less and needs almost no upkeep. We will show you both on your house.",
-    ],
-    includes: [
-      "Tear-off and sheathing repair",
-      "House wrap and window flashing",
-      "Vinyl and fiber cement lap siding",
-      "Trim, soffit and fascia",
-    ],
     facts: [
       { label: "Timeline", value: "3 to 7 days" },
       { label: "Warranty", value: "25 yr workmanship" },
       { label: "Materials", value: "Vinyl, fiber cement" },
       { label: "Includes", value: "Wrap and flashing" },
     ],
+    description:
+      "Siding replacement includes removing the old siding, repairing damaged sheathing, wrapping the house, and flashing every window and door before the new siding is installed. We install vinyl and fiber cement lap siding, along with trim, soffit and fascia. Fiber cement is the more durable of the two and can be painted. Insulated vinyl costs less and needs little upkeep. Most Pittsburgh homes take three to seven days, and the work carries a 25 year workmanship warranty.",
   },
   {
     slug: "gutters",
@@ -170,24 +110,14 @@ export const services: Service[] = [
     blurb: "Seamless, guards, repair",
     image: "/images/services/gutters.jpg",
     after: "/images/services/after/gutters.jpg",
-    intro:
-      "Seamless gutters formed on site to fit your house, with guards that keep the leaves out.",
-    body: [
-      "We roll seamless aluminium gutters from a coil on the truck, so there are no joints along the run to leak. Hangers go in every two feet to carry snow and ice.",
-      "Downspouts are sized for the roof area they drain and carried away from the foundation. We also clean, reseal and rehang existing gutters when they are still sound.",
-    ],
-    includes: [
-      "Seamless 5 and 6 inch gutters",
-      "Leaf guards and screens",
-      "Downspouts and extensions",
-      "Repairs, resealing and cleaning",
-    ],
     facts: [
       { label: "Timeline", value: "1 day" },
       { label: "Warranty", value: "20 yr seamless" },
       { label: "Sizes", value: "5 and 6 inch" },
       { label: "Guards", value: "Screen or micro mesh" },
     ],
+    description:
+      "We install seamless aluminum gutters in 5 and 6 inch sizes, formed on site so there are no joints along the run. Hangers are set every two feet to carry snow and ice, and downspouts are sized to the roof area they drain and directed away from the foundation. Screen and micro mesh leaf guards are available. We also clean, reseal and rehang existing gutters that are still sound. Most gutter installations in the Pittsburgh area take one day, and seamless gutters are warrantied for 20 years.",
   },
   {
     slug: "storm-damage",
@@ -195,24 +125,14 @@ export const services: Service[] = [
     blurb: "Wind, hail, trees, ice",
     image: "/images/services/storm-damage.jpg",
     after: "/images/services/after/storm-damage.jpg",
-    intro:
-      "Emergency tarping within 24 hours, then a full repair and help with your insurance claim.",
-    body: [
-      "After wind, hail, ice or a fallen tree we cover the damage first so no more water gets in, then photograph everything for your claim.",
-      "We meet your adjuster on the roof, make sure the estimate covers the full scope of repair, and handle the work from tear-off to clean-up.",
-    ],
-    includes: [
-      "24 hour emergency tarping",
-      "Photo documentation for claims",
-      "Meeting your insurance adjuster",
-      "Tree, hail and ice dam repairs",
-    ],
     facts: [
       { label: "Response", value: "Within 24 hours" },
       { label: "Tarping", value: "Same day" },
       { label: "Insurance", value: "We meet your adjuster" },
       { label: "Covers", value: "Wind, hail, trees, ice" },
     ],
+    description:
+      "Storm damage repair covers roofs damaged by wind, hail, ice dams and fallen trees. We respond within 24 hours and tarp the damaged area to keep more water out, then photograph the damage for your insurance claim. We meet your adjuster on the roof to go over the scope of repair, then complete the work from tear-off to clean-up. The service is available to homeowners across Pittsburgh and Allegheny County.",
   },
 ]
 
@@ -523,3 +443,78 @@ export const contact = {
   hours: "Mon to Fri, 7am to 6pm",
   license: "PA 123456",
 }
+
+/**
+ * The parts of the service area named on the home page, for visitors and for search engines.
+ * Every town here sits inside the starting zone on the map; keep the two in step.
+ */
+export const areaPlaces: { title: string; towns: string[] }[] = [
+  {
+    title: "City of Pittsburgh",
+    towns: [
+      "Shadyside",
+      "Squirrel Hill",
+      "Lawrenceville",
+      "Bloomfield",
+      "Highland Park",
+      "Point Breeze",
+      "East Liberty",
+      "Oakland",
+      "the North Side",
+      "the South Side",
+      "Mount Washington",
+      "Brookline",
+    ],
+  },
+  {
+    title: "North Hills",
+    towns: [
+      "Ross Township",
+      "Shaler Township",
+      "West View",
+      "Bellevue",
+      "Avalon",
+      "Ben Avon",
+      "Millvale",
+      "Etna",
+      "Sharpsburg",
+      "Aspinwall",
+      "O'Hara Township",
+      "Fox Chapel",
+    ],
+  },
+  {
+    title: "South Hills",
+    towns: [
+      "Mt. Lebanon",
+      "Dormont",
+      "Castle Shannon",
+      "Brentwood",
+      "Baldwin",
+      "Whitehall",
+      "Pleasant Hills",
+      "West Mifflin",
+      "Scott Township",
+      "Green Tree",
+      "Carnegie",
+      "Crafton",
+    ],
+  },
+  {
+    title: "Eastern Suburbs",
+    towns: [
+      "Penn Hills",
+      "Monroeville",
+      "Wilkinsburg",
+      "Forest Hills",
+      "Churchill",
+      "Edgewood",
+      "Swissvale",
+      "Braddock",
+      "Turtle Creek",
+      "North Versailles",
+      "Verona",
+      "Oakmont",
+    ],
+  },
+]

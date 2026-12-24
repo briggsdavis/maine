@@ -1,6 +1,6 @@
 import gsap from "gsap"
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { faqs, metrics, pastWork, services } from "./data"
+import { areaPlaces, faqs, metrics, pastWork, services } from "./data"
 import { Figure, Lines, useContent } from "./content"
 import { edit, editing, locked } from "./editing"
 import { FaqList } from "./faq"
@@ -108,31 +108,24 @@ function Hero() {
 function Metrics() {
   const { t } = useContent()
   return (
-    <section className="bg-cream px-6 pb-28 pt-14 md:px-12 md:pb-40 md:pt-20">
-      <Drift>
-        <h2
-          {...edit("home.metrics.title")}
-          className="max-w-4xl font-display text-[min(1.7rem,6.6vw)] leading-[1.08] md:text-[2.625rem]"
-        >
-          {/* its line breaks are set for wide screens; phones wrap it to fit */}
-          <span className="text-balance md:hidden">
-            <Rise>{t("home.metrics.title").replaceAll("\n", " ")}</Rise>
-          </span>
-          <span className="hidden md:block">
-            <Lines id="home.metrics.title" />
-          </span>
-        </h2>
-        <InfoGrid
-          cols={4}
-          className="mt-14 md:mt-20"
-          valueClassName="mt-4 font-display text-5xl md:text-6xl"
-          items={metrics.map((_, i) => ({
-            id: `home.metrics.${i}`,
-            label: t(`home.metrics.${i}.label`),
-            value: <Figure id={`home.metrics.${i}.value`} />,
-          }))}
-        />
-      </Drift>
+    <section className="bg-cream px-6 pb-14 pt-7 md:px-12 md:pb-20 md:pt-10">
+      {/* one line on wide screens; phones wrap it to fit */}
+      <h2
+        {...edit("home.metrics.title")}
+        className="text-balance font-display text-[min(1.7rem,6.6vw)] leading-[1.08] md:whitespace-nowrap md:text-[min(2.625rem,4vw)]"
+      >
+        <Lines id="home.metrics.title" />
+      </h2>
+      <InfoGrid
+        cols={4}
+        className="mt-7 md:mt-10"
+        valueClassName="mt-4 font-display text-[min(3rem,10.4vw)] md:text-6xl"
+        items={metrics.map((_, i) => ({
+          id: `home.metrics.${i}`,
+          label: t(`home.metrics.${i}.label`),
+          value: <Figure id={`home.metrics.${i}.value`} />,
+        }))}
+      />
     </section>
   )
 }
@@ -227,7 +220,7 @@ function ServiceStrip() {
                 to={`/services/${s.slug}`}
                 landAt={serviceImageBox}
                 className="group block"
-                data-hover-sound
+                data-cuelume-tap=""
               >
                 <div data-lean data-theme="dark" className="aspect-[4/5] overflow-hidden">
                   <ServicePhoto
@@ -263,13 +256,11 @@ function PastWork() {
       data-theme="dark"
       className="grain overflow-hidden bg-red-bright px-6 pb-12 pt-12 text-cream md:px-12 md:pb-16 md:pt-16"
     >
-      <div data-parallax="0.3" className="!absolute inset-x-0 -bottom-[16%] h-[78%]">
-        <Ridge flip className="right-0 top-0 h-full w-[max(100%,900px)]" />
-      </div>
       <Plan
         drawing={drawings.gableSection}
         className="-left-[2vw] top-[34%] w-[24vw] max-w-[420px]"
       />
+      <Plan drawing={drawings.truss} className="-right-[5vw] bottom-[6%] w-[32vw] max-w-[540px]" />
       <Drift>
         <div className="mx-auto md:w-[70%]">
           <div className="flex flex-wrap items-end justify-between gap-6">
@@ -305,7 +296,7 @@ function PastWork() {
                   <li
                     key={p.name}
                     data-stagger-item
-                    data-hover-sound
+                    data-cuelume-tap=""
                     onMouseEnter={() => {
                       setActive(i)
                       setHovering(true)
@@ -356,6 +347,11 @@ function ServiceArea() {
       data-theme="dark"
       className="grain overflow-hidden bg-red px-6 py-14 text-cream md:px-12 md:py-20"
     >
+      <Plan
+        drawing={drawings.elevation}
+        className="right-[24vw] top-[2%] w-[27vw] max-w-[440px]"
+      />
+      <Plan drawing={drawings.shingles} className="left-[16vw] top-[52%] w-[28vw] max-w-[480px]" />
       <Drift>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
@@ -373,6 +369,24 @@ function ServiceArea() {
           </div>
         </div>
         <AreaFinder still tone="dark" wording="home.area.check" className="mt-12" />
+        <ul data-stagger="0.1" className="mt-8 grid gap-6 md:grid-cols-2 md:gap-8 xl:grid-cols-4">
+          {areaPlaces.map((_, i) => (
+            <li key={i} data-stagger-item className="border border-cream/30 p-6">
+              <h3
+                {...edit(`home.area.places.${i}.title`, "line")}
+                className="font-display text-[1.4rem] leading-tight"
+              >
+                {t(`home.area.places.${i}.title`)}
+              </h3>
+              <p
+                {...edit(`home.area.places.${i}.text`)}
+                className="mt-3 whitespace-pre-line text-sm leading-relaxed opacity-80"
+              >
+                {t(`home.area.places.${i}.text`)}
+              </p>
+            </li>
+          ))}
+        </ul>
       </Drift>
     </section>
   )

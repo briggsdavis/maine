@@ -364,7 +364,7 @@ function AreaMap({
               <div className="flex items-start justify-between gap-3">
                 <p className="text-xs opacity-60">{found.label}</p>
                 <button
-                  data-hover-sound
+                  data-cuelume-tap=""
                   aria-label="Close"
                   onClick={finder.clear}
                   className="-mr-1 -mt-1 px-1 text-lg leading-none opacity-60 hover:opacity-100"
@@ -392,7 +392,7 @@ function AreaMap({
         }
       />
       <button
-        data-hover-sound
+        data-cuelume-tap=""
         aria-label={ctl.expanded ? "Close map" : "Expand map"}
         onClick={ctl.expanded ? ctl.close : ctl.open}
         className="absolute right-4 top-4 grid h-11 w-11 place-items-center bg-cream text-red shadow-lg transition-colors duration-500 hover:bg-red-bright hover:text-cream"

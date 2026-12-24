@@ -3,8 +3,8 @@ import gsap from "gsap"
 import { useLayoutEffect, useRef } from "react"
 
 /*
- * Simplified roofing drawings for section backgrounds: a roof plan, a gable section, a truss and
- * an eave detail. Each is a list of strokes drawn in order as the drawing scrolls through the
+ * Simplified roofing drawings for section backgrounds: a roof plan, a gable section, a truss, an
+ * eave detail, a front elevation and a shingle layout. Each is a list of strokes drawn in order as the drawing scrolls through the
  * screen, with its labels fading in last. They take the section's text colour, kept very faint.
  */
 
@@ -212,7 +212,77 @@ const eave: Drawing = (() => {
   }
 })()
 
-export const drawings = { roofPlan, gableSection, truss, eave }
+/** Front elevation: a gable roof with a front dormer, chimney, porch door and windows. */
+const elevation: Drawing = {
+  w: 560,
+  h: 370,
+  strokes: [
+    // roof, with its eave board
+    line([30, 180], [84, 70], [476, 70], [530, 180], [30, 180]),
+    line([30, 180], [30, 188], [530, 188], [530, 180]),
+    // shingle courses either side of the dormer
+    ...[92, 114, 136, 158].map((y) => {
+      const inset = ((180 - y) / 110) * 54
+      const half = Math.max(0, y - 88) * 0.8
+      return line([30 + inset, y], [280 - half, y]) + line([280 + half, y], [530 - inset, y])
+    }),
+    // dormer
+    line([206, 180], [280, 88], [354, 180]),
+    line([218, 180], [280, 102], [342, 180]),
+    rect(262, 134, 36, 40) + line([280, 134], [280, 174]) + line([262, 154], [298, 154]),
+    // chimney
+    rect(400, 36, 34, 34) + line([394, 36], [440, 36], [440, 29], [394, 29], [394, 36]),
+    // walls and ground
+    line([52, 188], [52, 306]) + line([508, 188], [508, 306]),
+    line([14, 306], [546, 306]),
+    // windows and door
+    ...[92, 408].map(
+      (x) => rect(x, 216, 60, 54) + line([x + 30, 216], [x + 30, 270]) + line([x, 243], [x + 60, 243]),
+    ),
+    rect(260, 222, 40, 84),
+    ...dim([52, 336], [508, 336], 22),
+  ],
+  labels: [
+    { x: 280, y: 329, t: "40'-0\"", anchor: "middle" },
+    { x: 446, y: 58, t: "FLASHING" },
+    { x: 30, y: 362, t: 'FRONT ELEVATION   1/8" = 1\'-0"', size: 11 },
+  ],
+}
+
+/** Shingle layout: staggered courses over a starter strip, with the exposure marked. */
+const shingles: Drawing = (() => {
+  const rows = 6
+  const [x0, x1, top, step, tab] = [50, 430, 24, 38, 76]
+  const strokes: string[] = []
+  // laid from the bottom course up, each one stepped half a tab along
+  for (let r = rows - 1; r >= 0; r--) {
+    const y = top + r * step
+    strokes.push(line([x0, y + step], [x1, y + step]))
+    let cuts = ""
+    for (let x = x0 + (r % 2 ? tab / 2 : tab); x < x1; x += tab)
+      cuts += line([x - 2, y + step], [x - 2, y + 6]) + line([x + 2, y + step], [x + 2, y + 6])
+    strokes.push(cuts)
+  }
+  const bottom = top + rows * step
+  return {
+    w: 480,
+    h: 310,
+    strokes: [
+      ...strokes,
+      line([x0, top], [x0, bottom]) + line([x1, top], [x1, bottom]) + line([x0, top], [x1, top]),
+      // starter strip under the first course
+      dashed([x0, bottom + 8], [x1, bottom + 8]),
+      ...dim([24, bottom - step], [24, bottom], -20),
+    ],
+    labels: [
+      { x: 14, y: bottom - step / 2, t: '5 5/8"', anchor: "middle", rot: -90 },
+      { x: x1, y: bottom + 24, t: "STARTER STRIP", anchor: "end" },
+      { x: x0, y: 300, t: "SHINGLE LAYOUT", size: 11 },
+    ],
+  }
+})()
+
+export const drawings = { roofPlan, gableSection, truss, eave, elevation, shingles }
 
 /**
  * One drawing, positioned by `className` (absolute, inside a relative section). It draws itself

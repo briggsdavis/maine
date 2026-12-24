@@ -78,7 +78,6 @@ export function Contact() {
                 <button
                   key={t.id}
                   data-cuelume-tap=""
-                  data-hover-sound
                   onClick={() => {
                     setKind(t.id)
                     inspection.reset()

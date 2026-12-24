@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react"
 import { api } from "../../convex/_generated/api"
-import { faqGroups, heroImage, metrics, type Faq } from "./data"
+import { areaPlaces, faqGroups, heroImage, metrics, type Faq } from "./data"
 import { editing } from "./editing"
 import { Rise } from "./motion"
 
@@ -37,8 +37,8 @@ const defaults: Record<string, string> = {
   "home.form.text": "We get back to you in one day!",
   "home.form.button.label": "Request inspection",
   "home.metrics.title":
-    "The crew your neighbors\nalready called",
-  "home.services.title": "What we do",
+    "The crew your neighbors already called",
+  "home.services.title": "Fast, reliable solutions",
   "home.services.button.label": "View services",
   "home.services.button.to": "/services",
   "home.area.title": "Service area",
@@ -51,7 +51,9 @@ const defaults: Record<string, string> = {
   "home.work.title": "Past work",
   "home.work.button.label": "See more projects",
   "home.work.button.to": "/past-work",
-  "home.reviews.title": "What neighbors say",
+  "home.reviews.title": "Testimonials",
+  "home.reviews.text":
+    "We value the opinions of our clients. Every roof we finish is somebody's home, and how they feel about the work matters to us long after the crew has packed up.",
   "home.faq.title": "FAQ",
   "home.faq.text": "Straight answers to what homeowners ask us most.",
   "home.faq.button.label": "More questions",
@@ -60,6 +62,11 @@ const defaults: Record<string, string> = {
 metrics.forEach((m, i) => {
   defaults[`home.metrics.${i}.value`] = m.value.toLocaleString("en-US") + m.suffix
   defaults[`home.metrics.${i}.label`] = m.label
+})
+areaPlaces.forEach((p, i) => {
+  defaults[`home.area.places.${i}.title`] = p.title
+  defaults[`home.area.places.${i}.text`] =
+    `We serve homes in ${p.towns.slice(0, -1).join(", ")} and ${p.towns.at(-1)}.`
 })
 /** Stand-ins, worded so nobody takes them for real reviews. Swap in real ones before launch. */
 export const reviewCount = 3

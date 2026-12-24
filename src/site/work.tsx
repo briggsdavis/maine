@@ -34,7 +34,7 @@ export function WorkPage() {
               <TLink
                 to={`/past-work/${p.slug}`}
                 className="group block py-5 transition-opacity duration-500 md:py-6"
-                data-hover-sound
+                data-cuelume-tap=""
               >
                 <div className="grid grid-cols-12 items-baseline gap-x-2 gap-y-3 md:gap-4">
                   <span className="col-span-12 font-display text-[1.6rem] leading-tight md:col-span-5 md:text-[2rem]">
@@ -149,7 +149,7 @@ export function ProjectPage() {
         <ul className="mt-10 grid gap-10 md:grid-cols-3 md:gap-6">
           {more.map((m) => (
             <li key={m.slug} data-reveal>
-              <TLink to={`/past-work/${m.slug}`} className="group block" data-hover-sound>
+              <TLink to={`/past-work/${m.slug}`} className="group block" data-cuelume-tap="">
                 <div data-theme="dark" className="aspect-[4/5] overflow-hidden">
                   <img
                     src={m.image}

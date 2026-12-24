@@ -190,7 +190,7 @@ export function Dropdown({
               key={o}
               role="option"
               aria-selected={o === value}
-              data-hover-sound
+              data-cuelume-tap=""
               onPointerEnter={() => setActive(i)}
               onClick={() => choose(o)}
               className={`flex cursor-pointer items-center justify-between px-4 py-2.5 text-sm transition-colors duration-200 ${

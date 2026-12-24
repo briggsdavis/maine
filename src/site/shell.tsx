@@ -142,7 +142,6 @@ export function Button({
   return (
     <button
       data-cuelume-tap=""
-      data-hover-sound
       className={buttonClass(tone, size, className)}
       {...props}
     >
@@ -165,7 +164,6 @@ export function LinkButton({
   return (
     <TLink
       data-cuelume-tap=""
-      data-hover-sound
       to={to}
       className={buttonClass(tone, size, className)}
       {...props}
@@ -239,7 +237,6 @@ export function Nav() {
         <div className="pointer-events-auto relative flex items-center gap-4">
           <button
             data-cuelume-tap=""
-            data-hover-sound
             onClick={() => {
               setOpen(false)
               go("/contact")
@@ -275,20 +272,23 @@ export function Nav() {
 }
 
 /**
- * The phone number, always in the bottom right corner. A cream line and a dark red line run around it so it stands
- * out on cream, red and photos alike.
+ * The phone number, always in the bottom right corner: a cream parallelogram with a dark brown
+ * outline, so it stands out on cream, red and photos alike. Its contents stay upright.
  */
 export function CallNow() {
   return (
     <div
       {...locked("The phone number is shared by every page, so it is not edited here.")}
-      className="fixed bottom-5 right-5 z-[55] inline-flex items-center gap-2.5 bg-red-bright py-1.5 pl-1.5 pr-3 text-xs font-semibold uppercase tracking-[0.08em] text-cream md:bottom-7 md:gap-4 md:py-2.5 md:pl-3 md:pr-6 md:text-[13px] md:tracking-[0.2em] shadow-[0_0_0_3px_var(--color-cream),0_0_0_5px_var(--color-red),0_12px_28px_rgba(76,28,15,0.45)] md:right-12">
-      <span className="grid h-8 w-8 shrink-0 place-items-center bg-cream text-red">
-        <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden>
-          <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z" />
-        </svg>
-      </span>
-      {contact.phone}
+      className="fixed bottom-5 right-6 z-[55] -skew-x-[10deg] border-2 border-dirt bg-cream py-1.5 pl-3 pr-4 text-dirt shadow-[0_12px_28px_rgba(76,28,15,0.35)] md:bottom-7 md:right-12 md:py-2.5 md:pl-4 md:pr-6"
+    >
+      <div className="inline-flex skew-x-[10deg] items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.08em] md:gap-4 md:text-[13px] md:tracking-[0.2em]">
+        <span className="grid h-8 w-8 shrink-0 -skew-x-[10deg] place-items-center bg-dirt text-cream">
+          <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 skew-x-[10deg]" aria-hidden>
+            <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z" />
+          </svg>
+        </span>
+        {contact.phone}
+      </div>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { bind, play } from "cuelume"
+import { bind } from "cuelume"
 import { useEffect } from "react"
 import { Route, Routes, useLocation } from "react-router"
 import { Admin } from "./site/admin.tsx"
@@ -25,15 +25,11 @@ function App() {
   const admin = useLocation().pathname.startsWith("/admin")
   useEffect(() => {
     if (editing) return
-    // only buttons click (data-cuelume-tap); chimes are kept for results (area check, form sent)
+    // sounds play on a click, never on hover: buttons, cards and rows marked data-cuelume-tap.
+    // Chimes are kept for results (area check, form sent)
     document.body.dataset.cuelumeEmphasis = "subtle"
     document.body.dataset.cuelumeTheme = "mech"
-    const unbind = bind()
-    const unhover = bindHoverSounds()
-    return () => {
-      unbind()
-      unhover()
-    }
+    return bind()
   }, [])
   return (
     <TransitionProvider>
@@ -96,26 +92,3 @@ function Placeholder() {
 }
 
 export default App
-
-/**
- * A tactile tick when the pointer moves onto something marked [data-hover-sound]: the
- * buttons, the map's controls and the past work rows (requested; cuelume's own guidance avoids
- * hover sounds, so it is kept to those and rate-limited).
- */
-function bindHoverSounds() {
-  const HOVERABLE = "[data-hover-sound]:not(:disabled)"
-  let current: Element | null = null
-  let last = 0
-  const over = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse") return
-    const el = (e.target as Element).closest?.(HOVERABLE) ?? null
-    if (el === current) return
-    current = el
-    const now = performance.now()
-    if (!el || now - last < 70) return
-    last = now
-    play("tap", { emphasis: "normal", theme: "mech", volume: 0.4 })
-  }
-  document.addEventListener("pointerover", over)
-  return () => document.removeEventListener("pointerover", over)
-}

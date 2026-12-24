@@ -37,7 +37,7 @@ export function ServicesPage() {
               to={`/services/${s.slug}`}
               landAt={serviceImageBox}
               className="group block h-full border border-cream/30 p-3 pb-6 transition-colors duration-500 hover:border-cream/80"
-              data-hover-sound
+              data-cuelume-tap=""
             >
               <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
                 <ServicePhoto
@@ -101,28 +101,16 @@ export function ServicePage() {
         <EchoTitle
           text={s.name}
           on="red"
-          className="mt-10 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[min(3.6rem,4.35vw)]"
+          className="mt-3 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[min(3.6rem,4.35vw)]"
         />
-        <p data-reveal className="mt-8 max-w-xl text-xl leading-snug md:text-2xl">
-          {s.intro}
-        </p>
         <InfoGrid
           tone="dark"
-          className="mt-10 max-w-xl"
+          className="mt-8 max-w-xl"
           items={s.facts.map((f, i) => ({ ...f, accent: i === 0 }))}
         />
-        {s.body.map((p) => (
-          <p key={p.slice(0, 20)} data-reveal className="mt-6 max-w-xl opacity-80">
-            {p}
-          </p>
-        ))}
-        <ul className="mt-12 max-w-xl">
-          {s.includes.map((it) => (
-            <li key={it} data-reveal className="border-t border-cream/20 py-3.5 last:border-b">
-              {it}
-            </li>
-          ))}
-        </ul>
+        <p data-reveal className="mt-10 max-w-xl leading-relaxed">
+          {s.description}
+        </p>
         <div data-reveal className="mt-12 flex flex-wrap gap-6">
           <LinkButton to="/past-work" tone="cream">
             See past work
@@ -131,7 +119,7 @@ export function ServicePage() {
             Book a free inspection
           </LinkButton>
         </div>
-        <div data-reveal className="mt-20 border-t border-cream/20 pt-6">
+        <div data-reveal className="mt-14 border-t border-cream/20 pt-6">
           <TLink
             to={`/services/${next.slug}`}
             className="group flex items-center justify-between gap-6"
