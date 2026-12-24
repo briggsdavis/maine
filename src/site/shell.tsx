@@ -397,16 +397,11 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
   )
 }
 
-/* ---------- roof pitch cursor ---------- */
-
-/** Rise over a run of 12: a low roof at rest, a steep one over anything clickable. */
-const LOW = 4
-const STEEP = 12
+/* ---------- crosshair cursor ---------- */
 
 export function Cursor() {
   const mark = useRef<HTMLDivElement>(null)
-  const roof = useRef<HTMLDivElement>(null)
-  const label = useRef<HTMLSpanElement>(null)
+  const cross = useRef<HTMLDivElement>(null)
   const dot = useRef<HTMLDivElement>(null)
   const [fine, setFine] = useState(false)
 
@@ -420,25 +415,11 @@ export function Cursor() {
     document.documentElement.classList.add("has-cursor")
     let last: PointerEvent | null = null
     let recheck = 0
-    const pitch = { rise: LOW, goal: LOW }
-    const [left, right] = roof.current!.querySelectorAll("line")
-    const drawRoof = () => {
-      const deg = (Math.atan2(pitch.rise, 12) * 180) / Math.PI
-      right.setAttribute("transform", `rotate(${deg})`)
-      left.setAttribute("transform", `rotate(${180 - deg})`)
-      label.current!.textContent = `${Math.round(pitch.rise)}/12`
-    }
-    drawRoof()
     const paint = () => {
       if (!last) return
       const el = document.elementFromPoint(last.clientX, last.clientY)
       const { color, interactive } = contrastAt(el)
-      gsap.to(roof.current, { color, duration: 0.3, overwrite: "auto" })
-      const goal = interactive ? STEEP : LOW
-      if (goal !== pitch.goal) {
-        pitch.goal = goal
-        gsap.to(pitch, { rise: goal, duration: 0.35, ease: "power3.out", overwrite: true, onUpdate: drawRoof })
-      }
+      gsap.to(cross.current, { color, duration: 0.3, overwrite: "auto" })
       gsap.to(dot.current, {
         borderColor: color,
         backgroundColor: interactive ? color : "rgba(0,0,0,0)",
@@ -449,7 +430,7 @@ export function Cursor() {
     }
     const move = (e: PointerEvent) => {
       last = e
-      // straight to the pointer, roof and dot as one, with nothing trailing
+      // straight to the pointer, crosshair and dot as one, with nothing trailing
       mark.current!.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`
       gsap.to(mark.current, { opacity: 1, duration: 0.3, overwrite: "auto" })
       paint()
@@ -463,7 +444,6 @@ export function Cursor() {
     document.addEventListener("pointerleave", leave)
     return () => {
       clearTimeout(recheck)
-      gsap.killTweensOf(pitch)
       document.documentElement.classList.remove("has-cursor")
       window.removeEventListener("pointermove", move)
       window.removeEventListener("scroll", paint)
@@ -474,23 +454,15 @@ export function Cursor() {
   if (!fine) return null
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[100]">
-      {/* a roof peak with the dot at its tip, exactly on the pointer. The rafters stop at the dot
-          rather than crossing it; red, or cream over red and photos, so they always show */}
+      {/* four short ticks, about a centimetre long, that stop at the circle rather than crossing
+          it; red, or cream over red and photos, so they always show */}
       <div ref={mark} className="absolute left-0 top-0 opacity-0">
-        <div ref={roof} className="text-red">
-          <svg
-            viewBox="-0.5 -0.5 1 1"
-            className="absolute left-0 top-0 h-px w-px overflow-visible"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <line x1="9.5" x2="40" />
-            <line x1="9.5" x2="40" />
-          </svg>
-          <span
-            ref={label}
-            className="absolute left-0 top-[19px] -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold leading-none tabular-nums"
-          />
+        {/* the ticks are 1px wide, so the circle is an odd 11px to share their exact centre */}
+        <div ref={cross} className="text-red">
+          <div className="absolute -left-[38px] top-0 h-px w-[29px] bg-current" />
+          <div className="absolute left-[10px] top-0 h-px w-[29px] bg-current" />
+          <div className="absolute -top-[38px] left-0 h-[29px] w-px bg-current" />
+          <div className="absolute left-0 top-[10px] h-[29px] w-px bg-current" />
         </div>
         <div
           ref={dot}
