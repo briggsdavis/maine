@@ -19,6 +19,7 @@ import {
   useScrollToTopOnRoute,
 } from "./site/motion.tsx"
 import { Footer } from "./site/footer.tsx"
+import { useHead } from "./site/head.ts"
 import { useTrackViews } from "./site/track.ts"
 import { CallNow, Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 
@@ -54,6 +55,7 @@ function Pages() {
   const { pathname } = useLocation()
   useScrollToTopOnRoute()
   useTrackViews()
+  useHead()
   const { ready } = useContent()
   // wait a moment for edited wording rather than showing the old words and swapping them
   if (!ready && ["/", "/faq", "/contact"].includes(pathname))

@@ -3,6 +3,7 @@
  * copy holds still: no motion, sounds or custom cursor, and clicks pick things to edit.
  */
 export const editing =
+  typeof window !== "undefined" &&
   window.self !== window.top &&
   window.location.pathname === "/" &&
   new URLSearchParams(window.location.search).has("edit")

@@ -174,7 +174,8 @@ export function Dropdown({
         onFocus={() => button.current?.focus()}
         className="pointer-events-none absolute bottom-0 left-4 h-px w-px opacity-0"
       />
-      {createPortal(
+      {typeof document !== "undefined" &&
+        createPortal(
         <ul
           ref={listRef}
           id={id}

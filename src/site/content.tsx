@@ -13,6 +13,7 @@ import {
 import { api } from "../../convex/_generated/api"
 import { faqGroups, heroImage, metrics, type Faq } from "./data"
 import { editing } from "./editing"
+import { snapshot } from "./snapshot"
 import { Rise } from "./motion"
 
 /* ---------- what can be edited, and its wording until someone changes it ---------- */
@@ -28,7 +29,7 @@ const defaults: Record<string, string> = {
   "home.hero.image": heroImage,
   "home.hero.title": "Roofs built\nfor Pittsburgh\nweather",
   "home.hero.text":
-    "Storm repair, replacement and careful restoration of older homes across Allegheny County since 1990.",
+    "Storm repair, replacement and careful restoration of older homes across Allegheny County.",
   "home.hero.button1.label": "Our services",
   "home.hero.button1.to": "/services",
   "home.hero.button2.label": "See past work",
@@ -38,6 +39,20 @@ const defaults: Record<string, string> = {
   "home.form.button.label": "Request inspection",
   "home.metrics.title":
     "The crew your neighbors already called",
+  "home.what.title": "Roofing, siding\nand gutters\nin Pittsburgh",
+  "home.what.text":
+    "Maine Storm Roofing and Restoration is a roofing contractor in Pittsburgh, Pennsylvania. We repair and replace roofs, restore storm damage, and install siding and gutters for homeowners across Allegheny County.\n\nMany houses here have steep gables, brick chimneys and slate that has lasted for generations. We work on asphalt shingle, slate and flat roofs, and when a repair will do, we repair it and match what is already there.\n\nEvery job starts with a free inspection. We photograph the roof, explain what we find and give you a written estimate that lists each item and its price. If a storm caused the damage, we document it for your insurance claim and meet your adjuster on the roof.",
+  "home.process.title": "How it works",
+  "home.process.text": "Four steps from your first call to a finished roof.",
+  "home.process.button.label": "Get started",
+  "home.process.button.to": "/contact",
+  "home.materials.title": "Our trusted\nmaterials",
+  "home.materials.text":
+    "We roof with shingles from Owens Corning, an American maker of roofing and insulation based in Toledo, Ohio. Their architectural shingles are built on a fiberglass mat, coated in asphalt and covered in mineral granules, which is what helps them stand up to wind, snow and the freeze and thaw of a Pittsburgh winter.\n\nThey come in a wide range of colors. We help you choose one that suits your brick, your siding and your street.",
+  "home.materials.note":
+    "Sample colors for illustration. Ask us which Owens Corning colors are available now.",
+  "home.materials.button.label": "Ask about colors",
+  "home.materials.button.to": "/contact",
   "home.services.title": "Fast, reliable solutions",
   "home.services.button.label": "View services",
   "home.services.button.to": "/services",
@@ -60,6 +75,35 @@ const defaults: Record<string, string> = {
   "home.faq.button.label": "More questions",
   "home.faq.button.to": "/faq",
 }
+const steps = [
+  {
+    title: "Schedule a free inspection",
+    text: "Tell us where you are and what you have noticed. We will set a time that suits you.",
+    button: ["Schedule now", "/contact"],
+  },
+  {
+    title: "We find the problem",
+    text: "We climb up, photograph the roof and give you a written estimate that lists every item.",
+    button: ["Our services", "/services"],
+  },
+  {
+    title: "We do the work",
+    text: "Most roofs take one to three days. We sweep the yard with a magnet for nails each day.",
+    button: ["Past projects", "/past-work"],
+  },
+  {
+    title: "You rest easy",
+    text: "Your home is dry and sound, the yard is clean and the problem is solved.",
+    button: ["Read the FAQ", "/faq"],
+  },
+]
+export const stepCount = steps.length
+steps.forEach((s, i) => {
+  defaults[`home.process.${i}.title`] = s.title
+  defaults[`home.process.${i}.text`] = s.text
+  defaults[`home.process.${i}.button.label`] = s.button[0]
+  defaults[`home.process.${i}.button.to`] = s.button[1]
+})
 metrics.forEach((m, i) => {
   defaults[`home.metrics.${i}.value`] = m.value.toLocaleString("en-US") + m.suffix
   defaults[`home.metrics.${i}.label`] = m.label
@@ -97,6 +141,7 @@ export const useContent = () => useContext(ContentCtx)
 const CACHE = "site-content"
 const QUERY = { content: { query: api.siteContent.get, args: {} } }
 const readCache = (): Values | null => {
+  if (snapshot) return snapshot.content
   try {
     return JSON.parse(localStorage.getItem(CACHE) ?? "null") as Values | null
   } catch {
@@ -177,7 +222,7 @@ export function Figure({ id }: { id: string }) {
   const [, before, digits, after] = t(id).match(/^(\D*)([\d,]*\.?\d*)([\s\S]*)$/)!
   const number = useRef<HTMLSpanElement>(null)
   const first = useRef(true)
-  const still = editing || !/\d/.test(digits)
+  const still = editing || !!snapshot || !/\d/.test(digits)
 
   // counting up owns the number at first; a later change to the wording shows straight away
   useLayoutEffect(() => {

@@ -6,7 +6,7 @@
     "dev": "bun run --parallel dev:vite dev:convex",
     "dev:vite": "vite",
     "dev:convex": "convex dev",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build -c vite.prerender.config.ts && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "oxlint",
     "deploy": "convex deploy --cmd 'bun run build' && cf deploy --prebuilt"

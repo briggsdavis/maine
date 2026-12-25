@@ -15,8 +15,26 @@ import {
 } from "react"
 import { useLocation, useNavigate } from "react-router"
 import { editing } from "./editing"
+import { snapshot } from "./snapshot"
 
 gsap.registerPlugin(ScrollTrigger)
+
+/*
+ * Opening the site on the home page: the nav, rulers and phone number stay hidden (.entering in
+ * index.css) until the hero's entrance brings them in with everything else.
+ */
+const ENTERING = "entering"
+if (
+  typeof window !== "undefined" &&
+  !editing &&
+  window.location.pathname === "/" &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+) {
+  document.documentElement.classList.add(ENTERING)
+  // never leave the menu hidden, whatever goes wrong
+  setTimeout(() => document.documentElement.classList.remove(ENTERING), 8000)
+}
+export const isEntering = () => document.documentElement.classList.contains(ENTERING)
 
 export const ease = "expo.out"
 
@@ -444,6 +462,8 @@ export function usePageMotion() {
     const ctx = gsap.context(() => {
       const q = <T extends Element = HTMLElement>(s: string) =>
         Array.from(el.querySelectorAll<T & HTMLElement>(s))
+      // the hero looks after its own (see useEntrance)
+      const free = (t: Element) => !t.closest("[data-entrance]")
 
       // parallax first so trigger positions account for it
       q("[data-parallax]").forEach((p) => {
@@ -464,7 +484,7 @@ export function usePageMotion() {
         )
       })
 
-      const rises = q(".rise > span")
+      const rises = q(".rise > span").filter(free)
       const reveals = q("[data-reveal]")
       gsap.set(rises, { yPercent: 110 })
       gsap.set(reveals, { opacity: 0, y: 40 })
@@ -496,7 +516,7 @@ export function usePageMotion() {
 
       const inStagger = (t: Element) => !!t.parentElement?.closest("[data-stagger]")
       const targets = [...q(".rise"), ...reveals]
-        .filter((t) => !inStagger(t))
+        .filter((t) => !inStagger(t) && free(t))
         .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
       ScrollTrigger.batch(targets, {
         // anything already on the first screen comes in on load, even right at its bottom edge
@@ -563,6 +583,54 @@ export function usePageMotion() {
   return root
 }
 
+/**
+ * The hero's entrance: the photo, then the ruler lines, then everything else in reading order
+ * from the top left. The nav, rulers and phone number only take part when the site opens here.
+ */
+export function useEntrance() {
+  const root = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (editing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const el = root.current!
+    const all = (s: string, from: ParentNode = document) => Array.from(from.querySelectorAll(s))
+    const opening = isEntering()
+    const rulers = opening ? all("[data-rulers]") : []
+    const nav = opening ? all("header [data-enter]") : []
+    const call = opening ? all("[data-call]") : []
+    const photo = all("[data-photo]", el)
+    const words = [...all("h1 .rise", el), ...all("[data-enter]", el)]
+    let live = true
+    const ctx = gsap.context(() => {
+      gsap.set([...photo, ...rulers, ...nav, ...words, ...call], { opacity: 0 })
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } })
+      tl.fromTo(photo, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: 1.1 })
+      if (rulers.length) tl.to(rulers, { opacity: 1, duration: 0.7 }, 0.55)
+      const step = 0.085
+      const start = opening ? 0.95 : 0.5
+      if (nav.length) tl.to(nav, { opacity: 1, duration: 0.55, stagger: step }, start)
+      tl.fromTo(
+        words,
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.65, stagger: step, clearProps: "transform" },
+        start + nav.length * step,
+      )
+      if (call.length) tl.to(call, { opacity: 1, duration: 0.55 }, ">-0.45")
+      tl.eventCallback("onComplete", () => document.documentElement.classList.remove(ENTERING))
+      // start once the photo can be shown, but do not wait long for a slow one
+      const img = el.querySelector("img")
+      const ready = img ? img.decode().catch(() => {}) : Promise.resolve()
+      void Promise.race([ready, new Promise((r) => setTimeout(r, 1800))]).then(() => {
+        if (live) tl.play()
+      })
+    })
+    return () => {
+      live = false
+      ctx.revert()
+    }
+  }, [])
+  return root
+}
+
 /** One line of text that rises from its baseline. */
 export function Rise({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
@@ -618,13 +686,16 @@ export function EchoTitle({
       className={`echo font-display uppercase ${echoOn[on]} ${className}`}
       {...props}
     >
-      <span aria-hidden data-exit className="echo-copies">
-        {[-2, 2, -1, 1].map((step) => (
-          <span key={step} style={{ "--step": step } as CSSProperties}>
-            {text}
-          </span>
-        ))}
-      </span>
+      {/* pages saved for search engines say each title once */}
+      {!snapshot && (
+        <span aria-hidden data-exit className="echo-copies">
+          {[-2, 2, -1, 1].map((step) => (
+            <span key={step} style={{ "--step": step } as CSSProperties}>
+              {text}
+            </span>
+          ))}
+        </span>
+      )}
       {text.split("\n").map((line, i) => (
         <Rise key={i}>{line || "\u00a0"}</Rise>
       ))}

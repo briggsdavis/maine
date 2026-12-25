@@ -8,8 +8,11 @@ import { InspectionCard } from "./forms"
 import { Places } from "./places"
 import { drawings, Plan } from "./plans"
 import { ServicePhoto } from "./before-after"
-import { EchoTitle, MorphLink, Rise, serviceImageBox, TLink, usePageMotion } from "./motion"
-import { Arrow, InfoGrid, LinkButton } from "./shell"
+import { MorphLink, Rise, serviceImageBox, TLink, useEntrance, usePageMotion } from "./motion"
+import { Materials } from "./materials"
+import { Process } from "./process"
+import { ContentButton, SectionTitle } from "./section"
+import { Arrow, InfoGrid } from "./shell"
 import { AreaFinder } from "./area"
 import { Ridge } from "./ridge"
 import { Testimonials } from "./testimonials"
@@ -20,36 +23,15 @@ export function Home() {
     <div ref={root}>
       <Hero />
       <Metrics />
+      <WhatWeDo />
+      <Process />
       <ServiceStrip />
       <ServiceArea />
+      <Materials />
       <PastWork />
       <Testimonials />
       <FaqSection />
     </div>
-  )
-}
-
-/** A link button whose label and link come from the site editor. */
-function ContentButton({ id, tone }: { id: string; tone?: "cream" | "ghost" }) {
-  const { t } = useContent()
-  return (
-    <LinkButton to={t(`${id}.to`)} tone={tone} {...edit(id, "button")}>
-      {t(`${id}.label`)}
-    </LinkButton>
-  )
-}
-
-/** A section's title, from the site editor. */
-function SectionTitle({ id, on }: { id: string; on: "red" | "minor" }) {
-  const { t } = useContent()
-  return (
-    <EchoTitle
-      as="h2"
-      text={t(id)}
-      on={on}
-      className="text-[2.1rem] md:text-[4.4rem]"
-      {...edit(id)}
-    />
   )
 }
 
@@ -58,22 +40,31 @@ function Drift({ children, speed = 0.14 }: { children: ReactNode; speed?: number
   return <div data-parallax={speed}>{children}</div>
 }
 
+/** Plays its entrance once the photo is ready: see useEntrance. */
 function Hero() {
   const { t } = useContent()
+  const root = useEntrance()
   return (
-    <section data-theme="dark" className="relative min-h-[100svh] overflow-hidden text-cream">
+    <section
+      ref={root}
+      data-theme="dark"
+      data-entrance
+      className="relative min-h-[100svh] overflow-hidden bg-dirt text-cream"
+    >
       <div
         className="absolute inset-0 overflow-hidden"
         data-exit
         {...edit("home.hero.image", "image")}
       >
-        <img
-          data-parallax="0.75"
-          src={t("home.hero.image")}
-          alt=""
-          className="absolute inset-x-0 -top-[15%] h-[130%] w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/30" />
+        <div data-photo className="absolute inset-0">
+          <img
+            data-parallax="0.75"
+            src={t("home.hero.image")}
+            alt=""
+            className="absolute inset-x-0 -top-[15%] h-[130%] w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/30" />
+        </div>
       </div>
       <div
         data-parallax="0.2"
@@ -87,18 +78,22 @@ function Hero() {
             <Lines id="home.hero.title" />
           </h1>
           <p
-            data-reveal
+            data-enter
             {...edit("home.hero.text")}
-            className="mt-8 max-w-md whitespace-pre-line text-lg opacity-85"
+            className="mt-8 max-w-md whitespace-pre-line text-lg"
           >
             {t("home.hero.text")}
           </p>
-          <div data-reveal className="mt-8 flex flex-wrap gap-6">
-            <ContentButton id="home.hero.button1" tone="cream" />
-            <ContentButton id="home.hero.button2" tone="ghost" />
+          <div className="mt-8 flex flex-wrap gap-6">
+            <div data-enter>
+              <ContentButton id="home.hero.button1" tone="cream" />
+            </div>
+            <div data-enter>
+              <ContentButton id="home.hero.button2" tone="ghost" />
+            </div>
           </div>
         </div>
-        <div data-reveal className="w-full max-w-[582px]">
+        <div data-enter className="w-full max-w-[582px]">
           <InspectionCard />
         </div>
       </div>
@@ -118,15 +113,39 @@ function Metrics() {
         <Lines id="home.metrics.title" />
       </h2>
       <InfoGrid
-        cols={4}
+        cols={3}
         className="mt-7 md:mt-10"
         valueClassName="mt-4 font-display text-[min(3rem,10.4vw)] md:text-6xl"
         items={metrics.map((_, i) => ({
           id: `home.metrics.${i}`,
           label: t(`home.metrics.${i}.label`),
+          // the odd one out fills the second row on phones
+          wide: i === metrics.length - 1 && metrics.length % 2 === 1,
           value: <Figure id={`home.metrics.${i}.value`} />,
         }))}
       />
+    </section>
+  )
+}
+
+/** Plain words on who we are and what we do, for visitors, search engines and AI assistants. */
+function WhatWeDo() {
+  const { t } = useContent()
+  return (
+    <section className="bg-cream px-6 pb-14 md:px-12 md:pb-20">
+      <div className="grid gap-6 md:grid-cols-12 md:gap-8">
+        <h2
+          {...edit("home.what.title")}
+          className="font-display text-[1.7rem] leading-[1.08] md:col-span-5 md:text-[2.625rem]"
+        >
+          <Lines id="home.what.title" />
+        </h2>
+        <div data-reveal className="md:col-span-7">
+          <p {...edit("home.what.text")} className="whitespace-pre-line text-lg leading-relaxed">
+            {t("home.what.text")}
+          </p>
+        </div>
+      </div>
     </section>
   )
 }

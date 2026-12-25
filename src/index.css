@@ -257,3 +257,8 @@ body::before,
     animation: none;
   }
 }
+
+/* opening on the home page: held back until the hero's entrance (see useEntrance) */
+.entering :is(header [data-enter], [data-rulers], [data-call]) {
+  opacity: 0;
+}

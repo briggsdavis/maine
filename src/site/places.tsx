@@ -5,10 +5,11 @@ import { useContent } from "./content"
 import { edit, locked } from "./editing"
 import { defaultArea, insideArea, isCircle, type Shape } from "./map"
 import { Button } from "./shell"
+import { snapshot } from "./snapshot"
 
-type Spot = [name: string, lon: number, lat: number]
+export type Spot = [name: string, lon: number, lat: number]
 /** A big area, such as the South Hills or a county, with everything in it that the map can reach. */
-type Region = { name: string; towns: Spot[]; zips: Spot[] }
+export type Region = { name: string; towns: Spot[]; zips: Spot[] }
 type Served = { name: string; towns: string[]; zips: string[] }
 
 // built by scripts/places.py: areas nearest first, towns largest first
@@ -41,8 +42,9 @@ function servedBy(shapes: Shape[], regions: Region[]): Served[] {
 }
 
 function useServed() {
-  const saved = useQuery(api.serviceArea.get)
-  const [regions, setRegions] = useState<Region[]>()
+  const live = useQuery(api.serviceArea.get)
+  const saved = snapshot ? snapshot.area : live
+  const [regions, setRegions] = useState<Region[] | undefined>(snapshot?.regions)
   useEffect(() => {
     let here = true
     load().then(
@@ -67,7 +69,8 @@ const AREAS = 8
 export function Places({ zips = false, className = "" }: { zips?: boolean; className?: string }) {
   const { t } = useContent()
   const served = useServed()?.filter((a) => zips || a.towns.length)
-  const [all, setAll] = useState(false)
+  // saved pages list everything, folded or not, for readers that cannot press the button
+  const [all, setAll] = useState(!!snapshot)
   if (served && !served.length) return null
   return (
     <div className={className}>
@@ -99,7 +102,7 @@ export function Places({ zips = false, className = "" }: { zips?: boolean; class
 }
 
 function Area({ area, zips }: { area: Served; zips: boolean }) {
-  const [all, setAll] = useState(false)
+  const [all, setAll] = useState(!!snapshot)
   // never a button that would only bring in one or two
   const folds = area.towns.length > TOWNS + 2
   return (

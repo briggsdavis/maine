@@ -1,0 +1,152 @@
+import { useEffect } from "react"
+import { useLocation } from "react-router"
+import { faqId } from "./content"
+import { contact, faqGroups, pastWork, services } from "./data"
+
+const NAME = "Maine Storm Roofing and Restoration"
+const INTRO =
+  "Roofing contractor in Pittsburgh, PA. Roof repair and replacement, storm damage, siding and gutters across Allegheny County. Free inspections."
+
+export type Head = { title: string; description: string; data: object[]; hidden?: boolean }
+
+const business = {
+  "@type": "RoofingContractor",
+  name: NAME,
+  description: INTRO,
+  telephone: contact.phone,
+  email: contact.email,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: contact.address.split(",")[0],
+    addressLocality: "Pittsburgh",
+    addressRegion: "PA",
+    postalCode: contact.address.slice(-5),
+    addressCountry: "US",
+  },
+  openingHoursSpecification: {
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    opens: "07:00",
+    closes: "18:00",
+  },
+  areaServed: [
+    { "@type": "City", name: "Pittsburgh" },
+    { "@type": "AdministrativeArea", name: "Allegheny County, Pennsylvania" },
+  ],
+}
+
+/** The first sentences of a text that fit in a search result. */
+function brief(text: string) {
+  let out = ""
+  for (const s of text.match(/[^.]+\.(\s|$)/g) ?? [text]) {
+    if (out && (out + s).trim().length > 165) break
+    out += s
+  }
+  return out.trim()
+}
+
+/** Title, description and facts for search engines and AI assistants, for one page. `edited` is the saved wording. */
+export function headOf(path: string, edited: Record<string, string> = {}): Head {
+  const page = (title: string, description: string, ...data: object[]): Head => ({
+    title: `${title} | ${NAME}`,
+    description,
+    data,
+  })
+  const service = services.find((s) => path === `/services/${s.slug}`)
+  if (service)
+    return page(`${service.name} in Pittsburgh`, brief(service.description), {
+      "@type": "Service",
+      name: service.name,
+      description: service.description,
+      areaServed: business.areaServed,
+      provider: { "@type": "RoofingContractor", name: NAME, telephone: contact.phone },
+    })
+  const project = pastWork.find((p) => path === `/past-work/${p.slug}`)
+  if (project)
+    return page(`${project.name}, ${project.service} in ${project.location}`, project.description)
+  switch (path) {
+    case "/":
+      return {
+        title: "Roofing Contractor in Pittsburgh, PA | Maine Storm Roofing",
+        description: INTRO,
+        data: [business],
+      }
+    case "/services":
+      return page(
+        "Roofing, Siding and Gutter Services in Pittsburgh",
+        "Roof replacement and repair, free inspections, storm damage, siding and gutters for homes in Pittsburgh and Allegheny County.",
+      )
+    case "/past-work":
+      return page(
+        "Past Roofing Projects in Pittsburgh",
+        "Roof replacements, repairs and restorations we have finished on homes across Pittsburgh, with photos, dates and what was done.",
+      )
+    case "/service-area":
+      return page(
+        "Service Area, Pittsburgh Neighborhoods, Towns and Zip Codes",
+        "Every neighborhood, town and zip code we serve around Pittsburgh. Check your address on the map.",
+      )
+    case "/contact":
+      return page(
+        "Contact Us, Free Roof Inspection in Pittsburgh",
+        "Book a free roof inspection or report storm damage in Pittsburgh. We get back to you within one day.",
+        business,
+      )
+    case "/faq":
+      return page(
+        "Roofing Questions and Answers",
+        "Straight answers on roof costs, storm claims and how long a roof takes in Pittsburgh.",
+        {
+          "@type": "FAQPage",
+          mainEntity: faqGroups
+            .flatMap((g) => g.items)
+            .map((f) => ({
+              "@type": "Question",
+              name: edited[`${faqId(f)}.q`] || f.q,
+              acceptedAnswer: { "@type": "Answer", text: edited[`${faqId(f)}.a`] || f.a },
+            })),
+        },
+      )
+  }
+  // About is not written yet, so search engines are asked to leave it out for now
+  return { ...page(path === "/about" ? "About" : "Page not found", INTRO), hidden: true }
+}
+
+/** Every page saved as HTML and listed in the sitemap. */
+export const listedPaths = [
+  "/",
+  "/services",
+  ...services.map((s) => `/services/${s.slug}`),
+  "/past-work",
+  ...pastWork.map((p) => `/past-work/${p.slug}`),
+  "/service-area",
+  "/contact",
+  "/faq",
+]
+
+/** Keeps the tab's title and description in step while moving between pages. */
+export function useHead() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const path = pathname.replace(/(.)\/$/, "$1")
+    const head = headOf(path)
+    document.title = head.title
+    const meta = (name: string, content: string | null) => {
+      let el = document.head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
+      if (content === null) return el?.remove()
+      if (!el) {
+        el = document.createElement("meta")
+        el.name = name
+        document.head.append(el)
+      }
+      el.content = content
+    }
+    meta("description", head.description)
+    meta("robots", head.hidden ? "noindex" : null)
+    // the facts and address saved in the HTML belong to the page first opened
+    const facts = document.head.querySelector("script[type='application/ld+json']")
+    if (facts instanceof HTMLElement && facts.dataset.path !== path) facts.remove()
+    const link = document.head.querySelector<HTMLLinkElement>("link[rel=canonical]")
+    if (link) link.href = new URL(path, link.href).href
+  }, [pathname])
+}

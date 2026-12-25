@@ -10,7 +10,7 @@ import {
 import { useLocation } from "react-router"
 import { contact, services } from "./data"
 import { edit, editing, locked } from "./editing"
-import { ease, setScrollLocked, TLink, useGo } from "./motion"
+import { ease, isEntering, setScrollLocked, TLink, useGo } from "./motion"
 
 /* ---------- logo: single-colour mask so it can take any colour ---------- */
 
@@ -231,11 +231,17 @@ export function Nav() {
             bar ? "opacity-100" : "opacity-0"
           }`}
         />
-        <TLink to="/" onClick={() => setOpen(false)} className="pointer-events-auto relative">
+        <TLink
+          data-enter=""
+          to="/"
+          onClick={() => setOpen(false)}
+          className="pointer-events-auto relative"
+        >
           <Logo variant="icon" className="w-12 md:w-14" />
         </TLink>
         <div className="pointer-events-auto relative flex items-center gap-4">
           <button
+            data-enter=""
             data-cuelume-tap=""
             onClick={() => {
               setOpen(false)
@@ -249,6 +255,7 @@ export function Nav() {
             </ButtonInner>
           </button>
           <button
+            data-enter=""
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
@@ -278,6 +285,7 @@ export function Nav() {
 export function CallNow() {
   return (
     <div
+      data-call
       {...locked("The phone number is shared by every page, so it is not edited here.")}
       className="fixed bottom-5 right-6 z-[55] -skew-x-[10deg] border-2 border-dirt bg-cream py-1.5 pl-3 pr-4 text-dirt shadow-[0_12px_28px_rgba(76,28,15,0.35)] md:bottom-7 md:right-12 md:py-2.5 md:pl-4 md:pr-6"
     >
@@ -499,23 +507,9 @@ function contrastAt(el: Element | null) {
 export function Rulers() {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (editing) return
-    const r = root.current!
-    gsap.fromTo(
-      r.querySelectorAll("[data-ruler-x]"),
-      { scaleX: 0 },
-      { scaleX: 1, duration: 1.6, ease: "expo.inOut", delay: 0.2 },
-    )
-    gsap.fromTo(
-      r.querySelectorAll("[data-ruler-y]"),
-      { scaleY: 0 },
-      { scaleY: 1, duration: 1.6, ease: "expo.inOut", delay: 0.35 },
-    )
-    gsap.fromTo(
-      r.querySelectorAll("[data-corner]"),
-      { opacity: 0, rotate: -90 },
-      { opacity: 1, rotate: 0, duration: 1, ease, delay: 1.2, stagger: 0.08 },
-    )
+    // on the home page the hero's entrance fades them in
+    if (editing || isEntering()) return
+    gsap.fromTo(root.current, { opacity: 0 }, { opacity: 1, duration: 0.9, delay: 0.3 })
   }, [])
   // each tick is a dark line with a cream one beside it, so it shows on cream and on the reds
   const tick = "rgb(114 0 0 / 0.28)"
@@ -525,10 +519,14 @@ export function Rulers() {
   const major = (d: string) =>
     `repeating-linear-gradient(to ${d}, ${tick} 0 1px, ${lit} 1px 2px, transparent 2px 100px)`
   return (
-    <div ref={root} aria-hidden className="pointer-events-none fixed inset-0 z-30 hidden md:block">
+    <div
+      ref={root}
+      data-rulers
+      aria-hidden
+      className="pointer-events-none fixed inset-0 z-30 hidden md:block"
+    >
       <div
-        data-ruler-x
-        className="absolute left-6 right-6 top-2 h-3 origin-left"
+               className="absolute left-6 right-6 top-2 h-3 origin-left"
         style={{
           backgroundImage: `${major("right")}, ${ticksX}`,
           backgroundSize: "100% 12px, 100% 6px",
@@ -537,8 +535,7 @@ export function Rulers() {
         }}
       />
       <div
-        data-ruler-x
-        className="absolute bottom-2 left-6 right-6 h-3 origin-right"
+               className="absolute bottom-2 left-6 right-6 h-3 origin-right"
         style={{
           backgroundImage: `${major("right")}, ${ticksX}`,
           backgroundSize: "100% 12px, 100% 6px",
@@ -547,8 +544,7 @@ export function Rulers() {
         }}
       />
       <div
-        data-ruler-y
-        className="absolute bottom-6 left-2 top-6 w-3 origin-top"
+               className="absolute bottom-6 left-2 top-6 w-3 origin-top"
         style={{
           backgroundImage: `${major("bottom")}, ${ticksY}`,
           backgroundSize: "12px 100%, 6px 100%",
@@ -557,8 +553,7 @@ export function Rulers() {
         }}
       />
       <div
-        data-ruler-y
-        className="absolute bottom-6 right-2 top-6 w-3 origin-bottom"
+               className="absolute bottom-6 right-2 top-6 w-3 origin-bottom"
         style={{
           backgroundImage: `${major("bottom")}, ${ticksY}`,
           backgroundSize: "12px 100%, 6px 100%",
@@ -569,7 +564,6 @@ export function Rulers() {
       {["left-1 top-1", "right-1 top-1", "bottom-1 left-1", "bottom-1 right-1"].map((pos) => (
         <span
           key={pos}
-          data-corner
           className={`absolute ${pos} grid h-4 w-4 place-items-center text-red/50 drop-shadow-[1px_1px_0_rgb(229_215_154/0.35)]`}
         >
           <span className="absolute h-px w-3 bg-current" />
@@ -651,7 +645,7 @@ export function InfoGrid({
   className = "",
 }: {
   items: Info[]
-  cols?: 2 | 4
+  cols?: 2 | 3
   tone?: "light" | "dark"
   valueClassName?: string
   className?: string
@@ -666,12 +660,12 @@ export function InfoGrid({
       <span className={`absolute -bottom-3 -top-3 left-0 w-px ${line}`} />
       <span className={`absolute -bottom-3 -top-3 right-0 w-px ${line}`} />
       <dl
-        className={`grid overflow-hidden ${cols === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}
+        className={`grid overflow-hidden ${cols === 3 ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2"}`}
       >
         {items.map((it) => (
           <div
             key={it.id ?? it.label}
-            className={`-ml-px -mt-px border-l border-t ${rule} px-4 py-5 sm:px-5 md:px-7 md:py-6 ${it.wide ? "col-span-2" : ""}`}
+            className={`-ml-px -mt-px border-l border-t ${rule} px-4 py-5 sm:px-5 md:px-7 md:py-6 ${it.wide ? (cols === 3 ? "col-span-2 md:col-span-1" : "col-span-2") : ""}`}
           >
             <dt
               {...(it.id && edit(`${it.id}.label`, "line"))}

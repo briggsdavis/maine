@@ -23,27 +23,27 @@ export const services: Service[] = [
     after: "/images/services/after/roofing.jpg",
     facts: [
       { label: "Timeline", value: "1 to 3 days" },
-      { label: "Warranty", value: "25 yr workmanship" },
+      { label: "Estimate", value: "Written, line by line" },
       { label: "Roof types", value: "Shingle, slate, flat" },
-      { label: "Inspection", value: "Free, within 3 days" },
+      { label: "Inspection", value: "Free" },
     ],
     description:
-      "Maine Storm Roofing and Restoration installs, repairs and replaces asphalt shingle, slate and flat roofs on homes in Pittsburgh and Allegheny County. Work covers shingles and slate, chimney, skylight and vent flashing, decking, and attic ventilation. Each job starts with a free inspection on the roof, followed by photos of its condition and a recommendation to repair, replace or leave it as is. Most roofing jobs take one to three days and carry a 25 year workmanship warranty.",
+      "Maine Storm Roofing and Restoration installs, repairs and replaces asphalt shingle, slate and flat roofs on homes in Pittsburgh and Allegheny County. Work covers shingles and slate, chimney, skylight and vent flashing, decking, and attic ventilation. Each job starts with a free inspection on the roof, followed by photos of its condition and a recommendation to repair, replace or leave it as is. Most roofing jobs take one to three days.",
   },
   {
     slug: "roof-replacement",
     name: "Roof Replacement",
-    blurb: "Full tear-off, GAF system",
+    blurb: "Full tear-off, new system",
     image: "/images/services/roof-replacement.jpg",
     after: "/images/services/after/roof-replacement.jpg",
     facts: [
       { label: "Timeline", value: "1 to 3 days" },
-      { label: "Warranty", value: "GAF system plus 25 yr" },
-      { label: "Shingles", value: "GAF Timberline HDZ" },
+      { label: "Old roof", value: "Full tear-off" },
+      { label: "Shingles", value: "Owens Corning" },
       { label: "Estimate", value: "Within 48 hours" },
     ],
     description:
-      "A roof replacement removes every layer of the existing roof down to the decking. Soft or rotted decking is replaced, then ice and water shield goes on at the eaves and valleys, followed by synthetic underlayment, drip edge, flashing, GAF Timberline HDZ architectural shingles, ridge cap and ridge vent. We are a GAF certified installer, so the manufacturer warranty covers the full system rather than the shingles alone. Most Pittsburgh homes take one to three days, and the yard is swept with a magnet for nails each day.",
+      "A roof replacement removes every layer of the existing roof down to the decking. Soft or rotted decking is replaced, then ice and water shield goes on at the eaves and valleys, followed by synthetic underlayment, drip edge, flashing, Owens Corning architectural shingles, ridge cap and ridge vent. The manufacturer warranty covers the shingles. Most Pittsburgh homes take one to three days, and the yard is swept with a magnet for nails each day.",
   },
   {
     slug: "roof-repair",
@@ -69,10 +69,10 @@ export const services: Service[] = [
       { label: "Cost", value: "Free" },
       { label: "Time on site", value: "About 1 hour" },
       { label: "Report", value: "Photos the same day" },
-      { label: "Booking", value: "Within 3 days" },
+      { label: "Obligation", value: "None" },
     ],
     description:
-      "A free roof inspection checks the roof surface, flashing, chimney, vents and gutters, along with the attic, where leaks and poor ventilation often show first. It takes about one hour and can usually be booked within three days anywhere in our Pittsburgh service area. You receive a photo report the same day. If work is needed, you also get a written estimate that lists each item and its price. There is no charge and no obligation to book.",
+      "A free roof inspection checks the roof surface, flashing, chimney, vents and gutters, along with the attic, where leaks and poor ventilation often show first. It takes about one hour and is available anywhere in our Pittsburgh service area. You receive a photo report the same day. If work is needed, you also get a written estimate that lists each item and its price. There is no charge and no obligation to book.",
   },
   {
     slug: "roof-replacement-cost",
@@ -97,12 +97,12 @@ export const services: Service[] = [
     after: "/images/services/after/siding.jpg",
     facts: [
       { label: "Timeline", value: "3 to 7 days" },
-      { label: "Warranty", value: "25 yr workmanship" },
+      { label: "Also covers", value: "Trim, soffit, fascia" },
       { label: "Materials", value: "Vinyl, fiber cement" },
       { label: "Includes", value: "Wrap and flashing" },
     ],
     description:
-      "Siding replacement includes removing the old siding, repairing damaged sheathing, wrapping the house, and flashing every window and door before the new siding is installed. We install vinyl and fiber cement lap siding, along with trim, soffit and fascia. Fiber cement is the more durable of the two and can be painted. Insulated vinyl costs less and needs little upkeep. Most Pittsburgh homes take three to seven days, and the work carries a 25 year workmanship warranty.",
+      "Siding replacement includes removing the old siding, repairing damaged sheathing, wrapping the house, and flashing every window and door before the new siding is installed. We install vinyl and fiber cement lap siding, along with trim, soffit and fascia. Fiber cement is the more durable of the two and can be painted. Insulated vinyl costs less and needs little upkeep. Most Pittsburgh homes take three to seven days.",
   },
   {
     slug: "gutters",
@@ -161,7 +161,7 @@ export const pastWork: Project[] = [
     date: "October 2026",
     length: "4 days",
     description:
-      "A full tear-off of a turreted 1890s roof, rebuilt with new decking, copper turret flashing and GAF shingles in slate grey.",
+      "A full tear-off of a turreted 1890s roof, rebuilt with new decking, copper turret flashing and Owens Corning shingles in slate grey.",
     image: "/images/work/highland-park-victorian.jpg",
   },
   {
@@ -197,7 +197,7 @@ export const pastWork: Project[] = [
     date: "July 2026",
     length: "3 days",
     description:
-      "Two layers of old shingles came off this brick colonial before a new GAF roof and ridge vent went on.",
+      "Two layers of old shingles came off this brick colonial before a new Owens Corning roof and ridge vent went on.",
     image: "/images/work/squirrel-hill-colonial.jpg",
   },
   {
@@ -274,9 +274,22 @@ export const pastWork: Project[] = [
   },
 ]
 
+/** Shingle colors in the home page's deck, left to right. Plain names, not product names. */
+export const shingles = [
+  { slug: "black", name: "Black" },
+  { slug: "charcoal", name: "Charcoal" },
+  { slug: "silver-gray", name: "Silver gray" },
+  { slug: "slate-blue", name: "Slate blue" },
+  { slug: "forest-green", name: "Forest green" },
+  { slug: "weathered-brown", name: "Weathered brown" },
+  { slug: "dark-brown", name: "Dark brown" },
+  { slug: "brick-red", name: "Brick red" },
+  { slug: "copper", name: "Copper" },
+  { slug: "tan", name: "Tan" },
+]
+
 export const metrics = [
   { value: 1200, suffix: "+", label: "Roofs completed" },
-  { value: 35, suffix: "", label: "Years in Pittsburgh" },
   { value: 98, suffix: "%", label: "Claims approved" },
   { value: 24, suffix: "h", label: "Storm response time" },
 ]
@@ -349,15 +362,11 @@ export const faqGroups: { title: string; items: Faq[] }[] = [
     ],
   },
   {
-    title: "Cost, warranty and the job itself",
+    title: "Cost and the job itself",
     items: [
       {
         q: "How much does a new roof cost?",
         a: "It depends on the size and pitch of the roof, the material, how many layers come off and how much decking needs replacing. After the inspection you get a written, line by line estimate with no surprises later.",
-      },
-      {
-        q: "What warranty do you offer?",
-        a: "Every installation carries our 25 year workmanship warranty on top of the manufacturer warranty for materials.",
       },
       {
         q: "What happens to my yard during the job?",
@@ -377,7 +386,7 @@ export const faqs = [
   pick("How long does a full roof replacement take?"),
   pick("Do you work with insurance companies?"),
   pick("Is the inspection really free?"),
-  pick("What warranty do you offer?"),
+  pick("How much does a new roof cost?"),
   pick("Can you repair slate instead of replacing it?"),
 ]
 
