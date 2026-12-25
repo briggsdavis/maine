@@ -51,6 +51,11 @@ const defaults: Record<string, string> = {
     "We roof with shingles from Owens Corning, an American maker of roofing and insulation based in Toledo, Ohio. Their architectural shingles are built on a fiberglass mat, coated in asphalt and covered in mineral granules, which is what helps them stand up to wind, snow and the freeze and thaw of a Pittsburgh winter.\n\nThey come in a wide range of colors. We help you choose one that suits your brick, your siding and your street.",
   "home.materials.button.label": "Ask about colors",
   "home.materials.button.to": "/contact",
+  "home.layers.title": "Everything\nunderneath",
+  "home.layers.text":
+    "A roof is not just shingles. A full roof replacement is a set of layers that work together to keep water out of your home. We strip the old roof down to the wood, then rebuild it in this order.",
+  "home.layers.button.label": "See roof replacement",
+  "home.layers.button.to": "/services/roof-replacement",
   "home.services.title": "Fast, reliable solutions",
   "home.services.button.label": "View services",
   "home.services.button.to": "/services",
@@ -101,6 +106,39 @@ steps.forEach((s, i) => {
   defaults[`home.process.${i}.text`] = s.text
   defaults[`home.process.${i}.button.label`] = s.button[0]
   defaults[`home.process.${i}.button.to`] = s.button[1]
+})
+const layers = [
+  [
+    "Roof deck inspection and repair",
+    "We check every board, renail the deck and replace any soft or rotted wood.",
+  ],
+  [
+    "Ice and water barrier",
+    "A waterproof sheet along the eaves, where melting snow and ice can push water back up.",
+  ],
+  [
+    "Synthetic underlayment",
+    "A tough sheet over the whole deck that sheds any water that gets past the shingles.",
+  ],
+  [
+    "Starter shingles",
+    "A first row along the edges that seals the shingles down and helps them hold in high wind.",
+  ],
+  [
+    "Flashing and pipe boots",
+    "Metal and rubber seals around edges, walls, chimneys and pipes, where most leaks begin.",
+  ],
+  ["Architectural shingles", "The layer you see, from Owens Corning, in the color you choose."],
+  [
+    "Ridge ventilation",
+    "A vent along the peak lets hot, damp air out of the attic and helps the roof last.",
+  ],
+  ["Hip and ridge caps", "Thicker shingles that cover the peak and finish the roof."],
+]
+export const layerCount = layers.length
+layers.forEach(([title, text], i) => {
+  defaults[`home.layers.${i}.title`] = title
+  defaults[`home.layers.${i}.text`] = text
 })
 metrics.forEach((m, i) => {
   defaults[`home.metrics.${i}.value`] = m.value.toLocaleString("en-US") + m.suffix

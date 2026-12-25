@@ -9,6 +9,7 @@ import { Places } from "./places"
 import { drawings, Plan } from "./plans"
 import { ServicePhoto } from "./before-after"
 import { MorphLink, Rise, serviceImageBox, TLink, useEntrance, usePageMotion } from "./motion"
+import { RoofLayers } from "./layers"
 import { Materials } from "./materials"
 import { Process } from "./process"
 import { ContentButton, SectionTitle } from "./section"
@@ -32,6 +33,7 @@ export function Home() {
       <ServiceStrip />
       <ServiceArea />
       <Materials />
+      <RoofLayers />
       <PastWork />
       <Testimonials />
       <FaqSection />

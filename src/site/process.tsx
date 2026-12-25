@@ -4,15 +4,16 @@ import { stepCount, useContent } from "./content"
 import { edit, editing } from "./editing"
 import { ContentButton, SectionTitle } from "./section"
 
-/** How fast the drawing plays: 1 is the pace written below. */
-const SPEED = 2.4
+/** Seconds one side of a card takes to draw, and from one card's start to the next one's. */
+const SIDE = 0.27
+const NEXT = 0.62
 
 const steps = Array.from({ length: stepCount }, (_, i) => i)
 
 /**
  * How a job goes, in four cards. Each card's outline draws itself, its words come in, then an
  * arrow draws across to the next one. Side by side they play as one run; stacked, each card
- * plays as it is reached.
+ * plays as it is reached. Nothing starts until the whole card is on screen to be seen.
  */
 export function Process() {
   const { t } = useContent()
@@ -23,20 +24,26 @@ export function Process() {
     const mm = gsap.matchMedia()
     const draw = (card: Element) => {
       const q = gsap.utils.selector(card)
-      const tl = gsap.timeline({ defaults: { duration: 0.22, ease: "none" } })
-      tl.from(q("[data-edge=top]"), { scaleX: 0 })
-        .from(q("[data-edge=right]"), { scaleY: 0 })
-        .from(q("[data-edge=bottom]"), { scaleX: 0 })
-        .from(q("[data-edge=left]"), { scaleY: 0 })
+      const tl = gsap.timeline()
+      // two lines set off from the top left corner and meet at the bottom right one
+      tl.from(q("[data-edge=top]"), { scaleX: 0, duration: SIDE, ease: "power1.in" }, 0)
+        .from(q("[data-edge=left]"), { scaleY: 0, duration: SIDE, ease: "power1.in" }, 0)
+        .from(q("[data-edge=right]"), { scaleY: 0, duration: SIDE, ease: "power1.out" }, SIDE)
+        .from(q("[data-edge=bottom]"), { scaleX: 0, duration: SIDE, ease: "power1.out" }, SIDE)
         .from(
           q("[data-word]"),
-          { opacity: 0, y: 14, duration: 0.5, stagger: 0.07, ease: "power2.out" },
-          "-=0.2",
+          { opacity: 0, y: 14, duration: 0.35, stagger: 0.05, ease: "power2.out" },
+          SIDE,
         )
       if (q("[data-shaft]").length)
-        tl.from(q("[data-shaft]"), { scaleX: 0, duration: 0.25, ease: "power2.in" }, "-=0.25").from(
+        tl.from(
+          q("[data-shaft]"),
+          { scaleX: 0, duration: 0.2, ease: "power1.inOut" },
+          NEXT - 0.24,
+        ).from(
           q("[data-head]"),
-          { opacity: 0, x: -8, duration: 0.18, ease: "power2.out" },
+          { opacity: 0, x: -8, duration: 0.14, ease: "power2.out" },
+          NEXT - 0.08,
         )
       return tl
     }
@@ -49,16 +56,14 @@ export function Process() {
         const cards = Array.from(list.current!.children)
         if (m.conditions!.wide) {
           const run = gsap.timeline({
-            scrollTrigger: { trigger: list.current, start: "top 72%", once: true },
+            scrollTrigger: { trigger: list.current, start: "center 78%", once: true },
           })
-          cards.forEach((c) => run.add(draw(c), c === cards[0] ? 0 : "-=0.12"))
-          run.timeScale(SPEED)
+          cards.forEach((c, i) => run.add(draw(c), i * NEXT))
         } else
           cards.forEach((c) =>
             gsap
-              .timeline({ scrollTrigger: { trigger: c, start: "top 82%", once: true } })
-              .add(draw(c))
-              .timeScale(SPEED),
+              .timeline({ scrollTrigger: { trigger: c, start: "center 80%", once: true } })
+              .add(draw(c)),
           )
       },
     )
@@ -103,12 +108,12 @@ export function Process() {
               <span
                 aria-hidden
                 data-edge="bottom"
-                className={`${edge} inset-x-0 bottom-0 h-0.5 origin-right`}
+                className={`${edge} inset-x-0 bottom-0 h-0.5 origin-left`}
               />
               <span
                 aria-hidden
                 data-edge="left"
-                className={`${edge} inset-y-0 left-0 w-0.5 origin-bottom`}
+                className={`${edge} inset-y-0 left-0 w-0.5 origin-top`}
               />
               <span data-word aria-hidden className="font-display text-[4.5rem] leading-[0.85]">
                 {i + 1}

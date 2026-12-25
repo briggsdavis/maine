@@ -43,7 +43,7 @@ export function Materials() {
 const LAST = shingles.length - 1
 
 /** Unhurried at both ends, so cards glide out of the row and settle back into it. */
-const glide = "duration-[800ms] ease-[cubic-bezier(0.35,0,0.15,1)]"
+const glide = "duration-[480ms] ease-[cubic-bezier(0.35,0,0.15,1)]"
 
 /**
  * The cards are dealt one at a time onto a fanned out row. Pointing at one (or tapping it, or
@@ -84,7 +84,7 @@ function Deck() {
     // every card shows a strip this wide, except the last, which shows whole
     const strip = (r.width - (deck.current!.firstElementChild as HTMLElement).offsetWidth) / LAST
     const i = Math.max(0, Math.min(LAST, Math.floor((e.clientX - r.left) / strip)))
-    lift(i, e.pointerType === "mouse" ? 60 : 0)
+    lift(i, e.pointerType === "mouse" ? 36 : 0)
   }
 
   return (
@@ -93,7 +93,7 @@ function Deck() {
       {...locked("The shingle colors are not edited here.")}
       onPointerMove={point}
       onPointerDown={point}
-      onPointerLeave={(e) => e.pointerType === "mouse" && lift(null, 60)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && lift(null, 36)}
       className="relative mx-auto aspect-[4/3] w-full max-w-[820px] touch-pan-y sm:aspect-[16/9]"
     >
       {shingles.map((s, i) => {

@@ -1,5 +1,5 @@
 import gsap from "gsap"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { useAction, useMutation, useQuery } from "convex/react"
 import { play } from "cuelume"
@@ -37,7 +37,9 @@ export function AreaFinder({
   const finder = useAreaFinder()
   const { t } = useContent()
   return (
+    // the panel and the map come in as one piece, so their edges always line up
     <div
+      data-reveal
       {...locked("The address search works by itself. Draw the map under Service area.")}
       className={`grid gap-8 ${
         still
@@ -46,7 +48,6 @@ export function AreaFinder({
       } ${className}`}
     >
       <div
-        data-reveal
         data-stagger="0.06"
         className={`flex min-w-0 flex-col border ${tone === "dark" ? "border-cream/30" : "border-red-deep/30"} p-6 md:p-8 ${still ? "" : "md:col-span-4"}`}
       >
@@ -116,7 +117,6 @@ export function AreaFinder({
         </div>
       </div>
       <div
-        data-reveal
         className={`relative min-w-0 ${
           still ? "aspect-square self-start" : "h-[520px] md:col-span-8 md:h-auto"
         }`}
@@ -177,12 +177,7 @@ function SearchField({
                 : "border-red-deep/30 bg-red-deep/[0.04] placeholder:text-red-deep/40 focus:border-red"
             }`}
           />
-          <Button
-            size="sm"
-            tone={tone === "dark" ? "cream" : "red"}
-            arrow={false}
-            disabled={busy}
-          >
+          <Button size="sm" tone={tone === "dark" ? "cream" : "red"} arrow={false} disabled={busy}>
             Check
           </Button>
         </span>
@@ -249,18 +244,50 @@ type ExpandCtl = { expanded: boolean; open: () => void; close: () => void }
 type Box = { x: number; y: number; w: number; h: number }
 
 /**
- * Keeps its content in a fixed layer that tracks the slot in the page, so it can morph out to
- * the middle of the screen and back. Rendered into <body> because the section is
- * transformed by parallax, which would trap a fixed element.
+ * Holds its content in the page, and morphs it out to the middle of the screen and back. While
+ * small it is an ordinary part of the page, so it scrolls exactly with what is around it. To
+ * expand, its element is moved into <body>, because the section is transformed by parallax,
+ * which would trap a fixed element. It is the same element throughout, so the map keeps its state.
  */
 function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
   const slot = useRef<HTMLDivElement>(null)
-  const frame = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<"small" | "big" | "closing">("small")
-  const mode = useRef<"follow" | "anim" | "big">("follow")
+  const mode = useRef<"small" | "anim" | "big">("small")
   const box = useRef<Box>({ x: 0, y: 0, w: 0, h: 0 })
-  const [host, setHost] = useState<HTMLElement | null>(null)
-  useEffect(() => setHost(document.body), [])
+  const [frame, setFrame] = useState<HTMLElement | null>(null)
+  const lifted = phase !== "small"
+
+  useEffect(() => {
+    const el = document.createElement("div")
+    el.dataset.theme = "dark"
+    setFrame(el)
+    return () => el.remove()
+  }, [])
+
+  const place = () => {
+    if (!frame) return
+    const b = box.current
+    frame.style.transform = `translate(${b.x}px, ${b.y}px)`
+    frame.style.width = `${b.w}px`
+    frame.style.height = `${b.h}px`
+  }
+
+  useLayoutEffect(() => {
+    if (!frame) return
+    const focused = document.activeElement
+    if (lifted) {
+      frame.className = "fixed left-0 top-0 z-[70] overflow-hidden shadow-2xl"
+      place()
+      document.body.append(frame)
+    } else {
+      frame.className = "absolute inset-0 overflow-hidden"
+      frame.removeAttribute("style")
+      slot.current!.append(frame)
+    }
+    // moving an element drops the keyboard's place in it
+    if (focused instanceof HTMLElement && frame.contains(focused))
+      focused.focus({ preventScroll: true })
+  }, [frame, lifted])
 
   const target = (): Box => {
     // a square like the map itself, so all of it can be seen at once; taller on phones
@@ -275,40 +302,33 @@ function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
     return { x: b.left, y: b.top, w: b.width, h: b.height }
   }
 
+  // stay centered if the window changes size while expanded
   useEffect(() => {
-    if (!host) return
-    const tick = () => {
-      const f = frame.current
-      const s = slot.current
-      if (!f || !s) return
-      if (mode.current === "follow") {
-        Object.assign(box.current, slotBox())
-        // mirror the slot's reveal and page-exit fades
-        f.style.opacity = getComputedStyle(s.parentElement!).opacity
-      } else if (mode.current === "big") Object.assign(box.current, target())
-      const b = box.current
-      f.style.transform = `translate(${b.x}px, ${b.y}px)`
-      f.style.width = `${b.w}px`
-      f.style.height = `${b.h}px`
+    const onResize = () => {
+      if (mode.current !== "big") return
+      Object.assign(box.current, target())
+      place()
     }
-    gsap.ticker.add(tick)
-    return () => gsap.ticker.remove(tick)
-  }, [host])
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  })
 
   const open = () => {
-    if (mode.current !== "follow") return
+    if (mode.current !== "small") return
     mode.current = "anim"
+    Object.assign(box.current, slotBox())
     setPhase("big")
     setScrollLocked(true)
     gsap.to(box.current, {
       ...target(),
       duration: 0.9,
       ease: "expo.inOut",
+      onUpdate: place,
       onComplete: () => void (mode.current = "big"),
     })
   }
   const close = () => {
-    if (mode.current === "follow") return
+    if (mode.current === "small") return
     mode.current = "anim"
     setPhase("closing")
     gsap.killTweensOf(box.current)
@@ -316,8 +336,9 @@ function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
       ...slotBox(),
       duration: 0.8,
       ease: "expo.inOut",
+      onUpdate: place,
       onComplete: () => {
-        mode.current = "follow"
+        mode.current = "small"
         setPhase("small")
         setScrollLocked(false)
       },
@@ -329,34 +350,24 @@ function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
     window.addEventListener("keydown", onKey)
     return () => {
       window.removeEventListener("keydown", onKey)
-      if (mode.current !== "follow") setScrollLocked(false)
+      if (mode.current !== "small") setScrollLocked(false)
     }
   })
 
-  const lifted = phase !== "small"
   return (
     <>
       <div ref={slot} className="absolute inset-0" />
-      {host &&
+      {frame &&
         createPortal(
-          <>
-            <div
-              onClick={close}
-              className={`fixed inset-0 z-[65] bg-black/55 backdrop-blur-[2px] transition-opacity duration-700 ${
-                phase === "big" ? "opacity-100" : "pointer-events-none opacity-0"
-              }`}
-            />
-            <div
-              ref={frame}
-              data-theme="dark"
-              style={{ opacity: 0 }}
-              className={`fixed left-0 top-0 overflow-hidden ${lifted ? "z-[70] shadow-2xl" : "z-20"}`}
-            >
-              {children({ expanded: phase === "big", open, close })}
-            </div>
-          </>,
-          host,
+          <div
+            onClick={close}
+            className={`fixed inset-0 z-[65] bg-black/55 backdrop-blur-[2px] transition-opacity duration-700 ${
+              phase === "big" ? "opacity-100" : "pointer-events-none opacity-0"
+            }`}
+          />,
+          document.body,
         )}
+      {frame && createPortal(children({ expanded: phase === "big", open, close }), frame)}
     </>
   )
 }
