@@ -158,10 +158,10 @@ export function Dropdown({
             viewBox="0 0 12 12"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.2"
-            className={`h-3 w-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+            strokeWidth="3.4"
+            className={`h-4 w-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
           >
-            <path d="M6 1v9.5M2 6.5l4 4 4-4" />
+            <path d="M6 0v9M1.6 5 6 9.4 10.4 5" />
           </svg>
         </span>
       </button>

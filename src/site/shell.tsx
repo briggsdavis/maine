@@ -105,11 +105,11 @@ export function ButtonInner({
             viewBox="0 0 12 12"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.2"
-            className="h-3 w-3"
+            strokeWidth="3.4"
+            className={size === "sm" ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"}
             aria-hidden
           >
-            <path d="M1 6h9.5M6.5 2l4 4-4 4" />
+            <path d="M0 6h9M5 1.6 9.4 6 5 10.4" />
           </svg>
         </span>
       )}
@@ -591,14 +591,14 @@ export function Arrow({
 }) {
   return (
     <svg
-      viewBox="0 0 20 12"
+      viewBox="0 0 26 20"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.4"
-      className={`h-3 w-5 ${dir === "left" ? "rotate-180" : ""} ${className}`}
+      strokeWidth="5.6"
+      className={`h-6 w-[31px] ${dir === "left" ? "rotate-180" : ""} ${className}`}
       aria-hidden
     >
-      <path d="M0 6h18M13 1l5 5-5 5" />
+      <path d="M0 10h20M13 2.5 20.5 10 13 17.5" />
     </svg>
   )
 }

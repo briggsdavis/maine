@@ -1,23 +1,53 @@
 import * as d3 from "d3"
 import { tile as d3tile } from "d3-tile"
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
-/* Downtown Pittsburgh, and the 20 mile radius the map is held to. */
+/* Downtown Pittsburgh, and how far the map reaches from it: 2.5 hours at highway speed. */
 export const PGH: [number, number] = [-79.9959, 40.4406]
-const RADIUS_DEG = (20 * 1.609344) / 111.32
+const REACH = 150
+const EARTH = 3958.76 // miles
 
 export type Poly = number[][] // ring of [lon, lat]
+export type Circle = { center: number[]; miles: number }
+/** One piece of the service area: a hand drawn outline, or a circle. */
+export type Shape = Poly | Circle
 export type Pin = { lon: number; lat: number }
 
-/** Point in polygon on lon/lat, fine at city scale. */
-export function insideArea(polygons: Poly[], p: Pin) {
-  return polygons.some(
-    (poly) => poly.length > 2 && d3.polygonContains(poly as [number, number][], [p.lon, p.lat]),
+export const isCircle = (s: Shape): s is Circle => !Array.isArray(s)
+
+const milesBetween = (a: number[], b: number[]) =>
+  d3.geoDistance(a as [number, number], b as [number, number]) * EARTH
+
+/** The point this many miles from another, heading `bearing` radians clockwise from north. */
+function travel([lon, lat]: number[], miles: number, bearing: number): [number, number] {
+  const rad = Math.PI / 180
+  const d = miles / EARTH
+  const sin = Math.sin(lat * rad) * Math.cos(d) + Math.cos(lat * rad) * Math.sin(d) * Math.cos(bearing)
+  const east = Math.atan2(
+    Math.sin(bearing) * Math.sin(d) * Math.cos(lat * rad),
+    Math.cos(d) - Math.sin(lat * rad) * sin,
+  )
+  return [lon + east / rad, Math.asin(sin) / rad]
+}
+
+/** The outline of a shape as [lon, lat] points. */
+const ringOf = (s: Shape) =>
+  (isCircle(s) ? d3.range(120).map((i) => travel(s.center, s.miles, (i * Math.PI) / 60)) : s) as [
+    number,
+    number,
+  ][]
+
+/** Whether a point is in any of the shapes. */
+export function insideArea(shapes: Shape[], p: Pin) {
+  return shapes.some((s) =>
+    isCircle(s)
+      ? milesBetween(s.center, [p.lon, p.lat]) <= s.miles
+      : s.length > 2 && d3.polygonContains(s as [number, number][], [p.lon, p.lat]),
   )
 }
 
 /** Starting zone shown until an admin saves one. */
-export const defaultArea: Poly[] = [
+export const defaultArea: Shape[] = [
   [
     [-80.13, 40.55],
     [-79.95, 40.6],
@@ -36,41 +66,95 @@ const unit = d3
   .scale(1 / (2 * Math.PI))
   .translate([0, 0])
 const world = (lon: number, lat: number) => unit([lon, lat]) as [number, number]
-const circle = d3.geoCircle().center(PGH).radius(RADIUS_DEG)().coordinates[0] as [number, number][]
-const circleWorld = circle.map(([lon, lat]) => world(lon, lat))
-const [[bx0, by0], [bx1, by1]] = [
-  [d3.min(circleWorld, (p) => p[0])!, d3.min(circleWorld, (p) => p[1])!],
-  [d3.max(circleWorld, (p) => p[0])!, d3.max(circleWorld, (p) => p[1])!],
-]
+
+/* The map is a square with downtown in the middle. */
+const [cx, cy] = world(...PGH)
+const half = world(travel(PGH, REACH, Math.PI / 2)[0], PGH[1])[0] - cx
+const [bx0, by0, bx1, by1] = [cx - half, cy - half, cx + half, cy + half]
+
+/** Whether a point is on the map at all. */
+export const onMap = (p: Pin) => {
+  const [x, y] = world(p.lon, p.lat)
+  return x > bx0 && x < bx1 && y > by0 && y < by1
+}
+
+type View = { k: number; center: [number, number] }
+
+/** The closest view that has all of these points in it with some room around them. */
+function viewOf(points: [number, number][], w: number, h: number): View {
+  const [x0 = cx, x1 = cx] = d3.extent(points, (p) => p[0])
+  const [y0 = cy, y1 = cy] = d3.extent(points, (p) => p[1])
+  const room = 1.3
+  const minK = Math.max(w, h) / (2 * half)
+  const k = Math.max(
+    minK,
+    Math.min(w / ((x1 - x0) * room || 1e-9), h / ((y1 - y0) * room || 1e-9), 256 * 2 ** 13),
+  )
+  // kept from running off the edge of the map
+  const hold = (v: number, mid: number, px: number) =>
+    Math.max(mid - half + px / 2 / k, Math.min(mid + half - px / 2 / k, v))
+  return { k, center: [hold((x0 + x1) / 2, cx, w), hold((y0 + y1) / 2, cy, h)] }
+}
+
+/** The view a map starts on: the whole service area, stretched to reach a pin outside it. */
+function startView(shapes: Shape[], pin: Pin | null | undefined, w: number, h: number): View {
+  const area = (shapes.length ? shapes : [{ center: PGH, miles: 20 }]).flatMap((s) =>
+    ringOf(s).map(([lon, lat]) => world(lon, lat)),
+  )
+  const view = viewOf(area, w, h)
+  if (!pin || !onMap(pin)) return view
+  const [x, y] = world(pin.lon, pin.lat)
+  const seen =
+    Math.abs(x - view.center[0]) * view.k < w / 2 - 12 &&
+    Math.abs(y - view.center[1]) * view.k < h / 2 - 12
+  return seen ? view : viewOf([...area, [x, y]], w, h)
+}
+
+const toTransform = ({ k, center }: View, w: number, h: number) =>
+  d3.zoomIdentity
+    .translate(w / 2, h / 2)
+    .scale(k)
+    .translate(-center[0], -center[1])
+
 const MAX_K = 256 * 2 ** 18
 
 /* Esri street map in its normal colours: free, no key, needs the credit line. */
 const streetUrl = (x: number, y: number, z: number) =>
   `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`
 
+const OVERVIEW = 6 // zoom level
+/* The whole square in a few coarse tiles, kept under the sharp ones so the map is never blank. */
+const overview = ((z) => {
+  const [x0, x1, y0, y1] = [bx0, bx1, by0, by1].map((v) => Math.floor((v + 0.5) * 2 ** z))
+  return d3.cross(d3.range(x0, x1 + 1), d3.range(y0, y1 + 1), (x, y) => [x, y, z])
+})(OVERVIEW)
+
 type Props = {
-  polygons: Poly[]
+  shapes: Shape[]
   pin?: Pin | null
   popup?: ReactNode
   /** Map clicked (not dragged) at this point. */
   onPick?: (p: Pin) => void
-  /** Turns on drawing: click to add corners, drag corners to move them. */
+  /** Turns on drawing: click to add corners or place a circle, drag handles to adjust. */
   edit?: {
+    /** The next click puts down the middle of a circle. */
+    placing: boolean
+    onPlace: (c: Circle) => void
     draft: Poly | null
     selected: number | null
     onDraft: (d: Poly | null) => void
-    onPolygons: (p: Poly[]) => void
+    onShapes: (s: Shape[]) => void
     onSelect: (i: number | null) => void
   }
   /** One finger moves the map. Otherwise it scrolls the page and two fingers move the map. */
   captureTouch?: boolean
-  /** Holds the map zoomed out on the whole area: no panning, zooming or clicking. */
+  /** Holds the map on the whole service area: it can be clicked, but not panned or zoomed. */
   still?: boolean
   className?: string
 }
 
 export function ZoneMap({
-  polygons,
+  shapes,
   pin,
   popup,
   onPick,
@@ -91,13 +175,20 @@ export function ZoneMap({
   const captureRef = useRef(captureTouch)
   captureRef.current = captureTouch
   const lastSize = useRef({ w: 0, h: 0 })
+  const startRef = useRef((w: number, h: number) => startView(shapes, pin, w, h))
+  startRef.current = (w, h) => startView(shapes, pin, w, h)
+  const touched = useRef(false)
+  const maskId = useId()
   const stillRef = useRef(still)
   stillRef.current = still
   // the view the map had when it was last told to hold still, to ease out from as it shrinks
   const wasStill = useRef(still)
   const leaving = useRef<{ at: number; k: number; center: [number, number] } | null>(null)
+  const shapesKey = JSON.stringify(shapes)
+  const shown = useRef(shapesKey)
   useEffect(() => {
-    if (still && !wasStill.current && svgRef.current) {
+    // back from being expanded, or a pin has come or gone that the view has to make room for
+    if (still && svgRef.current && lastSize.current.w) {
       const now = d3.zoomTransform(svgRef.current)
       const { w, h } = lastSize.current
       leaving.current = {
@@ -115,21 +206,21 @@ export function ZoneMap({
         leaving.current = null
       }
     }
-  }, [still])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still, pin?.lon, pin?.lat])
 
-  /** Shows the whole 20 mile circle, or a step on the way back out to it. */
+  /** Shows the whole service area, or a step on the way back to it. */
   const holdStill = () => {
     const { w, h } = lastSize.current
     if (!zoomRef.current || !w || !h) return
-    const minK = Math.max(w / (bx1 - bx0), h / (by1 - by0))
-    let center: [number, number] = [(bx0 + bx1) / 2, (by0 + by1) / 2]
-    let k = minK
+    const goal = startRef.current(w, h)
+    let { k, center } = goal
     const from = leaving.current
     const p = from ? Math.min(1, (performance.now() - from.at) / 700) : 1
     if (from && p < 1) {
-      k = from.k * (minK / from.k) ** d3.easeCubicInOut(p)
+      k = from.k * (goal.k / from.k) ** d3.easeCubicInOut(p)
       // tied to the zoom, so the view pulls straight back instead of sweeping sideways
-      const u = from.k === minK ? p : (1 / k - 1 / from.k) / (1 / minK - 1 / from.k)
+      const u = Math.abs(goal.k / from.k - 1) < 0.01 ? p : (1 / k - 1 / from.k) / (1 / goal.k - 1 / from.k)
       center = [
         from.center[0] + (center[0] - from.center[0]) * u,
         from.center[1] + (center[1] - from.center[1]) * u,
@@ -137,11 +228,38 @@ export function ZoneMap({
     } else leaving.current = null
     d3.select(svgRef.current!).call(
       zoomRef.current.transform,
-      d3.zoomIdentity
-        .translate(w / 2, h / 2)
-        .scale(k)
-        .translate(-center[0], -center[1]),
+      toTransform({ k, center }, w, h),
     )
+  }
+
+  // the saved area arrives after the first look at the map: show all of it, unless already moved
+  useEffect(() => {
+    if (shown.current === shapesKey) return
+    shown.current = shapesKey
+    const { w, h } = lastSize.current
+    if (!zoomRef.current || !w || editRef.current) return
+    if (stillRef.current) holdStill()
+    else if (!touched.current)
+      d3.select(svgRef.current!).call(
+        zoomRef.current.transform,
+        toTransform(startRef.current(w, h), w, h),
+      )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shapesKey])
+
+  /** Admin buttons: glide out to the whole map, or in to what has been drawn. */
+  const show = (what: "map" | "area") => {
+    const { w, h } = lastSize.current
+    if (!zoomRef.current || !w) return
+    const view =
+      what === "area"
+        ? startRef.current(w, h)
+        : viewOf([[bx0, by0], [bx1, by1]], w, h)
+    d3.select(svgRef.current!)
+      .transition()
+      .duration(700)
+      .ease(d3.easeCubicInOut)
+      .call(zoomRef.current.transform, toTransform(view, w, h))
   }
 
   useLayoutEffect(() => {
@@ -152,7 +270,7 @@ export function ZoneMap({
     return () => ro.disconnect()
   }, [])
 
-  // zoom and pan, held inside the 20 mile circle. Created once; on resize the view keeps its centre.
+  // zoom and pan, held inside the square. Created once; on resize the view keeps its centre.
   useEffect(() => {
     const { w, h } = size
     if (!w || !h) return
@@ -176,7 +294,10 @@ export function ZoneMap({
             !(e as MouseEvent).button &&
             (e.type !== "touchstart" || captureRef.current || (e as TouchEvent).touches.length > 1),
         )
-        .on("zoom", (e) => setT(e.transform))
+        .on("zoom", (e) => {
+          if (e.sourceEvent) touched.current = true
+          setT(e.transform)
+        })
       zoomRef.current = zoom
       svg.call(zoom).on("dblclick.zoom", null)
     }
@@ -186,22 +307,16 @@ export function ZoneMap({
     ])
     lastSize.current = { w, h }
     if (stillRef.current) return holdStill()
-    let center: [number, number]
-    let k: number
-    if (!prev.w) {
-      center = world(...PGH)
-      k = Math.min(minK * 1.35, MAX_K)
-    } else {
+    let { k, center } = startRef.current(w, h)
+    if (prev.w) {
       center = current.invert([prev.w / 2, prev.h / 2]) as [number, number]
       k = Math.max(current.k, minK)
     }
     svg.call(
       zoom.transform,
-      d3.zoomIdentity
-        .translate(w / 2, h / 2)
-        .scale(k)
-        .translate(-center[0], -center[1]),
+      toTransform({ k, center }, w, h),
     )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size])
 
   useEffect(() => () => void d3.select(svgRef.current).on(".zoom", null), [])
@@ -242,35 +357,54 @@ export function ZoneMap({
   const ringPath = (pts: [number, number][], close = true) =>
     pts.length ? `M${pts.map((p) => p.join(",")).join("L")}${close ? "Z" : ""}` : ""
 
+  // While the zoom is changing, keep the tiles already there: asking for every level on the way
+  // would leave the ones it stops on waiting in line. Panning loads as it goes.
+  const [settled, setSettled] = useState(t)
+  if (settled !== t && settled.k === t.k) setSettled(t)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(t), 120)
+    return () => clearTimeout(timer)
+  }, [t])
   const tiles = useMemo(() => {
-    if (!size.w) return null
-    return d3tile().size([size.w, size.h]).scale(t.k).translate([t.x, t.y]).clampX(false)()
-  }, [t, size])
+    if (!size.w || settled === d3.zoomIdentity) return []
+    const { k, x, y } = settled
+    return d3tile().size([size.w, size.h]).scale(k).translate([x, y]).clampX(false)()
+  }, [settled, size])
 
-  const mask = `M0,0H${size.w}V${size.h}H0Z` + ringPath(circle.map(([lo, la]) => px(lo, la)))
+  const outlines = shapes.map((s) => ringPath(ringOf(s).map(([lo, la]) => px(lo, la))))
+  const drawing = !!edit && (!!edit.draft || edit.placing)
 
   const onClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (still || (e.target as Element).closest("[data-handle], [data-zone]")) return
+    // letting go of a handle, or a click that a shape has already answered
+    if ((e.target as Element).closest("[data-handle], [data-zone]")) return
     const r = svgRef.current!.getBoundingClientRect()
     const p = toLonLat(e.clientX - r.left, e.clientY - r.top)
     const ed = editRef.current
     if (ed) {
-      if (ed.draft) ed.onDraft([...ed.draft, [p.lon, p.lat]])
+      if (ed.placing) {
+        // starts at about a sixth of the view across, then gets dragged or typed to size
+        const edge = toLonLat(e.clientX - r.left + size.w / 6, e.clientY - r.top)
+        const miles = milesBetween([p.lon, p.lat], [edge.lon, edge.lat])
+        ed.onPlace({
+          center: [p.lon, p.lat],
+          miles: Math.max(1, Math.min(REACH, Math.round(miles))),
+        })
+      } else if (ed.draft) ed.onDraft([...ed.draft, [p.lon, p.lat]])
       else ed.onSelect(null)
       return
     }
     pickRef.current?.(p)
   }
 
-  // drag a corner of a saved zone (index >= 0) or of the draft (-1)
-  const startDrag = (zone: number, vertex: number) => (e: React.PointerEvent) => {
+  // drag a corner of a saved zone (index >= 0) or of the draft (-1), or a circle by its middle or edge
+  const startDrag = (zone: number, vertex: number | "middle" | "edge") => (e: React.PointerEvent) => {
     e.stopPropagation()
     const ed = editRef.current
     if (!ed) return
     if (zone === -1 && vertex === 0 && ed.draft && ed.draft.length >= 3) {
-      ed.onPolygons([...polygons, ed.draft])
+      ed.onShapes([...shapes, ed.draft])
       ed.onDraft(null)
-      ed.onSelect(polygons.length)
+      ed.onSelect(shapes.length)
       return
     }
     const target = e.currentTarget as Element
@@ -282,10 +416,15 @@ export function ZoneMap({
       if (zone === -1 && cur.draft) {
         cur.onDraft(cur.draft.map((pt, i) => (i === vertex ? [p.lon, p.lat] : pt)))
       } else {
-        cur.onPolygons(
-          polygons.map((poly, zi) =>
-            zi === zone ? poly.map((pt, i) => (i === vertex ? [p.lon, p.lat] : pt)) : poly,
-          ),
+        const at = [p.lon, p.lat]
+        cur.onShapes(
+          shapes.map((s, zi) => {
+            if (zi !== zone) return s
+            if (!isCircle(s)) return s.map((pt, i) => (i === vertex ? at : pt))
+            if (vertex === "middle") return { ...s, center: at }
+            const miles = Math.round(milesBetween(s.center, at) * 10) / 10
+            return { ...s, miles: Math.max(0.5, Math.min(REACH, miles)) }
+          }),
         )
       }
     }
@@ -312,49 +451,56 @@ export function ZoneMap({
         onClick={onClick}
         className={`block select-none ${captureTouch ? "touch-none" : still ? "" : "touch-pan-y"}`}
       >
-        {tiles &&
-          ([[streetUrl, {}]] as const).map(([url, style], li) => (
-            <g key={li} style={style}>
-              {tiles.map(([x, y, z]) => {
-                const n = 2 ** z
-                const wx = ((x % n) + n) % n
-                return (
-                  <image
-                    key={`${x}-${y}-${z}`}
-                    href={url(wx, y, z)}
-                    x={(x + tiles.translate[0]) * tiles.scale}
-                    y={(y + tiles.translate[1]) * tiles.scale}
-                    width={tiles.scale + 0.5}
-                    height={tiles.scale + 0.5}
-                  />
-                )
-              })}
+        {[...(size.w ? overview : []), ...tiles.filter((tile) => tile[2] !== OVERVIEW)].map(([x, y, z]) => {
+          const n = 2 ** z
+          const [left, top] = t.apply([x / n - 0.5, y / n - 0.5])
+          return (
+            <image
+              key={`${x}-${y}-${z}`}
+              href={streetUrl(((x % n) + n) % n, y, z)}
+              x={left}
+              y={top}
+              width={t.k / n + 0.5}
+              height={t.k / n + 0.5}
+            />
+          )
+        })}
+
+        {edit ? (
+          outlines.map((d, zi) => (
+            <path
+              key={zi}
+              data-zone
+              d={d}
+              fill="#930001"
+              fillOpacity={edit.selected === zi ? 0.22 : 0.13}
+              stroke="#930001"
+              strokeWidth={edit.selected === zi ? 3 : 2}
+              onClick={() => edit.onSelect(zi)}
+              className={drawing ? "pointer-events-none" : "cursor-pointer"}
+            />
+          ))
+        ) : (
+          // visitors see one shape: only the half of each line that lies outside every zone is kept
+          <g className="pointer-events-none">
+            <mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={size.w} height={size.h}>
+              <rect width={size.w} height={size.h} fill="#fff" />
+              {outlines.map((d, i) => (
+                <path key={i} d={d} fill="#000" />
+              ))}
+            </mask>
+            <g opacity={0.13}>
+              {outlines.map((d, i) => (
+                <path key={i} d={d} fill="#930001" />
+              ))}
             </g>
-          ))}
-
-        {/* outside the 20 mile radius */}
-        <path d={mask} fillRule="evenodd" fill="#4c1c0f" fillOpacity={0.28} />
-        <path
-          d={ringPath(circle.map(([lo, la]) => px(lo, la)))}
-          fill="none"
-          stroke="#4c1c0f"
-          strokeOpacity={0.5}
-          strokeDasharray="6 6"
-        />
-
-        {polygons.map((poly, zi) => (
-          <path
-            key={zi}
-            data-zone
-            d={ringPath(poly.map(([lo, la]) => px(lo, la)))}
-            fill="#930001"
-            fillOpacity={edit?.selected === zi ? 0.22 : 0.13}
-            stroke="#930001"
-            strokeWidth={edit?.selected === zi ? 3 : 2}
-            onClick={edit ? () => edit.onSelect(zi) : undefined}
-            className={edit ? "cursor-pointer" : "pointer-events-none"}
-          />
-        ))}
+            <g mask={`url(#${maskId})`}>
+              {outlines.map((d, i) => (
+                <path key={i} d={d} fill="none" stroke="#930001" strokeWidth={4.5} />
+              ))}
+            </g>
+          </g>
+        )}
 
         {edit?.draft && (
           <path
@@ -369,9 +515,59 @@ export function ZoneMap({
           />
         )}
 
+        {/* circles: the whole edge resizes, the middle moves it */}
+        {edit &&
+          !drawing &&
+          shapes.map((s, zi) => {
+            if (!isCircle(s)) return null
+            const [mx, my] = px(s.center[0], s.center[1])
+            const handle = "touch-none pointer-coarse:[r:11px]"
+            return (
+              <g key={zi} stroke="#930001" strokeWidth={2}>
+                <path
+                  data-handle
+                  d={outlines[zi]}
+                  fill="none"
+                  stroke="transparent"
+                  strokeWidth={16}
+                  pointerEvents="stroke"
+                  onPointerDown={startDrag(zi, "edge")}
+                  className="cursor-grab touch-none"
+                />
+                {[0, 1, 2, 3].map((q) => {
+                  const [x, y] = px(...travel(s.center, s.miles, (q * Math.PI) / 2))
+                  return (
+                    <circle
+                      key={q}
+                      data-handle
+                      cx={x}
+                      cy={y}
+                      r={6}
+                      fill="#e5d79a"
+                      onPointerDown={startDrag(zi, "edge")}
+                      className={`${q % 2 ? "cursor-ew-resize" : "cursor-ns-resize"} ${handle}`}
+                    />
+                  )
+                })}
+                <circle
+                  data-handle
+                  data-middle
+                  cx={mx}
+                  cy={my}
+                  r={6}
+                  fill="#930001"
+                  onPointerDown={startDrag(zi, "middle")}
+                  className={`cursor-move ${handle}`}
+                />
+              </g>
+            )
+          })}
+
         {edit &&
           [
-            ...polygons.map((poly, zi) => ({ poly, zi })),
+            ...(drawing ? [] : shapes).flatMap((s, zi) =>
+              isCircle(s) ? [] : [{ poly: s, zi }],
+            ),
             ...(edit.draft ? [{ poly: edit.draft, zi: -1 }] : []),
           ].flatMap(({ poly, zi }) =>
             poly.map(([lo, la], vi) => {
@@ -402,6 +598,21 @@ export function ZoneMap({
         )}
       </svg>
 
+      {edit && (
+        <div className="absolute right-4 top-4 flex bg-cream text-sm text-red-deep shadow-lg">
+          {(["map", "area"] as const).map((what) => (
+            <button
+              key={what}
+              data-cuelume-tap=""
+              onClick={() => show(what)}
+              className="px-4 py-2.5 transition-colors duration-300 hover:bg-red-bright hover:text-cream"
+            >
+              {what === "map" ? "Whole map" : "Fit zones"}
+            </button>
+          ))}
+        </div>
+      )}
+
       {pinXY && popup && (
         <div
           className="pointer-events-auto absolute z-10 w-64 -translate-x-1/2 -translate-y-full"
@@ -412,7 +623,9 @@ export function ZoneMap({
       )}
 
       {!captureTouch && !still && (
-        <p className="pointer-events-none absolute left-4 top-4 hidden max-w-[calc(100%-6rem)] bg-cream px-3 py-2 text-xs text-red-deep shadow-lg pointer-coarse:block">
+        <p
+          className={`pointer-events-none absolute left-4 ${edit ? "bottom-8" : "top-4"} hidden max-w-[calc(100%-6rem)] bg-cream px-3 py-2 text-xs text-red-deep shadow-lg pointer-coarse:block`}
+        >
           Use two fingers to move the map
         </p>
       )}

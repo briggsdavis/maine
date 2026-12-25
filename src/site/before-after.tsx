@@ -143,14 +143,14 @@ export function ServicePhoto({
             style={{ left: "var(--split)" }}
           >
             <svg
-              viewBox="0 0 20 12"
+              viewBox="0 0 22 14"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.4"
-              className="w-5"
+              strokeWidth="4"
+              className="w-8"
               aria-hidden
             >
-              <path d="M6 1.5L1.5 6 6 10.5M14 1.5L18.5 6 14 10.5" />
+              <path d="M8.4 1.8 3.2 7l5.2 5.2M13.6 1.8 18.8 7l-5.2 5.2" />
             </svg>
           </span>
         </div>

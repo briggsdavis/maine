@@ -91,7 +91,7 @@ export function Contact() {
                 </button>
               ))}
             </div>
-            <div className="mt-4 flex flex-col bg-red p-6 md:p-9">
+            <div data-reveal className="mt-4 flex flex-col bg-red p-6 md:p-9">
               {active.state === "sent" ? (
                 <div>
                   <h2 className="font-display text-[1.575rem]">Thank you</h2>
@@ -101,7 +101,6 @@ export function Contact() {
                 </div>
               ) : (
                 <form
-                  data-reveal
                   className="flex flex-1 flex-col [&>div:first-child]:flex-1 [&>div:first-child]:content-between"
                   onSubmit={(e) =>
                     kind === "inspection"

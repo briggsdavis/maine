@@ -2,7 +2,7 @@ import { useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { api } from "../../convex/_generated/api"
-import { defaultArea, insideArea, PGH, ZoneMap, type Poly } from "./map"
+import { defaultArea, insideArea, onMap, ZoneMap, type Shape } from "./map"
 import { Button } from "./shell"
 
 type Contact = NonNullable<FunctionReturnType<typeof api.contacts.list>>["contacts"][number]
@@ -16,7 +16,7 @@ const kinds = {
 const PAGE = 50
 
 /** Where a contact's job is against the service area as it is drawn right now. */
-function zoneOf(c: Contact, area: Poly[] | undefined): Zone {
+function zoneOf(c: Contact, area: Shape[] | undefined): Zone {
   if (!c.address && !c.zip) return "none"
   if (c.place === undefined || !area) return "looking"
   if (c.place === null) return "missing"
@@ -289,7 +289,7 @@ function Details({
 }: {
   contact: Contact
   zone: Zone
-  area: Poly[]
+  area: Shape[]
   onClose: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -297,12 +297,6 @@ function Details({
     const d = ref.current!
     if (!d.open) d.showModal()
   }, [])
-  // the map only reaches about 20 miles from downtown
-  const onMap =
-    c.place &&
-    Math.hypot((c.place.lon - PGH[0]) * Math.cos((PGH[1] * Math.PI) / 180), c.place.lat - PGH[1]) <
-      0.28
-
   return (
     <dialog
       ref={ref}
@@ -354,9 +348,9 @@ function Details({
           {c.message && <Row name="Message">{c.message}</Row>}
         </dl>
 
-        {c.place && onMap && (
+        {c.place && onMap(c.place) && (
           <div className="relative mt-6 aspect-square overflow-hidden" data-theme="dark">
-            <ZoneMap className="absolute inset-0" polygons={area} pin={c.place} still />
+            <ZoneMap className="absolute inset-0" shapes={area} pin={c.place} still />
           </div>
         )}
       </div>

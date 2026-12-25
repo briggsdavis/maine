@@ -15,7 +15,8 @@ type Tone = "light" | "dark"
 /**
  * The service area checker shared by the home page and the service area page: a panel with a
  * zip code search and an address search, beside the zone map (which can also be clicked). With
- * `still` the map is a square showing the whole area, and only moves once it is expanded.
+ * `still` the map is a square showing the whole area, and only moves once it is expanded. The
+ * expanded map has its own search along the top.
  */
 export function AreaFinder({
   className = "",
@@ -80,7 +81,7 @@ export function AreaFinder({
           check={(v) => (v.trim().length > 4 ? "" : "Enter a street and number.")}
           onSearch={(address) => finder.search(address)}
         />
-        <div data-stagger-item className="mt-auto pt-8 text-sm" aria-live="polite">
+        <div data-stagger-item className="mt-auto pt-8 text-[17px] leading-snug" aria-live="polite">
           {finder.status === "missing" && (
             <p>We could not find that. Try adding the street number and zip.</p>
           )}
@@ -95,7 +96,7 @@ export function AreaFinder({
           {/* the still map has no popup, so its button goes here */}
           {still && finder.status !== "missing" && finder.found && (
             <div className="mt-4">
-              <LinkButton to="/contact" size="sm" tone={tone === "dark" ? "cream" : "red"}>
+              <LinkButton to="/contact" size="md" tone={tone === "dark" ? "cream" : "red"}>
                 {finder.found.inside ? "Book inspection" : "Contact us"}
               </LinkButton>
             </div>
@@ -179,12 +180,65 @@ function SearchField({
   )
 }
 
+/** The search along the top of the expanded map: a zip code or an address in one box. */
+function MapSearch({ finder }: { finder: ReturnType<typeof useAreaFinder> }) {
+  const [value, setValue] = useState("")
+  const [error, setError] = useState("")
+  const q = value.trim()
+  const note =
+    error ||
+    (finder.status === "missing"
+      ? "We could not find that. Try adding the street number and zip."
+      : "")
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        const zip = /^\d+$/.test(q)
+        const problem = zip
+          ? q.length === 5
+            ? ""
+            : "Enter a 5 digit zip code."
+          : q.length > 4
+            ? ""
+            : "Enter a zip code or street address."
+        setError(problem)
+        if (!problem) void finder.search(q, zip ? `Zip ${q}` : undefined)
+      }}
+      className="absolute left-4 right-[4.5rem] top-4 z-20 max-w-[480px] bg-cream text-red-deep shadow-lg"
+    >
+      <div className="flex h-11 items-stretch">
+        <input
+          data-cuelume-type=""
+          aria-label="Zip code or street address"
+          placeholder="Zip or address"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="min-w-0 flex-1 bg-transparent px-4 text-base outline-none placeholder:text-red-deep/55"
+        />
+        <button
+          data-cuelume-tap=""
+          disabled={finder.status === "looking"}
+          className="bg-red-bright px-4 text-xs font-semibold uppercase tracking-[0.16em] text-cream transition-colors duration-300 hover:bg-red disabled:opacity-60 md:px-6"
+        >
+          Check
+        </button>
+      </div>
+      {note && (
+        <p aria-live="polite" className="border-t border-red-deep/20 px-4 py-2 text-sm">
+          {note}
+        </p>
+      )}
+    </form>
+  )
+}
+
 type ExpandCtl = { expanded: boolean; open: () => void; close: () => void }
 type Box = { x: number; y: number; w: number; h: number }
 
 /**
  * Keeps its content in a fixed layer that tracks the slot in the page, so it can morph out to
- * the middle of the screen at 80% size and back. Rendered into <body> because the section is
+ * the middle of the screen and back. Rendered into <body> because the section is
  * transformed by parallax, which would trap a fixed element.
  */
 function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
@@ -197,8 +251,11 @@ function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
   useEffect(() => setHost(document.body), [])
 
   const target = (): Box => {
-    const w = window.innerWidth < 768 ? window.innerWidth - 32 : window.innerWidth * 0.8
-    const h = window.innerHeight * 0.8
+    // a square like the map itself, so all of it can be seen at once; taller on phones
+    const phone = window.innerWidth < 768
+    const side = Math.min(window.innerWidth * 0.8, window.innerHeight * 0.88)
+    const w = phone ? window.innerWidth - 32 : side
+    const h = phone ? window.innerHeight * 0.8 : side
     return { x: (window.innerWidth - w) / 2, y: (window.innerHeight - h) / 2, w, h }
   }
   const slotBox = (): Box => {
@@ -297,7 +354,7 @@ type Found = { lon: number; lat: number; label: string; inside: boolean }
 /** Shared state for the map: where the client is looking and whether it is inside the zone. */
 function useAreaFinder() {
   const saved = useQuery(api.serviceArea.get)
-  const polygons = saved ?? defaultArea
+  const shapes = saved ?? defaultArea
   const geocode = useAction(api.serviceArea.geocode)
   const checked = useMutation(api.analytics.checked)
   // counted for the analytics tab: the result and zip only, never the address
@@ -308,7 +365,7 @@ function useAreaFinder() {
   const [status, setStatus] = useState<"idle" | "looking" | "missing">("idle")
 
   const settle = (p: { lon: number; lat: number }, label: string) => {
-    const inside = insideArea(polygons, p)
+    const inside = insideArea(shapes, p)
     setFound({ ...p, label, inside })
     play(inside ? "success" : "warning", { emphasis: "subtle" })
   }
@@ -326,7 +383,7 @@ function useAreaFinder() {
       }
       setStatus("idle")
       settle(hit, label ?? hit.label)
-      count(insideArea(polygons, hit) ? "inside" : "outside", /\b\d{5}$/.exec(hit.label)?.[0])
+      count(insideArea(shapes, hit) ? "inside" : "outside", /\b\d{5}$/.exec(hit.label)?.[0])
     } catch {
       setStatus("missing")
     }
@@ -335,7 +392,7 @@ function useAreaFinder() {
     setStatus("idle")
     settle(p, "Pinned location")
   }
-  return { polygons, found, status, search, pick, clear: () => setFound(null) }
+  return { shapes, found, status, search, pick, clear: () => setFound(null) }
 }
 
 function AreaMap({
@@ -354,7 +411,7 @@ function AreaMap({
         className="absolute inset-0"
         captureTouch={ctl.expanded}
         still={still}
-        polygons={finder.polygons}
+        shapes={finder.shapes}
         pin={found}
         onPick={finder.pick}
         popup={
@@ -391,6 +448,17 @@ function AreaMap({
           )
         }
       />
+      {ctl.expanded && <MapSearch finder={finder} />}
+      {/* on phones the panel with the answer is above the map, so a click on it answers here too */}
+      {still && found && (
+        <div className="absolute inset-x-0 bottom-0 bg-cream p-4 text-red-deep md:hidden">
+          <p className="text-base font-semibold leading-snug">
+            {found.inside
+              ? "You are inside our service area"
+              : "You are outside our service area, but call us anyway."}
+          </p>
+        </div>
+      )}
       <button
         data-cuelume-tap=""
         aria-label={ctl.expanded ? "Close map" : "Expand map"}
@@ -399,18 +467,18 @@ function AreaMap({
       >
         {ctl.expanded ? (
           <span className="relative h-4 w-4">
-            <span className="absolute left-0 top-1/2 h-px w-4 rotate-45 bg-current" />
-            <span className="absolute left-0 top-1/2 h-px w-4 -rotate-45 bg-current" />
+            <span className="absolute left-0 top-1/2 h-[3px] w-4 -translate-y-1/2 rotate-45 bg-current" />
+            <span className="absolute left-0 top-1/2 h-[3px] w-4 -translate-y-1/2 -rotate-45 bg-current" />
           </span>
         ) : (
           <svg
             viewBox="0 0 16 16"
-            className="h-4 w-4"
+            className="h-5 w-5"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.4"
+            strokeWidth="3"
           >
-            <path d="M10 2h4v4M6 14H2v-4M14 2 9.5 6.5M2 14l4.5-4.5" />
+            <path d="M8.5 2H14v5.5M7.5 14H2V8.5M14 2 9.2 6.8M2 14l4.8-4.8" />
           </svg>
         )}
       </button>

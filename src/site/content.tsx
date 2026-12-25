@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react"
 import { api } from "../../convex/_generated/api"
-import { areaPlaces, faqGroups, heroImage, metrics, type Faq } from "./data"
+import { faqGroups, heroImage, metrics, type Faq } from "./data"
 import { editing } from "./editing"
 import { Rise } from "./motion"
 
@@ -47,7 +47,8 @@ const defaults: Record<string, string> = {
   "home.area.button.label": "See service area",
   "home.area.button.to": "/service-area",
   "home.area.check.title": "Check your address",
-  "home.area.check.text": "Search by zip code or street address to see if we cover your home.",
+  "home.area.check.text": "Search by zip code or street address, or click your spot on the map.",
+  "home.area.places.title": "Places we operate in",
   "home.work.title": "Past work",
   "home.work.button.label": "See more projects",
   "home.work.button.to": "/past-work",
@@ -62,11 +63,6 @@ const defaults: Record<string, string> = {
 metrics.forEach((m, i) => {
   defaults[`home.metrics.${i}.value`] = m.value.toLocaleString("en-US") + m.suffix
   defaults[`home.metrics.${i}.label`] = m.label
-})
-areaPlaces.forEach((p, i) => {
-  defaults[`home.area.places.${i}.title`] = p.title
-  defaults[`home.area.places.${i}.text`] =
-    `We serve homes in ${p.towns.slice(0, -1).join(", ")} and ${p.towns.at(-1)}.`
 })
 /** Stand-ins, worded so nobody takes them for real reviews. Swap in real ones before launch. */
 export const reviewCount = 3

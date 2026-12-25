@@ -1,12 +1,13 @@
 import { ConvexError, v } from "convex/values"
 import { action, mutation, query } from "./_generated/server"
 import { AGENT, findAddress, findZip, withCity } from "./geocode"
+import { shape } from "./schema"
 
-const ring = v.array(v.array(v.number()))
+const isPoint = (pt: number[]) => pt.length === 2 && pt.every(Number.isFinite)
 
 export const get = query({
   args: {},
-  returns: v.union(v.null(), v.array(ring)),
+  returns: v.union(v.null(), v.array(shape)),
   handler: async (ctx) => {
     const row = await ctx.db.query("serviceArea").first()
     return row?.polygons ?? null
@@ -15,14 +16,18 @@ export const get = query({
 
 /** Saved from /admin. There is no login on purpose (requested); anyone who finds /admin can edit. */
 export const save = mutation({
-  args: { polygons: v.array(ring) },
+  args: { polygons: v.array(shape) },
   returns: v.null(),
   handler: async (ctx, { polygons }) => {
     if (polygons.length > 50) throw new ConvexError("Too many zones")
     for (const p of polygons) {
+      if (!Array.isArray(p)) {
+        if (!isPoint(p.center)) throw new ConvexError("Bad point")
+        if (!(p.miles >= 0.5 && p.miles <= 150)) throw new ConvexError("Bad circle size")
+        continue
+      }
       if (p.length < 3 || p.length > 500) throw new ConvexError("Each zone needs 3 to 500 points")
-      for (const pt of p)
-        if (pt.length !== 2 || !pt.every(Number.isFinite)) throw new ConvexError("Bad point")
+      if (!p.every(isPoint)) throw new ConvexError("Bad point")
     }
     const row = await ctx.db.query("serviceArea").first()
     if (row) await ctx.db.patch(row._id, { polygons })
@@ -31,8 +36,10 @@ export const save = mutation({
   },
 })
 
-/** Pittsburgh box (about 20 miles around downtown) used to keep geocoder results local. */
-const BOX = { west: -80.38, east: -79.62, south: 40.15, north: 40.73 }
+/** What the map covers, 150 miles each way from downtown; geocoder results stay inside it. */
+const BOX = { west: -82.85, east: -77.14, south: 38.27, north: 42.61 }
+const fromDowntown = (h: { lon: string; lat: string }) =>
+  Math.hypot((Number(h.lon) + 79.9959) * 0.76, Number(h.lat) - 40.4406)
 const inBox = (lon: number, lat: number) =>
   lon > BOX.west && lon < BOX.east && lat > BOX.south && lat < BOX.north
 
@@ -57,7 +64,7 @@ export const geocode = action({
 
     const url = new URL("https://nominatim.openstreetmap.org/search")
     url.searchParams.set("format", "json")
-    url.searchParams.set("limit", "1")
+    url.searchParams.set("limit", "10")
     url.searchParams.set("countrycodes", "us")
     url.searchParams.set("bounded", "1")
     url.searchParams.set("viewbox", `${BOX.west},${BOX.north},${BOX.east},${BOX.south}`)
@@ -65,6 +72,8 @@ export const geocode = action({
     const res = await fetch(url, { headers: AGENT })
     if (!res.ok) return null
     const hits = (await res.json()) as { lat: string; lon: string; display_name: string }[]
+    // the same street name turns up in many towns: an address means the nearest one to downtown
+    if (/^\d/.test(query)) hits.sort((a, b) => fromDowntown(a) - fromDowntown(b))
     const h = hits[0]
     if (!h) return null
     return {

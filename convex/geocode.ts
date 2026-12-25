@@ -47,6 +47,9 @@ export async function findAddress(address: string): Promise<(Spot & { zip: strin
   }))
 }
 
-/** Adds the city to an address that names neither it nor a local zip. */
-export const withCity = (q: string) =>
-  /pittsburgh|, ?pa\b|\b15\d{3}\b/i.test(q) ? q : `${q}, Pittsburgh, PA`
+/** Finishes an address that names no state or zip: with Pennsylvania if it has a town, else with Pittsburgh. */
+export function withCity(q: string) {
+  if (/\b(pa|oh|wv|md|ny|va|pennsylvania|ohio|virginia|maryland|new york)\W*$|.\b\d{5}(-\d{4})?\W*$/i.test(q))
+    return q
+  return /pittsburgh|,/i.test(q) ? `${q}, PA` : `${q}, Pittsburgh, PA`
+}

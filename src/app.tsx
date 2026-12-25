@@ -15,6 +15,7 @@ import {
   EchoTitle,
   TransitionProvider,
   usePageMotion,
+  PageFade,
   useScrollToTopOnRoute,
 } from "./site/motion.tsx"
 import { Footer } from "./site/footer.tsx"
@@ -59,6 +60,7 @@ function Pages() {
     return <main className="min-h-svh" />
   return (
     <main key={pathname}>
+      <PageFade />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/services" element={<ServicesPage />} />

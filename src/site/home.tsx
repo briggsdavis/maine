@@ -1,10 +1,11 @@
 import gsap from "gsap"
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { areaPlaces, faqs, metrics, pastWork, services } from "./data"
+import { faqs, metrics, pastWork, services } from "./data"
 import { Figure, Lines, useContent } from "./content"
 import { edit, editing, locked } from "./editing"
 import { FaqList } from "./faq"
 import { InspectionCard } from "./forms"
+import { Places } from "./places"
 import { drawings, Plan } from "./plans"
 import { ServicePhoto } from "./before-after"
 import { EchoTitle, MorphLink, Rise, serviceImageBox, TLink, usePageMotion } from "./motion"
@@ -97,7 +98,7 @@ function Hero() {
             <ContentButton id="home.hero.button2" tone="ghost" />
           </div>
         </div>
-        <div className="w-full max-w-[582px]">
+        <div data-reveal className="w-full max-w-[582px]">
           <InspectionCard />
         </div>
       </div>
@@ -188,15 +189,12 @@ function ServiceStrip() {
     <section
       ref={section}
       data-theme="dark"
-      className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red-bright pb-6 pt-24 text-cream md:pb-10 md:pt-[7.75rem]"
+      className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red-bright pb-6 pt-[5.5rem] text-cream md:pb-10 md:pt-[6.65rem]"
     >
       <Ridge flip className="-bottom-px left-0 h-[94%] w-[max(110%,900px)]" />
       <Plan drawing={drawings.roofPlan} className="right-[4vw] top-[9vh] w-[30vw] max-w-[480px]" />
       <Plan drawing={drawings.truss} className="bottom-[2vh] left-[3vw] w-[38vw] max-w-[620px]" />
-      <div
-        data-parallax-in="80"
-        className="flex flex-wrap items-end justify-between gap-6 px-6 md:px-12"
-      >
+      <div className="flex flex-wrap items-end justify-between gap-6 px-6 md:px-12">
         <SectionTitle id="home.services.title" on="red" />
         <div data-reveal className="mb-[0.735rem] md:mb-[1.54rem]">
           <ContentButton id="home.services.button" tone="cream" />
@@ -351,7 +349,7 @@ function ServiceArea() {
         drawing={drawings.elevation}
         className="right-[24vw] top-[2%] w-[27vw] max-w-[440px]"
       />
-      <Plan drawing={drawings.shingles} className="left-[16vw] top-[52%] w-[28vw] max-w-[480px]" />
+      <Plan drawing={drawings.shingles} className="left-[16vw] top-[37rem] w-[28vw] max-w-[480px]" />
       <Drift>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
@@ -369,25 +367,8 @@ function ServiceArea() {
           </div>
         </div>
         <AreaFinder still tone="dark" wording="home.area.check" className="mt-12" />
-        <ul data-stagger="0.1" className="mt-8 grid gap-6 md:grid-cols-2 md:gap-8 xl:grid-cols-4">
-          {areaPlaces.map((_, i) => (
-            <li key={i} data-stagger-item className="border border-cream/30 p-6">
-              <h3
-                {...edit(`home.area.places.${i}.title`, "line")}
-                className="font-display text-[1.4rem] leading-tight"
-              >
-                {t(`home.area.places.${i}.title`)}
-              </h3>
-              <p
-                {...edit(`home.area.places.${i}.text`)}
-                className="mt-3 whitespace-pre-line text-sm leading-relaxed opacity-80"
-              >
-                {t(`home.area.places.${i}.text`)}
-              </p>
-            </li>
-          ))}
-        </ul>
       </Drift>
+      <Places className="relative mt-14 md:mt-20" />
     </section>
   )
 }

@@ -43,6 +43,71 @@ type Go = (to: string) => boolean
 const TransitionCtx = createContext<Go>(() => false)
 let busy = false
 
+/**
+ * Keeps a still copy of the outgoing page on top while the new one appears underneath, then
+ * fades it away, so one page's background colours melt into the next one's. By now the old
+ * page's content has made its exit, so what is left to fade is mostly colour. The copy sits
+ * under the nav and under any photo flying between pages.
+ */
+let ghost: HTMLElement | null = null
+function fadeOldPage(to: string) {
+  const main = document.querySelector("main")
+  if (!main || editing) return
+  if (ghost) {
+    gsap.killTweensOf(ghost)
+    ghost.remove()
+  }
+  const layer = document.createElement("div")
+  layer.setAttribute("aria-hidden", "true")
+  layer.inert = true
+  Object.assign(layer.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "30",
+    overflow: "hidden",
+    pointerEvents: "none",
+    background: "var(--color-cream)",
+  })
+  // not a second <main>, so nothing looking for the page finds the copy
+  const page = document.createElement("div")
+  page.className = main.className
+  page.append(...(main.cloneNode(true) as HTMLElement).childNodes)
+  // a service photo flying back to its card shouldn't also be seen fading where it was
+  if (to === LISTING)
+    page
+      .querySelectorAll<HTMLElement>("[data-morph-slug]")
+      .forEach((el) => (el.style.visibility = "hidden"))
+  layer.append(page)
+  document.body.append(layer)
+  // scrolled rather than shifted, so parts that stick to the screen stay where they were
+  layer.scrollTop = window.scrollY
+  ghost = layer
+  gsap.to(layer, {
+    opacity: 0,
+    duration: 0.8,
+    ease: "power2.inOut",
+    onComplete: () => {
+      layer.remove()
+      if (ghost === layer) ghost = null
+    },
+  })
+}
+
+/**
+ * Goes first inside each page's <main>. As the page is taken away, by a link or by the browser's
+ * back button, this is the last look at it whole, so the copy that fades out is made here.
+ */
+export function PageFade() {
+  useLayoutEffect(() => {
+    const here = window.location.pathname
+    return () => {
+      const to = window.location.pathname
+      if (to !== here && !to.startsWith("/admin")) fadeOldPage(to)
+    }
+  }, [])
+  return null
+}
+
 export function TransitionProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -368,7 +433,6 @@ export function useScrollToTopOnRoute() {
  * - [data-reveal]      blocks fade and lift in
  * - [data-count]       numbers count up
  * - [data-parallax]    elements drift at a speed relative to scroll
- * - [data-parallax-in] elements rise by N px into place as their section arrives
  * - [data-stagger]     items marked [data-stagger-item] rise in turn; [data-line] rules draw in
  * Things that enter together are staggered in DOM order.
  */
@@ -394,25 +458,6 @@ export function usePageMotion() {
               trigger: p.parentElement ?? p,
               start: "top bottom",
               end: "bottom top",
-              scrub: true,
-            },
-          },
-        )
-      })
-
-      // a pinned section can't drift while held, so it rises into place as it arrives instead
-      q("[data-parallax-in]").forEach((p) => {
-        const by = parseFloat(p.dataset.parallaxIn || "80")
-        gsap.fromTo(
-          p,
-          { y: by },
-          {
-            y: 0,
-            ease: "none",
-            scrollTrigger: {
-              trigger: p.parentElement ?? p,
-              start: "top bottom",
-              end: "top top",
               scrub: true,
             },
           },
@@ -499,7 +544,21 @@ export function usePageMotion() {
       })
     }, el)
     requestAnimationFrame(() => ScrollTrigger.refresh())
-    return () => ctx.revert()
+    // lists that load late or fold open push down everything after them
+    let timer = 0
+    let height = el.offsetHeight
+    const watch = new ResizeObserver(() => {
+      if (el.offsetHeight === height) return
+      height = el.offsetHeight
+      clearTimeout(timer)
+      timer = window.setTimeout(() => ScrollTrigger.refresh(), 200)
+    })
+    watch.observe(el)
+    return () => {
+      watch.disconnect()
+      clearTimeout(timer)
+      ctx.revert()
+    }
   }, [])
   return root
 }

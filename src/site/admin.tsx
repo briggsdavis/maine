@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation } from "react-router"
 import { api } from "../../convex/_generated/api"
 import { Analytics } from "./admin-analytics"
 import { Contacts } from "./admin-contacts"
-import { defaultArea, ZoneMap, type Poly } from "./map"
+import { defaultArea, isCircle, ZoneMap, type Poly, type Shape } from "./map"
 import { Button, Logo } from "./shell"
 import { SiteEditor } from "./site-editor"
 
@@ -112,7 +112,8 @@ export function Admin() {
 function AreaEditor() {
   const saved = useQuery(api.serviceArea.get)
   const save = useMutation(api.serviceArea.save)
-  const [polygons, setPolygons] = useState<Poly[] | null>(null)
+  const [shapes, setShapes] = useState<Shape[] | null>(null)
+  const [placing, setPlacing] = useState(false)
   const [draft, setDraft] = useState<Poly | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [dirty, setDirty] = useState(false)
@@ -120,15 +121,15 @@ function AreaEditor() {
 
   // load once from the server, then edit locally until Save
   useEffect(() => {
-    if (saved !== undefined && polygons === null) setPolygons(saved ?? defaultArea)
-  }, [saved, polygons])
+    if (saved !== undefined && shapes === null) setShapes(saved ?? defaultArea)
+  }, [saved, shapes])
 
-  const change = (p: Poly[]) => {
-    setPolygons(p)
+  const change = (p: Shape[]) => {
+    setShapes(p)
     setDirty(true)
     setState("idle")
   }
-  const zones = polygons ?? []
+  const zones = shapes ?? []
 
   const finishDraft = () => {
     if (!draft || draft.length < 3) return
@@ -136,6 +137,8 @@ function AreaEditor() {
     setSelected(zones.length)
     setDraft(null)
   }
+
+  const picked = selected === null ? undefined : zones[selected]
 
   return (
     <div className="px-6 py-10 md:px-12">
@@ -145,17 +148,17 @@ function AreaEditor() {
             Service area editor
           </h1>
           <p className="mt-3 max-w-xl opacity-80">
-            Draw the areas you work in. Clients see them on the home page map and get told if their
-            address is inside.
+            Draw the areas you work in. Clients see them on the map and get told if their address is
+            inside. The towns and zip codes listed on the site fill in from here too.
           </p>
         </div>
         <div className="flex items-center gap-5">
           {state === "saved" && <span className="text-sm opacity-70">Saved</span>}
           {state === "error" && (
-            <span className="text-sm">Could not save. Check each zone has at least 3 corners.</span>
+            <span className="text-sm">Could not save. Please try again.</span>
           )}
           <Button
-            disabled={!dirty || !!draft || state === "saving"}
+            disabled={!dirty || !!draft || placing || state === "saving"}
             onClick={async () => {
               setState("saving")
               try {
@@ -178,7 +181,18 @@ function AreaEditor() {
         <aside className="space-y-6 md:col-span-3">
           <div className="border border-red-deep/25 p-5">
             <h2 className="font-semibold">Draw</h2>
-            {draft ? (
+            {placing ? (
+              <>
+                <p className="mt-2 text-sm opacity-75">
+                  Click the map where the middle of the circle should be.
+                </p>
+                <div className="mt-4">
+                  <Button tone="ghost" size="sm" arrow={false} onClick={() => setPlacing(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </>
+            ) : draft ? (
               <>
                 <p className="mt-2 text-sm opacity-75">
                   Click the map to add corners ({draft.length} so far). Click the first corner, or
@@ -205,23 +219,50 @@ function AreaEditor() {
             ) : (
               <>
                 <p className="mt-2 text-sm opacity-75">
-                  Start a new zone, then click the map to place its corners. Drag any corner to
-                  adjust it.
+                  Add a circle for a big area, or draw a shape corner by corner for a pocket. Use as
+                  many of each as you need.
                 </p>
-                <div className="mt-4">
+                <div className="mt-4 flex flex-wrap gap-5">
                   <Button
-                    className="px-4 py-2"
+                    size="sm"
+                    arrow={false}
+                    onClick={() => {
+                      setSelected(null)
+                      setPlacing(true)
+                    }}
+                  >
+                    Add circle
+                  </Button>
+                  <Button
+                    size="sm"
+                    arrow={false}
                     onClick={() => {
                       setSelected(null)
                       setDraft([])
                     }}
                   >
-                    New zone
+                    Draw shape
                   </Button>
                 </div>
               </>
             )}
           </div>
+
+          {picked && isCircle(picked) && (
+            <div className="border border-red-deep/25 p-5">
+              <h2 className="font-semibold">Circle size</h2>
+              <MilesField
+                key={selected}
+                miles={picked.miles}
+                onChange={(miles) =>
+                  change(zones.map((z, i) => (i === selected ? { ...picked, miles } : z)))
+                }
+              />
+              <p className="mt-3 text-sm opacity-75">
+                Or drag the edge of the circle. Drag its middle dot to move it.
+              </p>
+            </div>
+          )}
 
           <div className="border border-red-deep/25 p-5">
             <h2 className="font-semibold">Zones</h2>
@@ -234,8 +275,10 @@ function AreaEditor() {
                       selected === i ? "bg-red-bright text-cream" : "hover:bg-red/10"
                     }`}
                   >
-                    Zone {i + 1}
-                    <span className="opacity-70">{z.length} corners</span>
+                    {isCircle(z) ? "Circle" : "Shape"} {i + 1}
+                    <span className="opacity-70">
+                      {isCircle(z) ? `${z.miles} mile radius` : `${z.length} corners`}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -260,8 +303,9 @@ function AreaEditor() {
                 arrow={false}
                 disabled={!dirty}
                 onClick={() => {
-                  setPolygons(saved ?? defaultArea)
+                  setShapes(saved ?? defaultArea)
                   setDraft(null)
+                  setPlacing(false)
                   setSelected(null)
                   setDirty(false)
                 }}
@@ -273,18 +317,24 @@ function AreaEditor() {
         </aside>
 
         <div
-          className="relative h-[72vh] overflow-hidden md:col-span-9"
+          className="relative aspect-square w-full max-w-[84vh] self-start overflow-hidden md:col-span-9"
           data-theme="dark"
         >
-          {polygons && (
+          {shapes && (
             <ZoneMap
               className="absolute inset-0"
-              polygons={zones}
+              shapes={zones}
               edit={{
+                placing,
+                onPlace: (c) => {
+                  change([...zones, c])
+                  setSelected(zones.length)
+                  setPlacing(false)
+                },
                 draft,
                 selected,
                 onDraft: setDraft,
-                onPolygons: change,
+                onShapes: change,
                 onSelect: setSelected,
               }}
             />
@@ -292,5 +342,31 @@ function AreaEditor() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** The radius of a circle, typed in miles. */
+function MilesField({ miles, onChange }: { miles: number; onChange: (miles: number) => void }) {
+  // what is being typed, which may be empty or half a number; otherwise it follows the map
+  const [typing, setTyping] = useState<string | null>(null)
+  return (
+    <label className="mt-3 flex items-center gap-3 text-sm">
+      Radius
+      <input
+        type="number"
+        min={0.5}
+        max={150}
+        step="any"
+        value={typing ?? miles}
+        onChange={(e) => {
+          setTyping(e.target.value)
+          const n = Number(e.target.value)
+          if (n >= 0.5 && n <= 150) onChange(n)
+        }}
+        onBlur={() => setTyping(null)}
+        className="w-24 border border-red-deep/30 bg-red-deep/[0.04] px-3 py-2 text-base outline-none focus:border-red"
+      />
+      miles
+    </label>
   )
 }

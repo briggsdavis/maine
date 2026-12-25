@@ -11,6 +11,12 @@ export const place = v.union(
   }),
 )
 
+/** A zone: a drawn ring of [lon, lat] points, or a circle around one. */
+export const shape = v.union(
+  v.array(v.array(v.number())),
+  v.object({ center: v.array(v.number()), miles: v.number() }),
+)
+
 export default defineSchema({
   users: defineTable({}),
   inspections: defineTable({
@@ -22,9 +28,9 @@ export default defineSchema({
     service: v.string(),
     place: v.optional(place),
   }),
-  /** The drawn service area. One row; each polygon is a ring of [lon, lat] points. */
+  /** The service area. One row holding every zone, drawn or circle. */
   serviceArea: defineTable({
-    polygons: v.array(v.array(v.array(v.number()))),
+    polygons: v.array(shape),
   }),
   /** Site editor changes: one row per edited field, holding either its text or its image. */
   siteContent: defineTable({
