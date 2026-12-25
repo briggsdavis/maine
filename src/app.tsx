@@ -58,8 +58,7 @@ function Pages() {
   useHead()
   const { ready } = useContent()
   // wait a moment for edited wording rather than showing the old words and swapping them
-  if (!ready && ["/", "/faq", "/contact"].includes(pathname))
-    return <main className="min-h-svh" />
+  if (!ready && ["/", "/faq", "/contact"].includes(pathname)) return <main className="min-h-svh" />
   return (
     <main key={pathname}>
       <PageFade />
@@ -83,13 +82,15 @@ function Pages() {
 function Placeholder() {
   const root = usePageMotion()
   return (
-    <div
-      ref={root}
-      className="flex min-h-[80svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12"
-    >
-      <EchoTitle text="Coming soon" className="text-[2.625rem] md:text-[4.2rem]" />
-      <div data-reveal>
-        <LinkButton to="/">Back home</LinkButton>
+    <div ref={root} className="overflow-clip">
+      <div
+        data-leave
+        className="flex min-h-[80svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12"
+      >
+        <EchoTitle text="Coming soon" className="text-[2.625rem] md:text-[4.2rem]" />
+        <div data-reveal>
+          <LinkButton to="/">Back home</LinkButton>
+        </div>
       </div>
     </div>
   )

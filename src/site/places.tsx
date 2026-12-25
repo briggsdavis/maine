@@ -18,6 +18,13 @@ let loading: Promise<Region[]> | undefined
 const load = () =>
   (loading ??= import("./places.json").then((m) => m.default as unknown as Region[]))
 
+/** The middle of a zip code within the map's reach, from the site's own list. */
+export async function localZip(zip: string) {
+  const regions = await load()
+  const hit = regions.flatMap((r) => r.zips).find((z) => z[0] === zip)
+  return hit && { lon: hit[1], lat: hit[2], label: `Zip ${zip}` }
+}
+
 /** What of each big area lies inside the drawn service area. A place counts if its middle does. */
 function servedBy(shapes: Shape[], regions: Region[]): Served[] {
   const hit = new Set<Spot>()

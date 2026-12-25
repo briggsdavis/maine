@@ -249,8 +249,7 @@ function floatingCopy(img: HTMLElement, at: Box) {
 
 /* The way back: leaving a service page for the listing, its image flies into its own card there. */
 const LISTING = "/services"
-let returning: { clone: HTMLElement; slug: string; from: Box; finish: () => void } | null =
-  null
+let returning: { clone: HTMLElement; slug: string; from: Box; finish: () => void } | null = null
 /** How far down the listing was when a card was opened, to come back to the same view. */
 let leftAt = 0
 
@@ -451,7 +450,8 @@ export function useScrollToTopOnRoute() {
  * - [data-reveal]      blocks fade and lift in
  * - [data-count]       numbers count up
  * - [data-parallax]    elements drift at a speed relative to scroll
- * - [data-leave]       the end of a section: lags behind as it leaves, so the next slides over it
+ * - [data-leave]       the end of a section: lags behind as it leaves, so the next slides over it.
+ *                      Its parent clips it and holds the colour ([data-band] if the parent is pinned)
  * - [data-stagger]     items marked [data-stagger-item] rise in turn; [data-line] rules draw in
  * Things that enter together are staggered in DOM order.
  */
@@ -492,7 +492,7 @@ export function usePageMotion() {
             y: () => window.innerHeight * 0.32,
             ease: "none",
             scrollTrigger: {
-              trigger: p.parentElement,
+              trigger: p.closest("[data-band]") ?? p.parentElement,
               start: "bottom bottom",
               end: "bottom top",
               scrub: true,

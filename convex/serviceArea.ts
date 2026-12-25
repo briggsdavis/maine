@@ -43,7 +43,7 @@ const fromDowntown = (h: { lon: string; lat: string }) =>
 const inBox = (lon: number, lat: number) =>
   lon > BOX.west && lon < BOX.east && lat > BOX.south && lat < BOX.north
 
-/** Address or place to a point. US Census for street addresses, OpenStreetMap for everything else. */
+/** Address or place to a point; null if there is no such place, an error if the lookup itself fails. US Census for street addresses, OpenStreetMap for everything else. */
 export const geocode = action({
   args: { q: v.string() },
   returns: v.union(v.null(), v.object({ lon: v.number(), lat: v.number(), label: v.string() })),
@@ -52,7 +52,7 @@ export const geocode = action({
     if (!query) return null
 
     if (/^\d{5}$/.test(query)) {
-      return await findZip(query).catch(() => null)
+      return await findZip(query)
     }
 
     try {
@@ -70,7 +70,7 @@ export const geocode = action({
     url.searchParams.set("viewbox", `${BOX.west},${BOX.north},${BOX.east},${BOX.south}`)
     url.searchParams.set("q", query)
     const res = await fetch(url, { headers: AGENT })
-    if (!res.ok) return null
+    if (!res.ok) throw new Error(`Place lookup failed: ${res.status}`)
     const hits = (await res.json()) as { lat: string; lon: string; display_name: string }[]
     // the same street name turns up in many towns: an address means the nearest one to downtown
     if (/^\d/.test(query)) hits.sort((a, b) => fromDowntown(a) - fromDowntown(b))

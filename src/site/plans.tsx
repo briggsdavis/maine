@@ -237,7 +237,8 @@ const elevation: Drawing = {
     line([14, 306], [546, 306]),
     // windows and door
     ...[92, 408].map(
-      (x) => rect(x, 216, 60, 54) + line([x + 30, 216], [x + 30, 270]) + line([x, 243], [x + 60, 243]),
+      (x) =>
+        rect(x, 216, 60, 54) + line([x + 30, 216], [x + 30, 270]) + line([x, 243], [x + 60, 243]),
     ),
     rect(260, 222, 40, 84),
     ...dim([52, 336], [508, 336], 22),
@@ -286,9 +287,18 @@ export const drawings = { roofPlan, gableSection, truss, eave, elevation, shingl
 
 /**
  * One drawing, positioned by `className` (absolute, inside a relative section). It draws itself
- * stroke by stroke while it crosses the screen, and is finished before it leaves.
+ * stroke by stroke while it crosses the screen, and is finished before it leaves. With `onLoad`, for
+ * the first screen of a page, it draws itself as the page opens instead.
  */
-export function Plan({ drawing, className = "" }: { drawing: Drawing; className?: string }) {
+export function Plan({
+  drawing,
+  onLoad = false,
+  className = "",
+}: {
+  drawing: Drawing
+  onLoad?: boolean
+  className?: string
+}) {
   const svg = useRef<SVGSVGElement>(null)
 
   useLayoutEffect(() => {
@@ -317,15 +327,19 @@ export function Plan({ drawing, className = "" }: { drawing: Drawing; className?
     const state = { p: 0 }
     const tween = gsap.to(state, {
       p: 1,
-      ease: "none",
       onUpdate: () => render(state.p),
-      scrollTrigger: { trigger: el, start: "top 95%", end: "center 40%", scrub: true },
+      ...(onLoad
+        ? { duration: 2.6, delay: 0.3, ease: "sine.inOut" }
+        : {
+            ease: "none",
+            scrollTrigger: { trigger: el, start: "top 95%", end: "center 40%", scrub: true },
+          }),
     })
     return () => {
       tween.scrollTrigger?.kill()
       tween.kill()
     }
-  }, [drawing])
+  }, [drawing, onLoad])
 
   return (
     <svg

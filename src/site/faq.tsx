@@ -68,52 +68,50 @@ export function FaqPage() {
   const root = usePageMotion()
   const groups = useRef<(HTMLElement | null)[]>([])
   return (
-    <div
-      ref={root}
-      data-theme="dark"
-      className="grain min-h-svh bg-red px-6 pb-16 pt-40 text-cream md:px-12 md:pb-24 md:pt-48"
-    >
-      <div className="grid gap-16 md:grid-cols-12 md:gap-x-8">
-        <aside className="md:col-span-5">
-          <div className="md:sticky md:top-32">
-            <EchoTitle
-              text={"Questions\nand answers"}
-              on="minor"
-              className="text-[2.625rem] leading-[1.15] md:text-[2.4rem] lg:text-[3.4rem] xl:text-[4.2rem]"
-            />
-            <p data-reveal className="mt-6 max-w-sm text-lg opacity-80">
-              Straight answers to what Pittsburgh homeowners ask us most. If yours is not here, call
-              us on <span className="whitespace-nowrap">{contact.phone}</span>.
-            </p>
-            <ul data-reveal className="mt-8 space-y-2">
-              {faqGroups.map((g, i) => (
-                <li key={g.title}>
-                  <button
-                    onClick={() => groups.current[i] && scrollToElement(groups.current[i]!)}
-                    className="text-left opacity-70 transition-opacity duration-300 hover:opacity-100"
-                  >
-                    {g.title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div data-reveal className="mt-8">
-              <LinkButton to="/contact" tone="cream">
-                Ask us directly
-              </LinkButton>
+    <div ref={root} data-theme="dark" className="grain min-h-svh overflow-clip bg-red text-cream">
+      <div data-leave className="px-6 pb-16 pt-40 md:px-12 md:pb-24 md:pt-48">
+        <div className="grid gap-16 md:grid-cols-12 md:gap-x-8">
+          <aside className="md:col-span-5">
+            <div className="md:sticky md:top-32">
+              <EchoTitle
+                text={"Questions\nand answers"}
+                on="minor"
+                className="text-[2.625rem] leading-[1.15] md:text-[2.4rem] lg:text-[3.4rem] xl:text-[4.2rem]"
+              />
+              <p data-reveal className="mt-6 max-w-sm text-lg opacity-80">
+                Straight answers to what Pittsburgh homeowners ask us most. If yours is not here,
+                call us on <span className="whitespace-nowrap">{contact.phone}</span>.
+              </p>
+              <ul data-reveal className="mt-8 space-y-2">
+                {faqGroups.map((g, i) => (
+                  <li key={g.title}>
+                    <button
+                      onClick={() => groups.current[i] && scrollToElement(groups.current[i]!)}
+                      className="text-left opacity-70 transition-opacity duration-300 hover:opacity-100"
+                    >
+                      {g.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div data-reveal className="mt-8">
+                <LinkButton to="/contact" tone="cream">
+                  Ask us directly
+                </LinkButton>
+              </div>
             </div>
-          </div>
-        </aside>
+          </aside>
 
-        <div className="space-y-20 md:col-span-7 md:col-start-6 md:space-y-28">
-          {faqGroups.map((g, i) => (
-            <section key={g.title} ref={(el) => void (groups.current[i] = el)}>
-              <h2 className="font-display text-[1.75rem] leading-[1.05] md:text-[2.4rem]">
-                <Rise>{g.title}</Rise>
-              </h2>
-              <FaqList items={g.items} tone="dark" openFirst={i === 0} className="mt-8" />
-            </section>
-          ))}
+          <div className="space-y-20 md:col-span-7 md:col-start-6 md:space-y-28">
+            {faqGroups.map((g, i) => (
+              <section key={g.title} ref={(el) => void (groups.current[i] = el)}>
+                <h2 className="font-display text-[1.75rem] leading-[1.05] md:text-[2.4rem]">
+                  <Rise>{g.title}</Rise>
+                </h2>
+                <FaqList items={g.items} tone="dark" openFirst={i === 0} className="mt-8" />
+              </section>
+            ))}
+          </div>
         </div>
       </div>
     </div>

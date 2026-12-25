@@ -40,56 +40,58 @@ export function ServicesPage() {
     <div
       ref={root}
       data-theme="dark"
-      className="grain min-h-svh bg-red-bright pb-16 text-cream md:pb-24"
+      className="grain min-h-svh overflow-clip bg-red-bright text-cream"
     >
-      <PageHero title="Services" />
-      <div
-        data-reveal
-        className="grid gap-6 px-6 pb-12 text-lg leading-relaxed md:grid-cols-2 md:gap-12 md:px-12 md:pb-16"
-      >
-        <p>
-          Maine Storm Roofing and Restoration repairs and replaces roofs, restores storm damage, and
-          installs siding and gutters for homes in Pittsburgh and across Allegheny County. We work
-          on asphalt shingle, slate and flat roofs. If only part of a roof has failed, a{" "}
-          <ServiceLink slug="roof-repair">repair</ServiceLink> is often enough. If shingles are
-          curling or leaking all over, it is usually time for a{" "}
-          <ServiceLink slug="roof-replacement">replacement</ServiceLink>.
-        </p>
-        <p>
-          The most common roof problems we see are leaks around chimneys, cracked or missing
-          shingles, worn valleys, and ice along the eaves in winter. Wind and hail do damage that is
-          hard to spot from the ground, and clogged gutters push water back under the roof edge. If
-          you are not sure what is wrong, start with a{" "}
-          <ServiceLink slug="free-roof-inspection">free roof inspection</ServiceLink>.
-        </p>
+      <div data-leave className="pb-16 md:pb-24">
+        <PageHero title="Services" />
+        <div
+          data-reveal
+          className="grid gap-6 px-6 pb-12 text-lg leading-relaxed md:grid-cols-2 md:gap-12 md:px-12 md:pb-16"
+        >
+          <p>
+            Maine Storm Roofing and Restoration repairs and replaces roofs, restores storm damage,
+            and installs siding and gutters for homes in Pittsburgh and across Allegheny County. We
+            work on asphalt shingle, slate and flat roofs. If only part of a roof has failed, a{" "}
+            <ServiceLink slug="roof-repair">repair</ServiceLink> is often enough. If shingles are
+            curling or leaking all over, it is usually time for a{" "}
+            <ServiceLink slug="roof-replacement">replacement</ServiceLink>.
+          </p>
+          <p>
+            The most common roof problems we see are leaks around chimneys, cracked or missing
+            shingles, worn valleys, and ice along the eaves in winter. Wind and hail do damage that
+            is hard to spot from the ground, and clogged gutters push water back under the roof
+            edge. If you are not sure what is wrong, start with a{" "}
+            <ServiceLink slug="free-roof-inspection">free roof inspection</ServiceLink>.
+          </p>
+        </div>
+        <ul className="grid gap-6 px-6 md:grid-cols-3 md:px-12">
+          {services.map((s) => (
+            <li key={s.slug} data-reveal>
+              <MorphLink
+                to={`/services/${s.slug}`}
+                landAt={serviceImageBox}
+                className="group block h-full border border-cream/30 p-3 pb-6 transition-colors duration-500 hover:border-cream/80"
+                data-cuelume-tap=""
+              >
+                <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
+                  <ServicePhoto
+                    service={s}
+                    data-morph-card={s.slug}
+                    className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="mt-5 flex items-center justify-between gap-4 px-2">
+                  <h2 className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">
+                    {s.name}
+                  </h2>
+                  <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
+                </div>
+                <p className="mt-1 px-2 text-sm">{s.blurb}</p>
+              </MorphLink>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="grid gap-6 px-6 md:grid-cols-3 md:px-12">
-        {services.map((s) => (
-          <li key={s.slug} data-reveal>
-            <MorphLink
-              to={`/services/${s.slug}`}
-              landAt={serviceImageBox}
-              className="group block h-full border border-cream/30 p-3 pb-6 transition-colors duration-500 hover:border-cream/80"
-              data-cuelume-tap=""
-            >
-              <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
-                <ServicePhoto
-                  service={s}
-                  data-morph-card={s.slug}
-                  className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="mt-5 flex items-center justify-between gap-4 px-2">
-                <h2 className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">
-                  {s.name}
-                </h2>
-                <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
-              </div>
-              <p className="mt-1 px-2 text-sm">{s.blurb}</p>
-            </MorphLink>
-          </li>
-        ))}
-      </ul>
     </div>
   )
 }
@@ -107,64 +109,62 @@ export function ServicePage() {
   if (!s) return <NotFound to="/services" label="All services" />
   const next = services[(services.indexOf(s) + 1) % services.length]
   return (
-    <div
-      ref={root}
-      data-theme="dark"
-      className="grain bg-red-bright text-cream md:grid md:grid-cols-2"
-    >
-      <div
-        data-exit
-        className="px-6 pt-[calc(var(--nav-h)+24px)] md:sticky md:top-0 md:h-[100svh] md:pb-12 md:pl-12 md:pr-0 md:pt-[calc(var(--nav-h)+48px)]"
-      >
-        <div className="relative h-[50svh] overflow-hidden md:h-full">
-          <ServicePhoto
-            key={s.slug}
-            ref={img}
-            service={s}
-            control
-            data-morph-slug={s.slug}
-            className="absolute inset-0"
+    <div ref={root} data-theme="dark" className="grain overflow-clip bg-red-bright text-cream">
+      <div data-leave className="md:grid md:grid-cols-2">
+        <div
+          data-exit
+          className="px-6 pt-[calc(var(--nav-h)+24px)] md:sticky md:top-0 md:h-[100svh] md:pb-12 md:pl-12 md:pr-0 md:pt-[calc(var(--nav-h)+48px)]"
+        >
+          <div className="relative h-[50svh] overflow-hidden md:h-full">
+            <ServicePhoto
+              key={s.slug}
+              ref={img}
+              service={s}
+              control
+              data-morph-slug={s.slug}
+              className="absolute inset-0"
+            />
+          </div>
+        </div>
+        <section className="min-h-[100svh] px-6 pb-14 pt-10 md:px-12 md:pb-20 md:pt-[calc(var(--nav-h)+48px)]">
+          <div data-reveal>
+            <BackLink to="/services">All services</BackLink>
+          </div>
+          <EchoTitle
+            text={s.name}
+            on="red"
+            className="mt-3 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[min(3.6rem,4.35vw)]"
           />
-        </div>
+          <InfoGrid
+            tone="dark"
+            className="mt-8 max-w-xl"
+            items={s.facts.map((f, i) => ({ ...f, accent: i === 0 }))}
+          />
+          <p data-reveal className="mt-10 max-w-xl leading-relaxed">
+            {s.description}
+          </p>
+          <div data-reveal className="mt-12 flex flex-wrap gap-6">
+            <LinkButton to="/past-work" tone="cream">
+              See past work
+            </LinkButton>
+            <LinkButton to="/contact" tone="ghost">
+              Book a free inspection
+            </LinkButton>
+          </div>
+          <div data-reveal className="mt-14 border-t border-cream/20 pt-6">
+            <TLink
+              to={`/services/${next.slug}`}
+              className="group flex items-center justify-between gap-6"
+            >
+              <span className="text-sm">Next service</span>
+              <span className="flex items-center gap-4 font-display text-[1.5rem]">
+                {next.name}
+                <Arrow className="transition-transform duration-500 group-hover:translate-x-1.5" />
+              </span>
+            </TLink>
+          </div>
+        </section>
       </div>
-      <section className="min-h-[100svh] px-6 pb-14 pt-10 md:px-12 md:pb-20 md:pt-[calc(var(--nav-h)+48px)]">
-        <div data-reveal>
-          <BackLink to="/services">All services</BackLink>
-        </div>
-        <EchoTitle
-          text={s.name}
-          on="red"
-          className="mt-3 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[min(3.6rem,4.35vw)]"
-        />
-        <InfoGrid
-          tone="dark"
-          className="mt-8 max-w-xl"
-          items={s.facts.map((f, i) => ({ ...f, accent: i === 0 }))}
-        />
-        <p data-reveal className="mt-10 max-w-xl leading-relaxed">
-          {s.description}
-        </p>
-        <div data-reveal className="mt-12 flex flex-wrap gap-6">
-          <LinkButton to="/past-work" tone="cream">
-            See past work
-          </LinkButton>
-          <LinkButton to="/contact" tone="ghost">
-            Book a free inspection
-          </LinkButton>
-        </div>
-        <div data-reveal className="mt-14 border-t border-cream/20 pt-6">
-          <TLink
-            to={`/services/${next.slug}`}
-            className="group flex items-center justify-between gap-6"
-          >
-            <span className="text-sm">Next service</span>
-            <span className="flex items-center gap-4 font-display text-[1.5rem]">
-              {next.name}
-              <Arrow className="transition-transform duration-500 group-hover:translate-x-1.5" />
-            </span>
-          </TLink>
-        </div>
-      </section>
     </div>
   )
 }
@@ -172,13 +172,15 @@ export function ServicePage() {
 export function NotFound({ to, label }: { to: string; label: string }) {
   const root = usePageMotion()
   return (
-    <div
-      ref={root}
-      className="flex min-h-[70svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12"
-    >
-      <EchoTitle text="Not found" className="text-[2.625rem] md:text-[4.2rem]" />
-      <div data-reveal>
-        <BackLink to={to}>{label}</BackLink>
+    <div ref={root} className="overflow-clip">
+      <div
+        data-leave
+        className="flex min-h-[70svh] flex-col items-start justify-end gap-8 px-6 pb-24 md:px-12"
+      >
+        <EchoTitle text="Not found" className="text-[2.625rem] md:text-[4.2rem]" />
+        <div data-reveal>
+          <BackLink to={to}>{label}</BackLink>
+        </div>
       </div>
     </div>
   )

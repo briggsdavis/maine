@@ -8,6 +8,7 @@ import { useContent } from "./content"
 import { edit, editing, locked } from "./editing"
 import { defaultArea, insideArea, ZoneMap } from "./map"
 import { setScrollLocked } from "./motion"
+import { localZip } from "./places"
 import { Button, LinkButton } from "./shell"
 
 type Tone = "light" | "dark"
@@ -95,10 +96,10 @@ export function AreaFinder({
           onSearch={(address) => finder.search(address)}
         />
         <div data-stagger-item className="mt-auto pt-8 text-[17px] leading-snug" aria-live="polite">
-          {finder.status === "missing" && (
-            <p>We could not find that. Try adding the street number and zip.</p>
+          {(finder.status === "missing" || finder.status === "failed") && (
+            <p>{missed[finder.status]}</p>
           )}
-          {finder.status !== "missing" && finder.found && (
+          {finder.found && (
             <p>
               <span className="font-semibold">{finder.found.label}</span>{" "}
               {finder.found.inside
@@ -107,7 +108,7 @@ export function AreaFinder({
             </p>
           )}
           {/* the still map has no popup, so its button goes here */}
-          {still && finder.status !== "missing" && finder.found && (
+          {still && finder.found && (
             <div className="mt-4">
               <LinkButton to="/contact" size="md" tone={tone === "dark" ? "cream" : "red"}>
                 {finder.found.inside ? "Book inspection" : "Contact us"}
@@ -194,9 +195,7 @@ function MapSearch({ finder }: { finder: ReturnType<typeof useAreaFinder> }) {
   const q = value.trim()
   const note =
     error ||
-    (finder.status === "missing"
-      ? "We could not find that. Try adding the street number and zip."
-      : "")
+    (finder.status === "missing" || finder.status === "failed" ? missed[finder.status] : "")
   return (
     <form
       onSubmit={(e) => {
@@ -372,6 +371,13 @@ function Expandable({ children }: { children: (ctl: ExpandCtl) => ReactNode }) {
   )
 }
 
+/** Longest a search waits before saying it did not get through; the connection itself never gives up. */
+const PATIENCE = 12_000
+const missed = {
+  missing: "We could not find that. Try your street address with the town or zip.",
+  failed: "The search did not go through. Please try again, or call us.",
+}
+
 type Found = { lon: number; lat: number; label: string; inside: boolean }
 
 /** Shared state for the map: where the client is looking and whether it is inside the zone. */
@@ -385,7 +391,7 @@ function useAreaFinder() {
     if (!editing) void checked({ result, zip }).catch(() => {})
   }
   const [found, setFound] = useState<Found | null>(null)
-  const [status, setStatus] = useState<"idle" | "looking" | "missing">("idle")
+  const [status, setStatus] = useState<"idle" | "looking" | "missing" | "failed">("idle")
 
   const settle = (p: { lon: number; lat: number }, label: string) => {
     const inside = insideArea(shapes, p)
@@ -397,7 +403,15 @@ function useAreaFinder() {
     setStatus("looking")
     setFound(null)
     try {
-      const hit = await geocode({ q })
+      const zip = q.trim()
+      // our own list answers for nearby zips at once, whatever the lookup service is doing
+      const near = /^\d{5}$/.test(zip) ? await localZip(zip).catch(() => undefined) : undefined
+      const hit =
+        near ??
+        (await Promise.race([
+          geocode({ q }),
+          new Promise<never>((_, no) => setTimeout(() => no(new Error("Too slow")), PATIENCE)),
+        ]))
       if (!hit) {
         setStatus("missing")
         play("error", { emphasis: "subtle" })
@@ -408,7 +422,8 @@ function useAreaFinder() {
       settle(hit, label ?? hit.label)
       count(insideArea(shapes, hit) ? "inside" : "outside", /\b\d{5}$/.exec(hit.label)?.[0])
     } catch {
-      setStatus("missing")
+      setStatus("failed")
+      play("error", { emphasis: "subtle" })
     }
   }
   const pick = (p: { lon: number; lat: number }) => {
