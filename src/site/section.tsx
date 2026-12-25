@@ -17,15 +17,26 @@ export function ContentButton({
   )
 }
 
-/** A section's title, from the site editor. */
-export function SectionTitle({ id, on }: { id: string; on: "red" | "minor" | "cream" }) {
+/**
+ * A section's title, from the site editor. `fit` lets it shrink on short or narrow desktop windows,
+ * for sections that should fit on one screen.
+ */
+export function SectionTitle({
+  id,
+  on,
+  fit,
+}: {
+  id: string
+  on: "red" | "minor" | "cream"
+  fit?: boolean
+}) {
   const { t } = useContent()
   return (
     <EchoTitle
       as="h2"
       text={t(id)}
       on={on}
-      className="text-[min(2.1rem,8.6vw)] leading-[1.15] md:text-[4.4rem]"
+      className={`text-[min(2.1rem,8.6vw)] leading-[1.15] md:text-[4.4rem] ${fit ? "xl:text-[min(4.4rem,5vw,8.4svh)]" : ""}`}
       {...edit(id)}
     />
   )

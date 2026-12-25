@@ -37,8 +37,7 @@ const defaults: Record<string, string> = {
   "home.form.title": "Book a free roof inspection",
   "home.form.text": "We get back to you in one day!",
   "home.form.button.label": "Request inspection",
-  "home.metrics.title":
-    "The crew your neighbors already called",
+  "home.metrics.title": "The crew your neighbors already called",
   "home.what.title": "Roofing, siding\nand gutters\nin Pittsburgh",
   "home.what.text":
     "Maine Storm Roofing and Restoration is a roofing contractor in Pittsburgh, Pennsylvania. We repair and replace roofs, restore storm damage, and install siding and gutters for homeowners across Allegheny County.\n\nMany houses here have steep gables, brick chimneys and slate that has lasted for generations. We work on asphalt shingle, slate and flat roofs, and when a repair will do, we repair it and match what is already there.\n\nEvery job starts with a free inspection. We photograph the roof, explain what we find and give you a written estimate that lists each item and its price. If a storm caused the damage, we document it for your insurance claim and meet your adjuster on the roof.",
@@ -49,11 +48,11 @@ const defaults: Record<string, string> = {
   "home.materials.title": "Our trusted\nmaterials",
   "home.materials.text":
     "We roof with shingles from Owens Corning, an American maker of roofing and insulation based in Toledo, Ohio. Their architectural shingles are built on a fiberglass mat, coated in asphalt and covered in mineral granules, which is what helps them stand up to wind, snow and the freeze and thaw of a Pittsburgh winter.\n\nThey come in a wide range of colors. We help you choose one that suits your brick, your siding and your street.",
+  "home.materials.choose": "Choose your roof",
   "home.materials.button.label": "Ask about colors",
   "home.materials.button.to": "/contact",
   "home.layers.title": "Everything\nunderneath",
-  "home.layers.text":
-    "A roof is not just shingles. A full roof replacement is a set of layers that work together to keep water out of your home. We strip the old roof down to the wood, then rebuild it in this order.",
+  "home.layers.text": "A roof replacement is eight layers, built from the wood up in this order.",
   "home.layers.button.label": "See roof replacement",
   "home.layers.button.to": "/services/roof-replacement",
   "home.services.title": "Fast, reliable solutions",
@@ -107,33 +106,16 @@ steps.forEach((s, i) => {
   defaults[`home.process.${i}.button.label`] = s.button[0]
   defaults[`home.process.${i}.button.to`] = s.button[1]
 })
+// each line stays within two lines on every screen
 const layers = [
-  [
-    "Roof deck inspection and repair",
-    "We check every board, renail the deck and replace any soft or rotted wood.",
-  ],
-  [
-    "Ice and water barrier",
-    "A waterproof sheet along the eaves, where melting snow and ice can push water back up.",
-  ],
-  [
-    "Synthetic underlayment",
-    "A tough sheet over the whole deck that sheds any water that gets past the shingles.",
-  ],
-  [
-    "Starter shingles",
-    "A first row along the edges that seals the shingles down and helps them hold in high wind.",
-  ],
-  [
-    "Flashing and pipe boots",
-    "Metal and rubber seals around edges, walls, chimneys and pipes, where most leaks begin.",
-  ],
-  ["Architectural shingles", "The layer you see, from Owens Corning, in the color you choose."],
-  [
-    "Ridge ventilation",
-    "A vent along the peak lets hot, damp air out of the attic and helps the roof last.",
-  ],
-  ["Hip and ridge caps", "Thicker shingles that cover the peak and finish the roof."],
+  ["Roof deck repair", "We renail loose boards and replace rotted wood."],
+  ["Ice and water barrier", "Seals the eaves where ice pushes water back up."],
+  ["Synthetic underlayment", "Sheds any water that gets past the shingles."],
+  ["Starter shingles", "Seal the roof edges and hold in high wind."],
+  ["Flashing and pipe boots", "Seal walls, chimneys and pipes, where leaks start."],
+  ["Architectural shingles", "Owens Corning shingles in the color you choose."],
+  ["Ridge ventilation", "Lets hot, damp attic air out along the peak."],
+  ["Hip and ridge caps", "Thicker shingles that cover and finish the peak."],
 ]
 export const layerCount = layers.length
 layers.forEach(([title, text], i) => {

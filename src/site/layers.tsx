@@ -3,6 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { useLayoutEffect, useRef } from "react"
 import { layerCount, useContent } from "./content"
 import { edit, editing, locked } from "./editing"
+import { GAP, roofStack, SINK, THICK } from "./roof-stack"
 import { ContentButton, SectionTitle } from "./section"
 
 /*
@@ -22,18 +23,15 @@ const sheets = [
 ]
 const steps = Array.from({ length: layerCount }, (_, i) => i)
 
-/* Percent of a picture's height: the gap between floating layers, how far the house sinks to make
-   room for them, and the sliver of thickness each keeps once pressed flat. */
-const GAP = 4.4
-const SINK = 15
-const THICK = 0.14
 /** Seconds between one layer and the next. */
 const BEAT = 0.48
 
 /**
  * What is under the shingles. A bare house gets its new roof one layer at a time: each slides up
  * and floats above the last while its line in the list lights up, then all press down together.
- * Without motion the finished roof simply shows.
+ * After that, pointing at the house lifts the layers apart, and widest over the level under the
+ * pointer. Pointing at a line in the list takes the roof back to that layer; on leaving, the rest
+ * is built from there and pressed flat. Without motion the finished roof simply shows.
  */
 export function RoofLayers() {
   const { t } = useContent()
@@ -51,6 +49,7 @@ export function RoofLayers() {
       gsap.set(lines, { opacity: 0.35 })
 
       const tl = gsap.timeline({ paused: true })
+      tl.from(q("[data-more]"), { opacity: 0, y: 16, duration: 0.6, ease: "power2.out" }, 0.2)
       steps.forEach((i) => {
         const at = 0.35 + i * BEAT
         const on = layers.filter((l) => Number(l.dataset.sheet) === i + 1)
@@ -68,8 +67,101 @@ export function RoofLayers() {
         .to(layers, { yPercent: 0, duration: 0.75, ease: "power3.inOut" }, shut)
         .to(q("[data-house]"), { yPercent: 0, duration: 0.75, ease: "power3.inOut" }, shut)
 
+      const stage: HTMLElement = q("[data-stage]")[0]
+      const list: HTMLElement = q("ol")[0]
+      const stack = roofStack({ stage, house: q("[data-house]")[0], layers, count: layerCount })
+      const light = (step: number | null) =>
+        lines.forEach((l, i) => l.toggleAttribute("data-on", i + 1 === step))
+      let ready = false
+      let settled = 0
+      let x = 0
+      let y = 0
+
+      const close = () => {
+        window.clearTimeout(settled)
+        light(null)
+        if (ready) stack.go({ built: layerCount, open: false })
+      }
+      const buildTo = (step: number) => {
+        window.clearTimeout(settled)
+        light(step)
+        if (ready) stack.go({ built: step, open: true })
+      }
+      const atLevel = () => {
+        const { open, built } = stack.pose()
+        if (!ready || !open || built < layerCount) return
+        const level = stack.levelAt(x, y)
+        light(level)
+        stack.go({ level })
+      }
+      const open = () => {
+        if (!ready) return
+        light(null)
+        stack.go({ built: layerCount, open: true })
+        // the layers pass under the pointer as they part, so its level counts once they have
+        window.clearTimeout(settled)
+        settled = window.setTimeout(() => {
+          settled = 0
+          atLevel()
+        }, 420)
+      }
+      tl.eventCallback("onComplete", () => {
+        ready = true
+        // a line pointed at while the roof was still being shown
+        const line = lines.findIndex((l) => l.matches(":hover"))
+        if (line >= 0) buildTo(line + 1)
+      })
+
+      const listen = new AbortController()
+      const { signal } = listen
+      const mouse = (
+        el: HTMLElement,
+        type: "pointerenter" | "pointerleave" | "pointermove",
+        run: () => void,
+      ) =>
+        el.addEventListener(
+          type,
+          (e) => {
+            if (e.pointerType !== "mouse") return
+            x = e.clientX
+            y = e.clientY
+            run()
+          },
+          { signal },
+        )
+      mouse(stage, "pointerenter", open)
+      mouse(stage, "pointermove", () => {
+        if (!stack.pose().open) open()
+        else if (!settled) atLevel()
+      })
+      mouse(stage, "pointerleave", close)
+      // the lines touch each other, so the roof only closes on leaving the whole list
+      mouse(list, "pointerleave", close)
+      lines.forEach((l, i) => mouse(l, "pointerenter", () => buildTo(i + 1)))
+      // fingers tap instead: again on the same thing, or beside the roof, closes it
+      const tap = (el: HTMLElement, run: (e: PointerEvent) => void) =>
+        el.addEventListener(
+          "click",
+          (e) => (e as PointerEvent).pointerType !== "mouse" && run(e as PointerEvent),
+          { signal },
+        )
+      tap(stage, (e) => {
+        const now = stack.pose()
+        if (!now.open || now.built < layerCount) return open()
+        const level = stack.levelAt(e.clientX, e.clientY)
+        if (level === null || level === now.level) return close()
+        light(level)
+        stack.go({ level })
+      })
+      lines.forEach((l, i) =>
+        tap(l, () => {
+          if (stack.pose().open && l.hasAttribute("data-on")) close()
+          else buildTo(i + 1)
+        }),
+      )
+
       ScrollTrigger.create({
-        trigger: q("[data-stage]")[0],
+        trigger: stage,
         start: "center 80%",
         once: true,
         onEnter: () => {
@@ -80,6 +172,11 @@ export function RoofLayers() {
           })
         },
       })
+      return () => {
+        listen.abort()
+        window.clearTimeout(settled)
+        stack.stop()
+      }
     }, root)
     return () => {
       live = false
@@ -88,13 +185,13 @@ export function RoofLayers() {
   }, [])
 
   return (
-    <section className="overflow-hidden bg-cream px-6 pb-14 pt-4 text-red-deep md:px-12 md:pb-20 md:pt-6">
+    <section className="overflow-hidden bg-cream px-6 pb-14 pt-4 text-red-deep md:px-12 md:pb-20 md:pt-6 xl:pb-[min(3.5rem,5svh)]">
       <div
         ref={root}
         className="grid gap-x-8 gap-y-8 xl:grid-cols-2 xl:grid-rows-[auto_1fr] xl:gap-x-14"
       >
         <div className="xl:col-start-2">
-          <SectionTitle id="home.layers.title" on="cream" />
+          <SectionTitle id="home.layers.title" on="cream" fit />
           <p
             data-reveal
             {...edit("home.layers.text")}
@@ -103,44 +200,51 @@ export function RoofLayers() {
             {t("home.layers.text")}
           </p>
         </div>
-        <div
-          data-stage
-          {...locked("The roof pictures are not edited here.")}
-          className="relative mx-auto aspect-[920/1120] w-full max-w-[640px] self-center xl:col-start-1 xl:row-span-2 xl:row-start-1"
-        >
-          <div data-house className="absolute inset-x-0 top-[11.6%] aspect-[920/860]">
-            <img
-              src="/images/roof/house.webp"
-              alt="A brick house whose roof is rebuilt layer by layer, from the wood deck to the ridge caps"
-              width={920}
-              height={860}
-              loading="lazy"
-              className="absolute inset-0 h-full w-full"
-            />
-            {sheets.map((s) => (
+        <div className="mx-auto w-full max-w-[max(280px,min(620px,calc((100svh-250px)*0.9)))] self-center xl:col-start-1 xl:row-span-2 xl:row-start-1">
+          <div
+            data-stage
+            {...locked("The roof pictures are not edited here.")}
+            className="relative aspect-[920/1020] w-full"
+          >
+            <div data-house className="absolute inset-x-0 top-[12.7%] aspect-[920/860]">
               <img
-                key={s.file}
-                data-sheet={s.step}
-                src={`/images/roof/${s.file}.webp`}
-                alt=""
+                src="/images/roof/house.webp"
+                alt="A brick house whose roof is rebuilt layer by layer, from the wood deck to the ridge caps"
                 width={920}
                 height={860}
                 loading="lazy"
-                className="absolute left-0 h-full w-full will-change-transform"
-                style={{ top: `${-THICK * s.step}%` }}
+                className="absolute inset-0 h-full w-full"
               />
-            ))}
+              {sheets.map((s) => (
+                <img
+                  key={s.file}
+                  data-sheet={s.step}
+                  src={`/images/roof/${s.file}.webp`}
+                  alt=""
+                  width={920}
+                  height={860}
+                  loading="lazy"
+                  className="absolute left-0 h-full w-full will-change-transform"
+                  style={{ top: `${-THICK * s.step}%` }}
+                />
+              ))}
+            </div>
+          </div>
+          <div data-more className="mt-1 flex justify-center">
+            <ContentButton id="home.layers.button" />
           </div>
         </div>
         <div className="xl:col-start-2">
-          <ol className="grid gap-x-8 gap-y-6 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-4">
+          <ol className="-my-3 grid [--gap:1.5rem] sm:-mx-4 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-4 xl:[--gap:min(2rem,2.6svh)] xl:-my-[calc(var(--gap)/2)]">
             {steps.map((i) => (
-              <li key={i} data-step className="flex gap-4">
+              <li key={i} data-step className="group flex gap-4 py-[calc(var(--gap)/2)] sm:px-4">
                 <span
                   aria-hidden
-                  className="w-7 shrink-0 font-display text-[1.7rem] leading-none text-red"
+                  className="grid h-10 w-9 shrink-0 -skew-x-[10deg] place-items-center border-2 border-red text-red transition-colors duration-300 group-data-on:bg-red group-data-on:text-cream"
                 >
-                  {i + 1}
+                  <span className="skew-x-[10deg] font-display text-[1.4rem] leading-none">
+                    {i + 1}
+                  </span>
                 </span>
                 <div>
                   <h3
@@ -159,9 +263,6 @@ export function RoofLayers() {
               </li>
             ))}
           </ol>
-          <div data-reveal className="mt-10">
-            <ContentButton id="home.layers.button" />
-          </div>
         </div>
       </div>
     </section>
