@@ -451,6 +451,7 @@ export function useScrollToTopOnRoute() {
  * - [data-reveal]      blocks fade and lift in
  * - [data-count]       numbers count up
  * - [data-parallax]    elements drift at a speed relative to scroll
+ * - [data-leave]       the end of a section: lags behind as it leaves, so the next slides over it
  * - [data-stagger]     items marked [data-stagger-item] rise in turn; [data-line] rules draw in
  * Things that enter together are staggered in DOM order.
  */
@@ -483,6 +484,22 @@ export function usePageMotion() {
           },
         )
       })
+
+      // its parent clips it, and that edge reads as the next section passing over
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        q("[data-leave]").forEach((p) => {
+          gsap.to(p, {
+            y: () => window.innerHeight * 0.32,
+            ease: "none",
+            scrollTrigger: {
+              trigger: p.parentElement,
+              start: "bottom bottom",
+              end: "bottom top",
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          })
+        })
 
       const rises = q(".rise > span").filter(free)
       const reveals = q("[data-reveal]")
@@ -636,6 +653,7 @@ export function Rise({ children, className = "" }: { children: ReactNode; classN
   return (
     <span className={`rise ${className}`}>
       <span>{children}</span>
+      {/* unseen, but keeps one line's last word apart from the next line's first when read as text */}{" "}
     </span>
   )
 }

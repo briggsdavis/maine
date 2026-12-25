@@ -23,6 +23,7 @@ export function AreaFinder({
   still = false,
   tone = "light",
   wording,
+  intro,
 }: {
   className?: string
   still?: boolean
@@ -30,6 +31,8 @@ export function AreaFinder({
   tone?: Tone
   /** Where the panel's title and text come from in the site editor; the standard ones if left out. */
   wording?: string
+  /** A first paragraph for the panel, from the site editor. */
+  intro?: string
 }) {
   const finder = useAreaFinder()
   const { t } = useContent()
@@ -54,6 +57,15 @@ export function AreaFinder({
         >
           {wording ? t(`${wording}.title`) : "Check your address"}
         </h3>
+        {intro && (
+          <p
+            data-stagger-item
+            {...edit(intro)}
+            className="mt-3 max-w-lg whitespace-pre-line text-lg leading-snug"
+          >
+            {t(intro)}
+          </p>
+        )}
         <p
           data-stagger-item
           {...(wording && edit(`${wording}.text`))}

@@ -49,8 +49,6 @@ const defaults: Record<string, string> = {
   "home.materials.title": "Our trusted\nmaterials",
   "home.materials.text":
     "We roof with shingles from Owens Corning, an American maker of roofing and insulation based in Toledo, Ohio. Their architectural shingles are built on a fiberglass mat, coated in asphalt and covered in mineral granules, which is what helps them stand up to wind, snow and the freeze and thaw of a Pittsburgh winter.\n\nThey come in a wide range of colors. We help you choose one that suits your brick, your siding and your street.",
-  "home.materials.note":
-    "Sample colors for illustration. Ask us which Owens Corning colors are available now.",
   "home.materials.button.label": "Ask about colors",
   "home.materials.button.to": "/contact",
   "home.services.title": "Fast, reliable solutions",
@@ -63,7 +61,7 @@ const defaults: Record<string, string> = {
   "home.area.button.to": "/service-area",
   "home.area.check.title": "Check your address",
   "home.area.check.text": "Search by zip code or street address, or click your spot on the map.",
-  "home.area.places.title": "Places we operate in",
+  "home.area.places.title": "Roofing locations we service around Pittsburgh",
   "home.work.title": "Past work",
   "home.work.button.label": "See more projects",
   "home.work.button.to": "/past-work",
@@ -88,7 +86,7 @@ const steps = [
   },
   {
     title: "We do the work",
-    text: "Most roofs take one to three days. We sweep the yard with a magnet for nails each day.",
+    text: "Roofs, siding, gutters, storm repairs. We combine whichever services your home needs and do it all as one job.",
     button: ["Past projects", "/past-work"],
   },
   {

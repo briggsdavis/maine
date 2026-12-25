@@ -95,7 +95,7 @@ export function headOf(path: string, edited: Record<string, string> = {}): Head 
     case "/faq":
       return page(
         "Roofing Questions and Answers",
-        "Straight answers on roof costs, storm claims and how long a roof takes in Pittsburgh.",
+        "Straight answers on roof costs, insurance claims or paying privately, storm damage and roofing terms for Pittsburgh homeowners.",
         {
           "@type": "FAQPage",
           mainEntity: faqGroups

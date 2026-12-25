@@ -2,7 +2,14 @@ import type { ReactNode } from "react"
 import { useParams } from "react-router"
 import { ServicePhoto } from "./before-after"
 import { services } from "./data"
-import { EchoTitle, MorphLink, serviceImageBox, TLink, useMorphTarget, usePageMotion } from "./motion"
+import {
+  EchoTitle,
+  MorphLink,
+  serviceImageBox,
+  TLink,
+  useMorphTarget,
+  usePageMotion,
+} from "./motion"
 import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 
 /** A short page header, a third of the screen tall, with the title on its bottom edge. For red pages. */
@@ -19,6 +26,14 @@ export function PageHero({ title, children }: { title: string; children?: ReactN
   )
 }
 
+function ServiceLink({ slug, children }: { slug: string; children: ReactNode }) {
+  return (
+    <TLink to={`/services/${slug}`} className="font-semibold underline underline-offset-4">
+      {children}
+    </TLink>
+  )
+}
+
 export function ServicesPage() {
   const root = usePageMotion()
   return (
@@ -27,9 +42,27 @@ export function ServicesPage() {
       data-theme="dark"
       className="grain min-h-svh bg-red-bright pb-16 text-cream md:pb-24"
     >
-      <PageHero title="Services">
-        Roofing, siding and gutters for Pittsburgh homes, from a single repair to a whole new roof.
-      </PageHero>
+      <PageHero title="Services" />
+      <div
+        data-reveal
+        className="grid gap-6 px-6 pb-12 text-lg leading-relaxed md:grid-cols-2 md:gap-12 md:px-12 md:pb-16"
+      >
+        <p>
+          Maine Storm Roofing and Restoration repairs and replaces roofs, restores storm damage, and
+          installs siding and gutters for homes in Pittsburgh and across Allegheny County. We work
+          on asphalt shingle, slate and flat roofs. If only part of a roof has failed, a{" "}
+          <ServiceLink slug="roof-repair">repair</ServiceLink> is often enough. If shingles are
+          curling or leaking all over, it is usually time for a{" "}
+          <ServiceLink slug="roof-replacement">replacement</ServiceLink>.
+        </p>
+        <p>
+          The most common roof problems we see are leaks around chimneys, cracked or missing
+          shingles, worn valleys, and ice along the eaves in winter. Wind and hail do damage that is
+          hard to spot from the ground, and clogged gutters push water back under the roof edge. If
+          you are not sure what is wrong, start with a{" "}
+          <ServiceLink slug="free-roof-inspection">free roof inspection</ServiceLink>.
+        </p>
+      </div>
       <ul className="grid gap-6 px-6 md:grid-cols-3 md:px-12">
         {services.map((s) => (
           <li key={s.slug} data-reveal>

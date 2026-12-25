@@ -127,9 +127,24 @@ export function ProjectPage() {
             { label: "Location", value: p.location },
           ]}
         />
-        <p data-reveal className="mt-10 max-w-3xl text-2xl leading-snug md:text-[1.75rem]">
-          {p.description}
-        </p>
+        <div className="mt-12 border-b border-cream/25 md:mt-14">
+          {[
+            ["The problem", p.problem],
+            ["The solution", p.solution],
+            ["Materials and colors", p.materials],
+          ].map(([title, text]) => (
+            <section
+              key={title}
+              data-reveal
+              className="grid gap-3 border-t border-cream/25 py-7 md:grid-cols-12 md:gap-8 md:py-9"
+            >
+              <h2 className="font-display text-[1.5rem] leading-tight md:col-span-4 md:text-[1.75rem]">
+                {title}
+              </h2>
+              <p className="text-lg leading-relaxed md:col-span-8">{text}</p>
+            </section>
+          ))}
+        </div>
         <div data-reveal className="mt-10">
           <LinkButton to="/contact" tone="cream">
             Book a free inspection

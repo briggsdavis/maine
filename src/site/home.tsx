@@ -14,7 +14,6 @@ import { Process } from "./process"
 import { ContentButton, SectionTitle } from "./section"
 import { Arrow, InfoGrid } from "./shell"
 import { AreaFinder } from "./area"
-import { Ridge } from "./ridge"
 import { Testimonials } from "./testimonials"
 
 export function Home() {
@@ -22,8 +21,13 @@ export function Home() {
   return (
     <div ref={root}>
       <Hero />
-      <Metrics />
-      <WhatWeDo />
+      {/* the next section slides over this one: see data-leave */}
+      <div className="overflow-hidden bg-cream">
+        <div data-leave>
+          <Metrics />
+          <WhatWeDo />
+        </div>
+      </div>
       <Process />
       <ServiceStrip />
       <ServiceArea />
@@ -197,9 +201,6 @@ function ServiceStrip() {
         },
       })
       slide.to(el, { x: () => -distance() })
-      // the ridge behind follows more slowly than the cards, so it sits further back
-      const ridge = section.current!.querySelector("[data-ridge]")!
-      slide.to(ridge, { x: () => window.innerWidth - ridge.getBoundingClientRect().width }, 0)
     })
     return () => ctx.revert()
   }, [])
@@ -210,7 +211,6 @@ function ServiceStrip() {
       data-theme="dark"
       className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red-bright pb-6 pt-[5.5rem] text-cream md:pb-10 md:pt-[6.65rem]"
     >
-      <Ridge flip className="-bottom-px left-0 h-[94%] w-[max(110%,900px)]" />
       <Plan drawing={drawings.roofPlan} className="right-[4vw] top-[9vh] w-[30vw] max-w-[480px]" />
       <Plan drawing={drawings.truss} className="bottom-[2vh] left-[3vw] w-[38vw] max-w-[620px]" />
       <div className="flex flex-wrap items-end justify-between gap-6 px-6 md:px-12">
@@ -358,11 +358,10 @@ function PastWork() {
 }
 
 function ServiceArea() {
-  const { t } = useContent()
   return (
     <section
       data-theme="dark"
-      className="grain overflow-hidden bg-red px-6 py-14 text-cream md:px-12 md:py-20"
+      className="grain overflow-hidden bg-red px-6 pb-14 pt-[2.6rem] text-cream md:px-12 md:pb-20 md:pt-[3.85rem]"
     >
       <Plan
         drawing={drawings.elevation}
@@ -371,21 +370,18 @@ function ServiceArea() {
       <Plan drawing={drawings.shingles} className="left-[16vw] top-[37rem] w-[28vw] max-w-[480px]" />
       <Drift>
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <SectionTitle id="home.area.title" on="minor" />
-            <p
-              data-reveal
-              {...edit("home.area.text")}
-              className="mt-4 max-w-lg whitespace-pre-line text-lg opacity-80"
-            >
-              {t("home.area.text")}
-            </p>
-          </div>
+          <SectionTitle id="home.area.title" on="minor" />
           <div data-reveal>
             <ContentButton id="home.area.button" tone="cream" />
           </div>
         </div>
-        <AreaFinder still tone="dark" wording="home.area.check" className="mt-12" />
+        <AreaFinder
+          still
+          tone="dark"
+          wording="home.area.check"
+          intro="home.area.text"
+          className="mt-6 md:mt-8"
+        />
       </Drift>
       <Places className="relative mt-14 md:mt-20" />
     </section>

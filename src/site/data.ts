@@ -146,7 +146,12 @@ export type Project = {
   date: string
   /** How long the crew was on site. */
   length: string
+  /** One line for the list of projects and for search results. */
   description: string
+  /* The project page tells the job in three short titled parts. */
+  problem: string
+  solution: string
+  materials: string
   image: string
 }
 
@@ -162,6 +167,12 @@ export const pastWork: Project[] = [
     length: "4 days",
     description:
       "A full tear-off of a turreted 1890s roof, rebuilt with new decking, copper turret flashing and Owens Corning shingles in slate grey.",
+    problem:
+      "The original roof was past repair. Shingles were brittle across every slope, the metal around the turret had split, and water was reaching the third floor rooms.",
+    solution:
+      "We stripped the roof to the boards, replaced the decking that had gone soft, and fitted new flashing where the turret meets the main roof. The new roof went on over fresh underlayment, with new gutters to carry the water away from the porch.",
+    materials:
+      "Owens Corning architectural shingles in slate gray, copper flashing on the turret, new wood decking and aluminum gutters.",
     image: "/images/work/highland-park-victorian.jpg",
   },
   {
@@ -174,6 +185,12 @@ export const pastWork: Project[] = [
     length: "1 day",
     description:
       "A leak traced to a failed party wall flashing, fixed with new step and counter flashing in a single day.",
+    problem:
+      "A stain kept coming back on a second floor ceiling after heavy rain. The shingles above it were sound, so the leak had to be coming from somewhere else.",
+    solution:
+      "We traced it to the wall shared with the house next door, where the old flashing had pulled away from the brick. We removed it, fitted new step and counter flashing, and sealed the joint in a single day. The rest of the roof stayed as it was.",
+    materials:
+      "Metal step and counter flashing set into the brick, with dark gray shingles matched to the existing roof.",
     image: "/images/work/shadyside-rowhouse.jpg",
   },
   {
@@ -186,6 +203,12 @@ export const pastWork: Project[] = [
     length: "6 days",
     description:
       "Wind took half the shingles off this hillside house, so we tarped it the same night and replaced the roof the following week.",
+    problem:
+      "A windstorm tore off about half the shingles on this hillside house and left bare decking open to the rain.",
+    solution:
+      "We tarped the roof the same night to keep the water out and photographed the damage for the insurance claim. The following week we removed what was left of the old roof and installed a new one.",
+    materials:
+      "Owens Corning architectural shingles in forest green to suit the painted siding, new underlayment, and ice and water shield along the eaves.",
     image: "/images/work/mount-washington.jpg",
   },
   {
@@ -198,6 +221,12 @@ export const pastWork: Project[] = [
     length: "3 days",
     description:
       "Two layers of old shingles came off this brick colonial before a new Owens Corning roof and ridge vent went on.",
+    problem:
+      "This brick colonial had two layers of old shingles, one laid over the other. The attic held heat and moisture, and the top layer was curling.",
+    solution:
+      "We tore off both layers, checked the decking underneath, and installed a full new roof. A vent along the ridge now lets hot, damp air out of the attic.",
+    materials:
+      "Owens Corning architectural shingles in charcoal, synthetic underlayment, a ridge vent, and new flashing around the dormers and chimney.",
     image: "/images/work/squirrel-hill-colonial.jpg",
   },
   {
@@ -210,6 +239,12 @@ export const pastWork: Project[] = [
     length: "9 days",
     description:
       "Fiber cement lap siding over a wrapped and flashed wall on a converted brick warehouse.",
+    problem:
+      "The street end of this converted brick warehouse had a worn wall covering that let wind and rain reach the framing behind it.",
+    solution:
+      "We took the wall back to its sheathing, wrapped it, and flashed every window before the new siding went on. The original brick on the other sides was left alone.",
+    materials:
+      "Fiber cement lap siding in blue gray, house wrap, and metal flashing at the windows and corners.",
     image: "/images/work/lawrenceville-lofts.jpg",
   },
   {
@@ -222,6 +257,12 @@ export const pastWork: Project[] = [
     length: "2 days",
     description:
       "Seamless 6 inch gutters and leaf guards for a stone house under a canopy of oaks.",
+    problem:
+      "Oaks hang over this stone house, and the old gutters filled with leaves every fall. Water ran over the edge and down the stone.",
+    solution:
+      "We replaced the gutters with a larger seamless size, fitted leaf guards, and repaired the roof edge where water had been backing up.",
+    materials:
+      "Seamless 6 inch aluminum gutters with leaf guards, in a brown chosen to sit quietly against the stone.",
     image: "/images/work/fox-chapel-estate.jpg",
   },
   {
@@ -234,6 +275,12 @@ export const pastWork: Project[] = [
     length: "5 days",
     description:
       "Hail damage documented for the insurer, then a new roof across every steep Tudor gable.",
+    problem:
+      "Hail had bruised the shingles on every slope. It was hard to see from the ground, but the granules were coming loose and the shingles were wearing through.",
+    solution:
+      "We photographed each slope and gave the records to the owner's insurance company. Once the claim was settled, we replaced the roof across all of the steep gables.",
+    materials:
+      "Owens Corning architectural shingles in slate gray, with new flashing in the valleys and around the dormer.",
     image: "/images/work/mt-lebanon-tudor.jpg",
   },
   {
@@ -246,6 +293,11 @@ export const pastWork: Project[] = [
     length: "1 day",
     description:
       "An inspection before a sale turned up one tired valley, which we rebuilt instead of replacing the whole roof.",
+    problem:
+      "The owners were getting ready to sell and wanted to know the state of the roof. Our inspection found one worn valley. Everything else was sound.",
+    solution:
+      "A whole new roof was not needed. We rebuilt the valley with new lining and shingles, and gave the owners photos to share with buyers.",
+    materials: "New valley lining, with charcoal shingles matched to the existing roof.",
     image: "/images/work/point-breeze.jpg",
   },
   {
@@ -258,6 +310,12 @@ export const pastWork: Project[] = [
     length: "3 days",
     description:
       "A new roof for a stone carriage house, with the old chimney rebuilt and reflashed.",
+    problem:
+      "The roof on this stone carriage house had reached the end of its life, and the chimney was letting water in where its mortar had crumbled.",
+    solution:
+      "We rebuilt the chimney above the roofline, fitted new flashing around it, and replaced the whole roof.",
+    materials:
+      "Owens Corning architectural shingles in charcoal, new chimney flashing, and brick and mortar chosen to match the original.",
     image: "/images/work/sewickley.jpg",
   },
   {
@@ -270,9 +328,34 @@ export const pastWork: Project[] = [
     length: "3 days",
     description:
       "Both halves of a brick duplex re-roofed in one visit, with new gutters along the street side.",
+    problem:
+      "Two homes share this roof, and both sides were worn out. Replacing only one half would have left a weak seam down the middle.",
+    solution:
+      "We worked with both owners and replaced the two halves in one visit, so the roof runs unbroken from end to end. New gutters went on along the street.",
+    materials:
+      "Owens Corning architectural shingles in dark gray and seamless aluminum gutters along the street side.",
     image: "/images/work/bloomfield.jpg",
   },
 ]
+
+/** The homes in each big area and what tends to go wrong with their roofs, for the Service Area
+    page. Keyed by the area names in places.json; areas not listed simply show no text. */
+export const areaNotes: Record<string, string> = {
+  "City of Pittsburgh":
+    "Many city homes are brick rowhouses and older houses with slate or flat roofs. We often see worn flashing where neighboring roofs and party walls meet, cracked slate, and flat sections at the back that hold water.",
+  "North Hills":
+    "Homes here range from postwar houses to newer developments, mostly with asphalt shingles. Common problems are shingles lifted by wind, worn rubber seals around vent pipes, and attics without enough airflow.",
+  "South Hills":
+    "Brick colonials and Tudors with steep gables are common here. Leaks often start in the valleys between gables, around dormers, and at chimneys where the mortar has worn.",
+  "Eastern Suburbs":
+    "Many of these homes were built in the decades after the war and have had more than one roof since. We often find old shingles layered over older ones, soft decking, and gutters that no longer drain well.",
+  "Western Suburbs":
+    "This side has a mix of older river towns and newer subdivisions. Wind on open, hilly ground loosens shingles, and builder grade roofs of a similar age tend to wear out around the same time.",
+  "Mon Valley":
+    "Older frame and brick houses on steep hillsides are typical. We often see aging shingles, rusted flashing, and gutters that send water toward the foundation instead of away from it.",
+  "Allegheny Valley":
+    "River towns here have many older homes under mature trees. Shade and fallen leaves keep roofs damp, which leads to moss, clogged gutters and ice along the eaves in winter.",
+}
 
 /** Shingle colors in the home page's deck, left to right. Plain names, not product names. */
 export const shingles = [
@@ -362,6 +445,39 @@ export const faqGroups: { title: string; items: Faq[] }[] = [
     ],
   },
   {
+    title: "Insurance or paying privately",
+    items: [
+      {
+        q: "Should I use insurance or pay for the roof myself?",
+        a: "It depends on what caused the damage. If a storm, hail or a fallen tree did it, insurance may cover the work. If the roof is simply old or worn, you will normally pay for it yourself. We can inspect the roof and show you what we find before you decide.",
+      },
+      {
+        q: "What is the difference between an insurance job and a private job?",
+        a: "On a private job you choose the work, agree a price with us and pay us directly. On an insurance job your insurer decides what is covered and how much it will pay, so there is more paperwork and it usually takes longer to start. The roofing work itself is the same.",
+      },
+      {
+        q: "How does a storm damage claim work, step by step?",
+        a: "1. We inspect the roof and photograph the damage.\n2. You report the damage to your insurance company and open a claim.\n3. The insurer sends an adjuster, and we can meet them on the roof.\n4. The insurer decides what it will cover and sends you a written breakdown.\n5. We agree the work and the schedule with you.\n6. We do the work and send you the final invoice and photos for your insurer.",
+      },
+      {
+        q: "What does homeowners insurance usually cover on a roof?",
+        a: "Most policies cover sudden damage, such as wind, hail or a fallen tree. They usually do not cover age, wear or a lack of upkeep. Every policy is different, so check yours or ask your agent.",
+      },
+      {
+        q: "What will I pay if insurance covers my roof?",
+        a: "You pay your deductible, plus anything your policy leaves out or any upgrades you choose. Some policies pay the full cost of a new roof. Others take off money for the age of the old one, so ask your agent which kind you have.",
+      },
+      {
+        q: "Will a roof claim raise my insurance rate?",
+        a: "It can. It depends on your insurer, your policy and your past claims. Ask your agent before you file, especially if the repair costs close to your deductible.",
+      },
+      {
+        q: "What if my claim is denied or does not cover everything?",
+        a: "You can ask your insurer to explain the decision and to look at the roof again. If you would rather not wait, or the claim stays denied, we can quote the work as a private job. Financing is available.",
+      },
+    ],
+  },
+  {
     title: "Cost and the job itself",
     items: [
       {
@@ -375,6 +491,35 @@ export const faqGroups: { title: string; items: Faq[] }[] = [
       {
         q: "Are you licensed and insured?",
         a: "Yes. We are registered as a home improvement contractor in Pennsylvania and carry liability and workers compensation insurance. We are glad to send certificates before work starts.",
+      },
+    ],
+  },
+  {
+    title: "Roofing terms explained",
+    items: [
+      {
+        q: "What is flashing?",
+        a: "Flashing is thin metal that seals the joints on a roof, such as around a chimney, a skylight or a wall. Many leaks start where flashing has rusted or come loose.",
+      },
+      {
+        q: "What is roof decking?",
+        a: "Decking is the layer of wood boards or panels that the roof is fastened to. If water has softened it, it has to be replaced before new shingles go on.",
+      },
+      {
+        q: "What is underlayment?",
+        a: "Underlayment is a water resistant sheet laid over the decking and under the shingles. It is a second line of defense if water gets past the shingles.",
+      },
+      {
+        q: "What is ice and water shield?",
+        a: "It is a sticky, waterproof sheet used where leaks are most likely, such as the eaves and valleys. It helps protect the house when ice builds up along the roof edge in winter.",
+      },
+      {
+        q: "What is a roof valley?",
+        a: "A valley is the line where two slopes meet and water runs together. It carries more water than any other part of the roof, so it often wears out first.",
+      },
+      {
+        q: "What is a ridge vent?",
+        a: "A ridge vent runs along the peak of the roof and lets hot, damp air out of the attic. Good airflow helps shingles last and helps prevent ice dams.",
       },
     ],
   },

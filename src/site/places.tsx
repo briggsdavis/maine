@@ -2,6 +2,7 @@ import { useQuery } from "convex/react"
 import { useEffect, useMemo, useState } from "react"
 import { api } from "../../convex/_generated/api"
 import { useContent } from "./content"
+import { areaNotes } from "./data"
 import { edit, locked } from "./editing"
 import { defaultArea, insideArea, isCircle, type Shape } from "./map"
 import { Button } from "./shell"
@@ -64,7 +65,7 @@ const AREAS = 8
 
 /**
  * Every place inside the service area drawn in the admin, by big area: a name, then its towns as
- * tags, with a rule between. With `zips`, each area's zip codes too.
+ * tags, with a rule between. With `zips`, each area's zip codes and common roof problems too.
  */
 export function Places({ zips = false, className = "" }: { zips?: boolean; className?: string }) {
   const { t } = useContent()
@@ -109,6 +110,9 @@ function Area({ area, zips }: { area: Served; zips: boolean }) {
     <div className="grid gap-4 border-t border-cream/25 py-6 md:grid-cols-12 md:gap-8 md:py-7">
       <h3 className="font-display text-[1.4rem] leading-tight md:col-span-3">{area.name}</h3>
       <div className="md:col-span-9">
+        {zips && areaNotes[area.name] && (
+          <p className="mb-5 max-w-3xl leading-relaxed">{areaNotes[area.name]}</p>
+        )}
         {area.towns.length > 0 && (
           <ul className="flex flex-wrap gap-2.5 pl-1">
             {(folds && !all ? area.towns.slice(0, TOWNS) : area.towns).map((town) => (
