@@ -149,7 +149,9 @@ export function Dropdown({
         onKeyDown={onKey}
         className={`group flex w-full items-center justify-between gap-4 border-b bg-transparent py-3 text-left text-base outline-none transition-colors ${fieldCls[tone]}`}
       >
-        <span className={value ? "" : tone === "dark" ? "opacity-80" : "opacity-55"}>{value || label}</span>
+        <span className={value ? "" : tone === "dark" ? "opacity-80" : "opacity-55"}>
+          {value || label}
+        </span>
         <span
           aria-hidden
           className="grid h-7 w-7 shrink-0 place-items-center border border-current transition-colors duration-300 group-hover:bg-current/10"
@@ -176,37 +178,39 @@ export function Dropdown({
       />
       {typeof document !== "undefined" &&
         createPortal(
-        <ul
-          ref={listRef}
-          id={id}
-          role="listbox"
-          aria-label={label}
-          style={box}
-          className={`fixed z-[90] max-h-72 overflow-y-auto border py-1 shadow-[0_14px_30px_-14px_rgba(76,28,15,0.6)] transition-[opacity,transform] duration-200 ${list} ${
-            box.bottom !== undefined ? "origin-bottom" : "origin-top"
-          } ${open ? "scale-y-100 opacity-100" : "pointer-events-none invisible scale-y-95 opacity-0"}`}
-        >
-          {options.map((o, i) => (
-            <li
-              key={o}
-              role="option"
-              aria-selected={o === value}
-              data-cuelume-tap=""
-              onPointerEnter={() => setActive(i)}
-              onClick={() => choose(o)}
-              className={`flex cursor-pointer items-center justify-between px-4 py-2.5 text-sm transition-colors duration-200 ${
-                i === active ? hover : ""
-              }`}
-            >
-              {o}
-              {o === value && (
-                <span className="text-[11px] uppercase tracking-[0.2em] opacity-70">Selected</span>
-              )}
-            </li>
-          ))}
-        </ul>,
-        document.body,
-      )}
+          <ul
+            ref={listRef}
+            id={id}
+            role="listbox"
+            aria-label={label}
+            style={box}
+            className={`fixed z-[90] max-h-72 overflow-y-auto border py-1 shadow-[0_14px_30px_-14px_rgba(76,28,15,0.6)] transition-[opacity,transform] duration-200 ${list} ${
+              box.bottom !== undefined ? "origin-bottom" : "origin-top"
+            } ${open ? "scale-y-100 opacity-100" : "pointer-events-none invisible scale-y-95 opacity-0"}`}
+          >
+            {options.map((o, i) => (
+              <li
+                key={o}
+                role="option"
+                aria-selected={o === value}
+                data-cuelume-tap=""
+                onPointerEnter={() => setActive(i)}
+                onClick={() => choose(o)}
+                className={`flex cursor-pointer items-center justify-between px-4 py-2.5 text-sm transition-colors duration-200 ${
+                  i === active ? hover : ""
+                }`}
+              >
+                {o}
+                {o === value && (
+                  <span className="text-[11px] uppercase tracking-[0.2em] opacity-70">
+                    Selected
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>,
+          document.body,
+        )}
     </div>
   )
 }

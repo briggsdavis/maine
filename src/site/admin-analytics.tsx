@@ -56,7 +56,17 @@ function CountUp({ to, run, delay = 0 }: { to: number; run: boolean; delay?: num
   )
 }
 
-function Tile({ name, now, before, days }: { name: string; now: number; before: number; days: number }) {
+function Tile({
+  name,
+  now,
+  before,
+  days,
+}: {
+  name: string
+  now: number
+  before: number
+  days: number
+}) {
   const [ref, seen] = useSeen<HTMLDivElement>()
   const change = before ? Math.round(((now - before) / before) * 100) : 0
   return (
@@ -266,8 +276,8 @@ export function Analytics() {
         <div>
           <h1 className="font-display text-[2.1rem] md:text-[4.4rem]">Analytics</h1>
           <p className="mt-3 max-w-xl opacity-80">
-            Counted by your own site, with each visitor counted once a day. Only totals are kept, never
-            who someone is.
+            Counted by your own site, with each visitor counted once a day. Only totals are kept,
+            never who someone is.
           </p>
         </div>
         <div role="group" aria-label="Dates" className="flex border border-red">
@@ -293,10 +303,20 @@ export function Analytics() {
           className={`mt-10 grid gap-5 transition-opacity md:grid-cols-2 xl:grid-cols-12 ${live === undefined ? "opacity-60" : ""}`}
         >
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:col-span-2 xl:col-span-12 xl:grid-cols-4">
-            <Tile name="Visitors" now={r.now.visitors} before={r.before.visitors} days={kept.days} />
+            <Tile
+              name="Visitors"
+              now={r.now.visitors}
+              before={r.before.visitors}
+              days={kept.days}
+            />
             <Tile name="Visits" now={r.now.visits} before={r.before.visits} days={kept.days} />
             <Tile name="Pages viewed" now={r.now.views} before={r.before.views} days={kept.days} />
-            <Tile name="Contact requests" now={r.now.contacts} before={r.before.contacts} days={kept.days} />
+            <Tile
+              name="Contact requests"
+              now={r.now.contacts}
+              before={r.before.contacts}
+              days={kept.days}
+            />
           </div>
 
           <Card title="Visits per day" className="md:col-span-2 xl:col-span-6">
@@ -361,7 +381,11 @@ export function Analytics() {
             <Bars rows={r.zips} empty="No zip codes searched yet." />
           </Card>
 
-          <Card title="Busiest hours" note="When visits start, Pittsburgh time" className="md:col-span-1 xl:col-span-8">
+          <Card
+            title="Busiest hours"
+            note="When visits start, Pittsburgh time"
+            className="md:col-span-1 xl:col-span-8"
+          >
             <Columns
               cols={Array.from({ length: 24 }, (_, h) => ({
                 label: hourName(h),

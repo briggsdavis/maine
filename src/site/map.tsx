@@ -22,7 +22,8 @@ const milesBetween = (a: number[], b: number[]) =>
 function travel([lon, lat]: number[], miles: number, bearing: number): [number, number] {
   const rad = Math.PI / 180
   const d = miles / EARTH
-  const sin = Math.sin(lat * rad) * Math.cos(d) + Math.cos(lat * rad) * Math.sin(d) * Math.cos(bearing)
+  const sin =
+    Math.sin(lat * rad) * Math.cos(d) + Math.cos(lat * rad) * Math.sin(d) * Math.cos(bearing)
   const east = Math.atan2(
     Math.sin(bearing) * Math.sin(d) * Math.cos(lat * rad),
     Math.cos(d) - Math.sin(lat * rad) * sin,
@@ -220,16 +221,14 @@ export function ZoneMap({
     if (from && p < 1) {
       k = from.k * (goal.k / from.k) ** d3.easeCubicInOut(p)
       // tied to the zoom, so the view pulls straight back instead of sweeping sideways
-      const u = Math.abs(goal.k / from.k - 1) < 0.01 ? p : (1 / k - 1 / from.k) / (1 / goal.k - 1 / from.k)
+      const u =
+        Math.abs(goal.k / from.k - 1) < 0.01 ? p : (1 / k - 1 / from.k) / (1 / goal.k - 1 / from.k)
       center = [
         from.center[0] + (center[0] - from.center[0]) * u,
         from.center[1] + (center[1] - from.center[1]) * u,
       ]
     } else leaving.current = null
-    d3.select(svgRef.current!).call(
-      zoomRef.current.transform,
-      toTransform({ k, center }, w, h),
-    )
+    d3.select(svgRef.current!).call(zoomRef.current.transform, toTransform({ k, center }, w, h))
   }
 
   // the saved area arrives after the first look at the map: show all of it, unless already moved
@@ -254,7 +253,14 @@ export function ZoneMap({
     const view =
       what === "area"
         ? startRef.current(w, h)
-        : viewOf([[bx0, by0], [bx1, by1]], w, h)
+        : viewOf(
+            [
+              [bx0, by0],
+              [bx1, by1],
+            ],
+            w,
+            h,
+          )
     d3.select(svgRef.current!)
       .transition()
       .duration(700)
@@ -312,10 +318,7 @@ export function ZoneMap({
       center = current.invert([prev.w / 2, prev.h / 2]) as [number, number]
       k = Math.max(current.k, minK)
     }
-    svg.call(
-      zoom.transform,
-      toTransform({ k, center }, w, h),
-    )
+    svg.call(zoom.transform, toTransform({ k, center }, w, h))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size])
 
@@ -397,53 +400,51 @@ export function ZoneMap({
   }
 
   // drag a corner of a saved zone (index >= 0) or of the draft (-1), or a circle by its middle or edge
-  const startDrag = (zone: number, vertex: number | "middle" | "edge") => (e: React.PointerEvent) => {
-    e.stopPropagation()
-    const ed = editRef.current
-    if (!ed) return
-    if (zone === -1 && vertex === 0 && ed.draft && ed.draft.length >= 3) {
-      ed.onShapes([...shapes, ed.draft])
-      ed.onDraft(null)
-      ed.onSelect(shapes.length)
-      return
-    }
-    const target = e.currentTarget as Element
-    target.setPointerCapture(e.pointerId)
-    const r = svgRef.current!.getBoundingClientRect()
-    const move = (ev: PointerEvent) => {
-      const p = toLonLat(ev.clientX - r.left, ev.clientY - r.top)
-      const cur = editRef.current!
-      if (zone === -1 && cur.draft) {
-        cur.onDraft(cur.draft.map((pt, i) => (i === vertex ? [p.lon, p.lat] : pt)))
-      } else {
-        const at = [p.lon, p.lat]
-        cur.onShapes(
-          shapes.map((s, zi) => {
-            if (zi !== zone) return s
-            if (!isCircle(s)) return s.map((pt, i) => (i === vertex ? at : pt))
-            if (vertex === "middle") return { ...s, center: at }
-            const miles = Math.round(milesBetween(s.center, at) * 10) / 10
-            return { ...s, miles: Math.max(0.5, Math.min(REACH, miles)) }
-          }),
-        )
+  const startDrag =
+    (zone: number, vertex: number | "middle" | "edge") => (e: React.PointerEvent) => {
+      e.stopPropagation()
+      const ed = editRef.current
+      if (!ed) return
+      if (zone === -1 && vertex === 0 && ed.draft && ed.draft.length >= 3) {
+        ed.onShapes([...shapes, ed.draft])
+        ed.onDraft(null)
+        ed.onSelect(shapes.length)
+        return
       }
+      const target = e.currentTarget as Element
+      target.setPointerCapture(e.pointerId)
+      const r = svgRef.current!.getBoundingClientRect()
+      const move = (ev: PointerEvent) => {
+        const p = toLonLat(ev.clientX - r.left, ev.clientY - r.top)
+        const cur = editRef.current!
+        if (zone === -1 && cur.draft) {
+          cur.onDraft(cur.draft.map((pt, i) => (i === vertex ? [p.lon, p.lat] : pt)))
+        } else {
+          const at = [p.lon, p.lat]
+          cur.onShapes(
+            shapes.map((s, zi) => {
+              if (zi !== zone) return s
+              if (!isCircle(s)) return s.map((pt, i) => (i === vertex ? at : pt))
+              if (vertex === "middle") return { ...s, center: at }
+              const miles = Math.round(milesBetween(s.center, at) * 10) / 10
+              return { ...s, miles: Math.max(0.5, Math.min(REACH, miles)) }
+            }),
+          )
+        }
+      }
+      const up = () => {
+        target.removeEventListener("pointermove", move as EventListener)
+        target.removeEventListener("pointerup", up)
+      }
+      target.addEventListener("pointermove", move as EventListener)
+      target.addEventListener("pointerup", up)
+      if (zone >= 0) ed.onSelect(zone)
     }
-    const up = () => {
-      target.removeEventListener("pointermove", move as EventListener)
-      target.removeEventListener("pointerup", up)
-    }
-    target.addEventListener("pointermove", move as EventListener)
-    target.addEventListener("pointerup", up)
-    if (zone >= 0) ed.onSelect(zone)
-  }
 
   const pinXY = pin ? px(pin.lon, pin.lat) : null
 
   return (
-    <div
-      ref={box}
-      className={`overflow-hidden bg-[#efe6c3] ${className || "relative"}`}
-    >
+    <div ref={box} className={`overflow-hidden bg-[#efe6c3] ${className || "relative"}`}>
       <svg
         ref={svgRef}
         width={size.w}
@@ -451,20 +452,22 @@ export function ZoneMap({
         onClick={onClick}
         className={`block select-none ${captureTouch ? "touch-none" : still ? "" : "touch-pan-y"}`}
       >
-        {[...(size.w ? overview : []), ...tiles.filter((tile) => tile[2] !== OVERVIEW)].map(([x, y, z]) => {
-          const n = 2 ** z
-          const [left, top] = t.apply([x / n - 0.5, y / n - 0.5])
-          return (
-            <image
-              key={`${x}-${y}-${z}`}
-              href={streetUrl(((x % n) + n) % n, y, z)}
-              x={left}
-              y={top}
-              width={t.k / n + 0.5}
-              height={t.k / n + 0.5}
-            />
-          )
-        })}
+        {[...(size.w ? overview : []), ...tiles.filter((tile) => tile[2] !== OVERVIEW)].map(
+          ([x, y, z]) => {
+            const n = 2 ** z
+            const [left, top] = t.apply([x / n - 0.5, y / n - 0.5])
+            return (
+              <image
+                key={`${x}-${y}-${z}`}
+                href={streetUrl(((x % n) + n) % n, y, z)}
+                x={left}
+                y={top}
+                width={t.k / n + 0.5}
+                height={t.k / n + 0.5}
+              />
+            )
+          },
+        )}
 
         {edit ? (
           outlines.map((d, zi) => (
@@ -565,9 +568,7 @@ export function ZoneMap({
 
         {edit &&
           [
-            ...(drawing ? [] : shapes).flatMap((s, zi) =>
-              isCircle(s) ? [] : [{ poly: s, zi }],
-            ),
+            ...(drawing ? [] : shapes).flatMap((s, zi) => (isCircle(s) ? [] : [{ poly: s, zi }])),
             ...(edit.draft ? [{ poly: edit.draft, zi: -1 }] : []),
           ].flatMap(({ poly, zi }) =>
             poly.map(([lo, la], vi) => {

@@ -144,9 +144,7 @@ function AreaEditor() {
     <div className="px-6 py-10 md:px-12">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="font-display text-[2.1rem] md:text-[4.4rem]">
-            Service area editor
-          </h1>
+          <h1 className="font-display text-[2.1rem] md:text-[4.4rem]">Service area editor</h1>
           <p className="mt-3 max-w-xl opacity-80">
             Draw the areas you work in. Clients see them on the map and get told if their address is
             inside. The towns and zip codes listed on the site fill in from here too.
@@ -154,9 +152,7 @@ function AreaEditor() {
         </div>
         <div className="flex items-center gap-5">
           {state === "saved" && <span className="text-sm opacity-70">Saved</span>}
-          {state === "error" && (
-            <span className="text-sm">Could not save. Please try again.</span>
-          )}
+          {state === "error" && <span className="text-sm">Could not save. Please try again.</span>}
           <Button
             disabled={!dirty || !!draft || placing || state === "saving"}
             onClick={async () => {

@@ -140,11 +140,7 @@ export function Button({
   ...props
 }: BtnOpts & ComponentProps<"button">) {
   return (
-    <button
-      data-cuelume-tap=""
-      className={buttonClass(tone, size, className)}
-      {...props}
-    >
+    <button data-cuelume-tap="" className={buttonClass(tone, size, className)} {...props}>
       <ButtonInner tone={tone} size={size} arrow={arrow}>
         {children}
       </ButtonInner>
@@ -162,12 +158,7 @@ export function LinkButton({
   ...props
 }: BtnOpts & { className?: string; to: string; children: ReactNode }) {
   return (
-    <TLink
-      data-cuelume-tap=""
-      to={to}
-      className={buttonClass(tone, size, className)}
-      {...props}
-    >
+    <TLink data-cuelume-tap="" to={to} className={buttonClass(tone, size, className)} {...props}>
       <ButtonInner tone={tone} size={size} arrow={arrow}>
         {children}
       </ButtonInner>
@@ -291,7 +282,12 @@ export function CallNow() {
     >
       <div className="inline-flex skew-x-[10deg] items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.08em] md:gap-4 md:text-[13px] md:tracking-[0.2em]">
         <span className="grid h-8 w-8 shrink-0 -skew-x-[10deg] place-items-center bg-dirt text-cream">
-          <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 skew-x-[10deg]" aria-hidden>
+          <svg
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            className="h-4 w-4 skew-x-[10deg]"
+            aria-hidden
+          >
             <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z" />
           </svg>
         </span>
@@ -526,7 +522,7 @@ export function Rulers() {
       className="pointer-events-none fixed inset-0 z-30 hidden md:block"
     >
       <div
-               className="absolute left-6 right-6 top-2 h-3 origin-left"
+        className="absolute left-6 right-6 top-2 h-3 origin-left"
         style={{
           backgroundImage: `${major("right")}, ${ticksX}`,
           backgroundSize: "100% 12px, 100% 6px",
@@ -535,7 +531,7 @@ export function Rulers() {
         }}
       />
       <div
-               className="absolute bottom-2 left-6 right-6 h-3 origin-right"
+        className="absolute bottom-2 left-6 right-6 h-3 origin-right"
         style={{
           backgroundImage: `${major("right")}, ${ticksX}`,
           backgroundSize: "100% 12px, 100% 6px",
@@ -544,7 +540,7 @@ export function Rulers() {
         }}
       />
       <div
-               className="absolute bottom-6 left-2 top-6 w-3 origin-top"
+        className="absolute bottom-6 left-2 top-6 w-3 origin-top"
         style={{
           backgroundImage: `${major("bottom")}, ${ticksY}`,
           backgroundSize: "12px 100%, 6px 100%",
@@ -553,7 +549,7 @@ export function Rulers() {
         }}
       />
       <div
-               className="absolute bottom-6 right-2 top-6 w-3 origin-bottom"
+        className="absolute bottom-6 right-2 top-6 w-3 origin-bottom"
         style={{
           backgroundImage: `${major("bottom")}, ${ticksY}`,
           backgroundSize: "12px 100%, 6px 100%",

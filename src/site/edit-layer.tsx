@@ -55,12 +55,7 @@ function hitTest({ x, y }: Point, layer: HTMLElement | null): Hit {
 
 const same = (a: DOMRect | null, b: DOMRect | null) =>
   a === b ||
-  (!!a &&
-    !!b &&
-    a.x === b.x &&
-    a.y === b.y &&
-    a.width === b.width &&
-    a.height === b.height)
+  (!!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height)
 
 /** Where an editable thing is on screen, kept up to date while the page scrolls or reflows. */
 function useRect(id: string | null) {
@@ -477,15 +472,7 @@ function toLink(raw: string) {
   return null
 }
 
-function ButtonFields({
-  id,
-  hasLink,
-  done,
-}: {
-  id: string
-  hasLink: boolean
-  done: () => void
-}) {
+function ButtonFields({ id, hasLink, done }: { id: string; hasLink: boolean; done: () => void }) {
   const { t, set } = useContent()
   const to = t(`${id}.to`)
   const [other, setOther] = useState(!nameOf(to))

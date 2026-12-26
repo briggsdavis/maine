@@ -63,16 +63,12 @@ export const list = query({
     const [inspections, messages] = await Promise.all([
       ctx.db
         .query("inspections")
-        .withIndex("by_creation_time", (q) =>
-          q.gte("_creationTime", from).lt("_creationTime", to),
-        )
+        .withIndex("by_creation_time", (q) => q.gte("_creationTime", from).lt("_creationTime", to))
         .order("desc")
         .take(LIMIT),
       ctx.db
         .query("messages")
-        .withIndex("by_creation_time", (q) =>
-          q.gte("_creationTime", from).lt("_creationTime", to),
-        )
+        .withIndex("by_creation_time", (q) => q.gte("_creationTime", from).lt("_creationTime", to))
         .order("desc")
         .take(LIMIT),
     ])

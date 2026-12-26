@@ -110,10 +110,12 @@ export function Contacts() {
     )
   const open = data?.contacts.find((c) => c.id === openId)
   const filtered = !!(q || from || to || only !== "all")
-  const reset = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v)
-    setShown(PAGE)
-  }
+  const reset =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      set(v)
+      setShown(PAGE)
+    }
 
   return (
     <div className="px-6 py-10 md:px-12">
