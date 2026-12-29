@@ -6,7 +6,7 @@ import { emptyInspection, Input, InspectionFields, Textarea, useSubmit } from ".
 import { FaqSection } from "./home"
 import { EchoTitle, usePageMotion } from "./motion"
 import { drawings, Plan } from "./plans"
-import { Button, InfoGrid } from "./shell"
+import { Button, EmailLink, InfoGrid, PhoneLink } from "./shell"
 import { Testimonials } from "./testimonials"
 
 const types = [
@@ -74,13 +74,13 @@ export function Contact() {
                   items={[
                     {
                       label: "Phone",
-                      value: contact.phone,
+                      value: <PhoneLink />,
                       accent: true,
                     },
                     { label: "Hours", value: contact.hours },
                     {
                       label: "Email",
-                      value: contact.email,
+                      value: <EmailLink />,
                       wide: true,
                     },
                     { label: "Office", value: contact.address, wide: true },

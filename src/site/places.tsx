@@ -1,5 +1,6 @@
 import { useQuery } from "convex/react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { api } from "../../convex/_generated/api"
 import { useContent } from "./content"
 import { areaNotes } from "./data"
@@ -49,9 +50,8 @@ function servedBy(shapes: Shape[], regions: Region[]): Served[] {
     .filter((r) => r.towns.length || r.zips.length)
 }
 
-function useServed() {
-  const live = useQuery(api.serviceArea.get)
-  const saved = snapshot ? snapshot.area : live
+/** The big areas these shapes reach into; undefined until the list of places has loaded. */
+export function useServed(shapes: Shape[] | undefined) {
   const [regions, setRegions] = useState<Region[] | undefined>(snapshot?.regions)
   useEffect(() => {
     let here = true
@@ -62,26 +62,48 @@ function useServed() {
     return () => void (here = false)
   }, [])
   return useMemo(
-    () => (saved === undefined || !regions ? undefined : servedBy(saved ?? defaultArea, regions)),
-    [saved, regions],
+    () => (shapes && regions ? servedBy(shapes, regions) : undefined),
+    [shapes, regions],
   )
 }
 
 const TOWNS = 14
+/** How many areas show before the button: on the home page with nothing starred, and elsewhere. */
+const HOME_AREAS = 4
 const AREAS = 8
 
 /**
  * Every place inside the service area drawn in the admin, by big area: a name, then its towns as
- * tags, with a rule between. With `zips`, each area's zip codes and common roof problems too.
+ * tags and its zip codes, with a rule between. A button brings in the areas past the first few. On
+ * the `home` page those few are the ones starred in the admin, if any are. With `notes`, each
+ * area's common roof problems show too.
  */
-export function Places({ zips = false, className = "" }: { zips?: boolean; className?: string }) {
+export function Places({
+  home = false,
+  notes = false,
+  className = "",
+}: {
+  home?: boolean
+  notes?: boolean
+  className?: string
+}) {
   const { t } = useContent()
-  const served = useServed()?.filter((a) => zips || a.towns.length)
+  const live = useQuery(api.serviceArea.get)
+  const saved = snapshot ? snapshot.area : live
+  const stars = useQuery(api.serviceArea.starred)
+  const found = useServed(saved === undefined ? undefined : (saved ?? defaultArea))
+  // wait for the stars too, rather than showing one set of areas and swapping it for another
+  const served = home && !snapshot && !stars ? undefined : found
   // saved pages list everything, folded or not, for readers that cannot press the button
   const [all, setAll] = useState(!!snapshot)
+  const box = useRef<HTMLDivElement>(null)
   if (served && !served.length) return null
+
+  const starred = (home && served?.filter((a) => stars?.includes(a.name))) || []
+  const first = starred.length ? starred : (served?.slice(0, home ? HOME_AREAS : AREAS) ?? [])
+  const rest = served?.filter((a) => !first.includes(a)) ?? []
   return (
-    <div className={className}>
+    <div ref={box} className={`scroll-mt-28 ${className}`}>
       <h2
         data-reveal
         {...edit("home.area.places.title", "line")}
@@ -91,17 +113,37 @@ export function Places({ zips = false, className = "" }: { zips?: boolean; class
       </h2>
       <div
         data-reveal
-        {...locked("This list comes from the map. Change the map under Service area.")}
+        {...locked(
+          "This list comes from the map. Change the map and its stars under Service area.",
+        )}
         className="mt-6 min-h-60 border-b border-cream/25 md:mt-8"
       >
-        {(all ? served : served?.slice(0, AREAS))?.map((a) => (
-          <Area key={a.name} area={a} zips={zips} />
+        {(all ? [...first, ...rest] : first).map((a) => (
+          <Area key={a.name} area={a} notes={notes} />
         ))}
       </div>
-      {served && served.length > AREAS && (
-        <div className="mt-8">
-          <Button tone="cream" size="sm" arrow={false} onClick={() => setAll(!all)}>
-            {all ? "Show fewer areas" : `Show all ${served.length} areas`}
+      {rest.length > 0 && (
+        <div className="mt-10 flex flex-col items-center gap-6 px-1.5 text-center">
+          {!all && (
+            <p className="max-w-xl text-lg md:text-xl">
+              Not on the list? We serve {rest.length} more {rest.length === 1 ? "area" : "areas"}{" "}
+              around Pittsburgh.
+            </p>
+          )}
+          <Button
+            tone="cream"
+            size="lg"
+            arrow={false}
+            aria-expanded={all}
+            className="w-full py-5 text-[15px] max-sm:tracking-[0.1em] md:w-auto md:px-14 md:py-6 md:text-lg"
+            onClick={() => {
+              // folding takes away what is on screen, so go back to the start of the list
+              flushSync(() => setAll(!all))
+              // (at once: the page measures itself again as it shrinks, which would stop a smooth scroll)
+              if (all) box.current?.scrollIntoView()
+            }}
+          >
+            {all ? "Show fewer areas" : "See all our service areas"}
           </Button>
         </div>
       )}
@@ -109,7 +151,7 @@ export function Places({ zips = false, className = "" }: { zips?: boolean; class
   )
 }
 
-function Area({ area, zips }: { area: Served; zips: boolean }) {
+function Area({ area, notes }: { area: Served; notes: boolean }) {
   const [all, setAll] = useState(!!snapshot)
   // never a button that would only bring in one or two
   const folds = area.towns.length > TOWNS + 2
@@ -117,7 +159,7 @@ function Area({ area, zips }: { area: Served; zips: boolean }) {
     <div className="grid gap-4 border-t border-cream/25 py-6 md:grid-cols-12 md:gap-8 md:py-7">
       <h3 className="font-display text-[1.4rem] leading-tight md:col-span-3">{area.name}</h3>
       <div className="md:col-span-9">
-        {zips && areaNotes[area.name] && (
+        {notes && areaNotes[area.name] && (
           <p className="mb-5 max-w-3xl leading-relaxed">{areaNotes[area.name]}</p>
         )}
         {area.towns.length > 0 && (
@@ -143,7 +185,7 @@ function Area({ area, zips }: { area: Served; zips: boolean }) {
             )}
           </ul>
         )}
-        {zips && area.zips.length > 0 && (
+        {area.zips.length > 0 && (
           <p className={`leading-relaxed ${area.towns.length ? "mt-5" : ""}`}>
             <span className="font-semibold">Zip codes:</span>{" "}
             <span className="opacity-80">{area.zips.join(", ")}</span>

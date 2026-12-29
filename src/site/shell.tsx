@@ -166,6 +166,23 @@ export function LinkButton({
   )
 }
 
+/** The phone number, which phones can tap to call. */
+export function PhoneLink({ className = "" }: { className?: string }) {
+  return (
+    <a href={`tel:+1${contact.phone.replace(/\D/g, "")}`} className={className}>
+      {contact.phone}
+    </a>
+  )
+}
+
+export function EmailLink({ className = "" }: { className?: string }) {
+  return (
+    <a href={`mailto:${contact.email}`} className={className}>
+      {contact.email}
+    </a>
+  )
+}
+
 /* ---------- nav ---------- */
 
 export const pages = [
@@ -291,7 +308,8 @@ export function CallNow() {
             <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z" />
           </svg>
         </span>
-        {contact.phone}
+        {/* the whole badge is the link */}
+        <PhoneLink className="after:absolute after:-inset-y-2 after:-left-16 after:-right-6" />
       </div>
     </div>
   )
@@ -391,8 +409,8 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
             data-menu-fade
             className="flex flex-col justify-end gap-1 text-sm opacity-80 md:col-span-3"
           >
-            <p>{contact.phone}</p>
-            <p>{contact.email}</p>
+            <PhoneLink className="self-start py-1 md:py-0" />
+            <EmailLink className="self-start py-1 md:py-0" />
             <p>{contact.address}</p>
           </div>
         </div>

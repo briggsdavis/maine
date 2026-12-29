@@ -288,15 +288,18 @@ export const drawings = { roofPlan, gableSection, truss, eave, elevation, shingl
 /**
  * One drawing, positioned by `className` (absolute, inside a relative section). It draws itself
  * stroke by stroke while it crosses the screen, and is finished before it leaves. With `onLoad`, for
- * the first screen of a page, it draws itself as the page opens instead.
+ * the first screen of a page, it draws itself as the page opens instead. Phones only show the ones
+ * marked `phone`, whose `className` has to suit a narrow screen too.
  */
 export function Plan({
   drawing,
   onLoad = false,
+  phone = false,
   className = "",
 }: {
   drawing: Drawing
   onLoad?: boolean
+  phone?: boolean
   className?: string
 }) {
   const svg = useRef<SVGSVGElement>(null)
@@ -346,7 +349,7 @@ export function Plan({
       ref={svg}
       aria-hidden
       viewBox={`0 0 ${drawing.w} ${drawing.h}`}
-      className={`pointer-events-none absolute hidden select-none opacity-[0.16] md:block ${className}`}
+      className={`pointer-events-none absolute select-none opacity-[0.16] ${phone ? "" : "hidden md:block"} ${className}`}
       fill="none"
       stroke="currentColor"
       strokeWidth={1}
@@ -373,5 +376,53 @@ export function Plan({
         </text>
       ))}
     </svg>
+  )
+}
+
+/* Down a long page: one drawing about every screenful, from side to side. They are placed from the
+   top, so they stay put when a list on the page folds open. */
+const down: { drawing: Drawing; className: string }[] = [
+  {
+    drawing: drawings.roofPlan,
+    className: "-right-[16vw] top-[6rem] w-[72vw] md:right-[5vw] md:top-[5rem] md:w-[27vw]",
+  },
+  {
+    drawing: drawings.truss,
+    className: "-left-[22vw] top-[46rem] w-[96vw] md:-left-[3vw] md:top-[40rem] md:w-[38vw]",
+  },
+  {
+    drawing: drawings.elevation,
+    className: "-right-[18vw] top-[88rem] w-[84vw] md:right-[2vw] md:top-[72rem] md:w-[32vw]",
+  },
+  {
+    drawing: drawings.gableSection,
+    className: "-left-[14vw] top-[134rem] w-[76vw] md:left-[4vw] md:top-[108rem] md:w-[28vw]",
+  },
+  {
+    drawing: drawings.shingles,
+    className: "-right-[20vw] top-[180rem] w-[84vw] md:right-[6vw] md:top-[144rem] md:w-[30vw]",
+  },
+  {
+    drawing: drawings.eave,
+    className: "-left-[12vw] top-[226rem] w-[74vw] md:left-[2vw] md:top-[182rem] md:w-[28vw]",
+  },
+  {
+    drawing: drawings.roofPlan,
+    className: "-right-[16vw] top-[272rem] w-[72vw] md:right-[3vw] md:top-[220rem] md:w-[28vw]",
+  },
+  {
+    drawing: drawings.truss,
+    className: "-left-[22vw] top-[318rem] w-[96vw] md:-left-[2vw] md:top-[258rem] md:w-[38vw]",
+  },
+]
+
+/** The drawings behind a whole page. Goes first inside its `.grain` root, which clips the rest. */
+export function PagePlans() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {down.map((d, i) => (
+        <Plan key={i} phone onLoad={i === 0} drawing={d.drawing} className={d.className} />
+      ))}
+    </div>
   )
 }

@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { contact, services } from "./data"
 import { editing, locked } from "./editing"
 import { Rise, TLink, usePageMotion } from "./motion"
-import { LinkButton, Logo, pages } from "./shell"
+import { EmailLink, LinkButton, Logo, pages, PhoneLink } from "./shell"
 import { buildScene, groups, VIEW } from "./sketch"
 
 const scene = buildScene()
@@ -30,7 +30,7 @@ export function Footer() {
               Contact us
             </LinkButton>
             <span className="text-[13px] font-semibold uppercase tracking-[0.2em]">
-              {contact.phone}
+              <PhoneLink />
             </span>
           </div>
         </div>
@@ -65,8 +65,12 @@ export function Footer() {
               ))}
             </FooterColumn>
             <FooterColumn title="Contact" className="max-w-[17rem]">
-              <li className="opacity-75">{contact.phone}</li>
-              <li className="opacity-75">{contact.email}</li>
+              <li className="opacity-75">
+                <PhoneLink />
+              </li>
+              <li className="opacity-75">
+                <EmailLink />
+              </li>
               <li className="opacity-75">{contact.address}</li>
               <li className="opacity-75">{contact.hours}</li>
             </FooterColumn>
@@ -107,7 +111,9 @@ function FooterColumn({
   return (
     <div data-reveal className={className}>
       <p className="font-semibold">{title}</p>
-      <ul className="mt-2.5 space-y-2.5 md:space-y-1">{children}</ul>
+      <ul className="mt-1 md:mt-2.5 md:space-y-1 [&>li]:py-0.5 md:[&>li]:py-0 [&_a]:block [&_a]:py-1.5 md:[&_a]:py-0">
+        {children}
+      </ul>
     </div>
   )
 }

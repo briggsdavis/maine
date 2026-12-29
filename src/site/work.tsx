@@ -1,12 +1,16 @@
 import { useParams } from "react-router"
 import { pastWork } from "./data"
 import { EchoTitle, Rise, TLink, usePageMotion } from "./motion"
+import { PagePlans } from "./plans"
 import { NotFound, PageHero } from "./services"
 import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 
 const year = (date: string) => date.split(" ").pop()
 
-/** Every project in one long list. Hovering a row opens it to show its photo and a line about it. */
+/**
+ * Every project in one long list. Hovering a row opens it to show its photo and a line about it;
+ * on touch screens, which cannot hover, every row is open.
+ */
 export function WorkPage() {
   const root = usePageMotion()
   return (
@@ -15,6 +19,7 @@ export function WorkPage() {
       data-theme="dark"
       className="grain min-h-svh overflow-clip bg-red-bright text-cream"
     >
+      <PagePlans />
       <div data-leave className="pb-16 md:pb-24">
         <PageHero title="Past work">
           Roofs, siding and gutters we have finished across Pittsburgh.{" "}
@@ -51,9 +56,9 @@ export function WorkPage() {
                       {year(p.date)}
                     </span>
                   </div>
-                  <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]">
+                  <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]">
                     <div className="overflow-hidden">
-                      <div className="grid grid-cols-12 items-end gap-4 pt-6">
+                      <div className="grid grid-cols-12 items-start gap-4 pt-6 md:items-end">
                         <div
                           data-theme="dark"
                           className="col-span-5 aspect-[4/3] overflow-hidden md:col-span-3"
@@ -100,6 +105,7 @@ export function ProjectPage() {
       data-theme="dark"
       className="grain min-h-svh overflow-clip bg-red-bright text-cream"
     >
+      <PagePlans />
       <div data-leave className="px-6 pb-16 pt-32 md:px-12 md:pb-24 md:pt-36">
         <article className="mx-auto max-w-[960px]">
           <div data-reveal>

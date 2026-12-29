@@ -41,7 +41,6 @@ export function Materials() {
   )
 }
 
-const LAST = shingles.length - 1
 const roofOf = (i: number) => `/images/house/roof-${shingles[i].slug}.webp`
 
 /** Where the roof sits in the photo, as a share of its width and height. */
@@ -58,6 +57,7 @@ function RoofPicker() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const wave = useRef<RoofWave | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
+  const phone = usePhone()
   // without the canvas effect, pictures of the roof fade over one another
   const [plain, setPlain] = useState(false)
 
@@ -170,9 +170,32 @@ function RoofPicker() {
             />
           ))}
       </div>
-      <Deck picked={picked} onPick={pick} />
+      {/* on phones the cards lie in two rows, so each one is wide enough to tap */}
+      <div data-fan>
+        {(phone ? [everyCard.slice(0, 5), everyCard.slice(5)] : [everyCard]).map((cards) => (
+          <Deck key={cards.join()} cards={cards} picked={picked} onPick={pick} />
+        ))}
+      </div>
     </div>
   )
+}
+
+const everyCard = shingles.map((_, i) => i)
+
+/** Whether the screen is narrower than Tailwind's `sm`. */
+function usePhone() {
+  const query = "(max-width: 639.98px)"
+  const [phone, setPhone] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(query).matches,
+  )
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const check = () => setPhone(mq.matches)
+    check()
+    mq.addEventListener("change", check)
+    return () => mq.removeEventListener("change", check)
+  }, [])
+  return phone
 }
 
 /** Unhurried at both ends, so cards glide out of the row and settle back into it. */
@@ -182,13 +205,23 @@ const glide = "duration-[480ms] ease-[cubic-bezier(0.35,0,0.15,1)]"
  * The cards lie in a fanned out row. Pointing at one (or tapping it, or tabbing to it) lifts it
  * clear of the others and shows its color's name, and a click puts it on the roof. The chosen card
  * stays up. Which card is meant goes by the pointer's place along the row, so a lifted card never
- * blocks its neighbors.
+ * blocks its neighbors. `cards` are the shingles in this row, by their place in the full list.
  */
-function Deck({ picked, onPick }: { picked: number | null; onPick: (i: number) => void }) {
+function Deck({
+  cards,
+  picked,
+  onPick,
+}: {
+  cards: number[]
+  picked: number | null
+  onPick: (i: number) => void
+}) {
+  const last = cards.length - 1
   const deck = useRef<HTMLUListElement>(null)
   const [over, setOver] = useState<number | null>(null)
   const wait = useRef(0)
-  const up = over ?? picked
+  const chosen = picked === null ? -1 : cards.indexOf(picked)
+  const up = over ?? (chosen < 0 ? null : chosen)
   useEffect(() => () => window.clearTimeout(wait.current), [])
 
   // a mouse sweeping across lifts only the card it settles on
@@ -199,26 +232,26 @@ function Deck({ picked, onPick }: { picked: number | null; onPick: (i: number) =
   const cardAt = (x: number) => {
     const r = deck.current!.getBoundingClientRect()
     // every card shows a strip this wide, except the last, which shows whole
-    const strip = (r.width - (deck.current!.firstElementChild as HTMLElement).offsetWidth) / LAST
-    return Math.max(0, Math.min(LAST, Math.floor((x - r.left) / strip)))
+    const strip = (r.width - (deck.current!.firstElementChild as HTMLElement).offsetWidth) / last
+    return Math.max(0, Math.min(last, Math.floor((x - r.left) / strip)))
   }
   const point = (e: PointerEvent) => lift(cardAt(e.clientX), e.pointerType === "mouse" ? 36 : 0)
 
   return (
     <ul
       ref={deck}
-      data-fan
       data-cuelume-tap=""
       {...locked("The shingle colors are not edited here.")}
       onPointerMove={point}
       onPointerDown={point}
-      onPointerLeave={(e) => e.pointerType === "mouse" && lift(null, 36)}
-      onClick={(e) => onPick(cardAt(e.clientX))}
-      className="relative mt-3 aspect-[1/0.36] w-full cursor-pointer touch-pan-y sm:aspect-[1/0.285]"
+      onPointerLeave={(e) => lift(null, e.pointerType === "mouse" ? 36 : 0)}
+      onClick={(e) => onPick(cards[cardAt(e.clientX)])}
+      className="relative mt-3 aspect-[1/0.36] w-full cursor-pointer touch-manipulation sm:aspect-[1/0.285]"
     >
-      {shingles.map((s, i) => {
+      {cards.map((card, i) => {
+        const s = shingles[card]
         // -1 at the left end of the row, 1 at the right
-        const side = (i / LAST) * 2 - 1
+        const side = (i / last) * 2 - 1
         const lifted = up === i
         const shove = up === null || lifted ? 0 : Math.sign(i - up) * 9
         const transform = lifted
@@ -245,13 +278,13 @@ function Deck({ picked, onPick }: { picked: number | null; onPick: (i: number) =
                 <button
                   type="button"
                   aria-label={`${s.name} roof`}
-                  aria-pressed={picked === i}
+                  aria-pressed={picked === card}
                   onFocus={(e) => e.currentTarget.matches(":focus-visible") && lift(i)}
                   onBlur={() => lift(null)}
                   onClick={(e) => {
                     // from the keyboard; a pointer's click lands on the row itself
                     e.stopPropagation()
-                    onPick(i)
+                    onPick(card)
                   }}
                   className={`block w-full outline-none transition-transform will-change-transform ${glide}`}
                   style={{ transform }}

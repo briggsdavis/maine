@@ -451,7 +451,7 @@ export function useScrollToTopOnRoute() {
  * - [data-count]       numbers count up
  * - [data-parallax]    elements drift at a speed relative to scroll
  * - [data-leave]       the end of a section: lags behind as it leaves, so the next slides over it.
- *                      Its parent clips it and holds the colour ([data-band] if the parent is pinned)
+ *                      Its parent clips it and holds the colour. Wider screens only
  * - [data-stagger]     items marked [data-stagger-item] rise in turn; [data-line] rules draw in
  * Things that enter together are staggered in DOM order.
  */
@@ -485,14 +485,17 @@ export function usePageMotion() {
         )
       })
 
-      // its parent clips it, and that edge reads as the next section passing over
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      // its parent clips it, and that edge reads as the next section passing over. Not on phones,
+      // where it would cover the buttons at the end of a section while they are still in reach
+      if (
+        window.matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)").matches
+      )
         q("[data-leave]").forEach((p) => {
           gsap.to(p, {
             y: () => window.innerHeight * 0.32,
             ease: "none",
             scrollTrigger: {
-              trigger: p.closest("[data-band]") ?? p.parentElement,
+              trigger: p.parentElement,
               start: "bottom bottom",
               end: "bottom top",
               scrub: true,

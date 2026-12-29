@@ -1,19 +1,18 @@
-import gsap from "gsap"
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { faqs, metrics, pastWork, services } from "./data"
+import { useState, type ReactNode } from "react"
+import { faqs, metrics, pastWork } from "./data"
 import { Figure, Lines, useContent } from "./content"
-import { edit, editing, locked } from "./editing"
+import { edit, locked } from "./editing"
 import { FaqList } from "./faq"
 import { InspectionCard } from "./forms"
 import { Places } from "./places"
-import { drawings, Plan } from "./plans"
-import { ServicePhoto } from "./before-after"
-import { MorphLink, Rise, serviceImageBox, TLink, useEntrance, usePageMotion } from "./motion"
+import { drawings, PagePlans, Plan } from "./plans"
+import { Rise, TLink, useEntrance, usePageMotion } from "./motion"
 import { RoofLayers } from "./layers"
 import { Materials } from "./materials"
 import { Process } from "./process"
 import { ContentButton, SectionTitle } from "./section"
-import { Arrow, InfoGrid } from "./shell"
+import { ServiceCards } from "./services"
+import { InfoGrid } from "./shell"
 import { AreaFinder } from "./area"
 import { Testimonials } from "./testimonials"
 
@@ -30,9 +29,7 @@ export function Home() {
         </div>
       </div>
       <Process />
-      <div data-band>
-        <ServiceStrip />
-      </div>
+      <Services />
       <ServiceArea />
       <div className="overflow-hidden bg-cream">
         <div data-leave>
@@ -129,7 +126,7 @@ function Metrics() {
       <InfoGrid
         cols={3}
         className="mt-7 md:mt-10"
-        valueClassName="mt-4 font-display text-[min(3rem,10.4vw)] md:text-6xl"
+        valueClassName="mt-4 font-display text-[min(3rem,9.4vw)] md:text-6xl"
         items={metrics.map((_, i) => ({
           id: `home.metrics.${i}`,
           label: t(`home.metrics.${i}.label`),
@@ -164,109 +161,26 @@ function WhatWeDo() {
   )
 }
 
-/*
- * The section holds in place and scrolling slides the service cards sideways in a row. The
- * cards lean into parallelograms with the speed of the scroll, as if dragged, and straighten
- * again when it stops.
- */
-function ServiceStrip() {
-  const section = useRef<HTMLElement>(null)
-  const track = useRef<HTMLUListElement>(null)
-
-  useLayoutEffect(() => {
-    if (editing) return
-    const el = track.current!
-    const frames = Array.from(el.querySelectorAll<HTMLElement>("[data-lean]"))
-    const distance = () => Math.max(0, el.scrollWidth - window.innerWidth)
-    const lean = gsap.quickSetter(frames, "skewX", "deg")
-    const clamp = gsap.utils.clamp(-9.6, 9.6)
-    const proxy = { skew: 0 }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const ctx = gsap.context(() => {
-      const slide = gsap.timeline({
-        defaults: { ease: "none", duration: 1 },
-        scrollTrigger: {
-          trigger: section.current,
-          start: "top top",
-          end: () => `+=${distance()}`,
-          pin: section.current,
-          scrub: true,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            if (reduced) return
-            const skew = clamp(self.getVelocity() / -433)
-            // only a harder push takes over; the lean then eases back to square
-            if (Math.abs(skew) > Math.abs(proxy.skew)) {
-              proxy.skew = skew
-              gsap.to(proxy, {
-                skew: 0,
-                duration: 0.9,
-                ease: "power3",
-                overwrite: true,
-                onUpdate: () => lean(proxy.skew),
-              })
-            }
-          },
-        },
-      })
-      slide.to(el, { x: () => -distance() })
-    })
-    return () => ctx.revert()
-  }, [])
-
+/** Every service, in the same cards as the services page. */
+function Services() {
   return (
     <section
-      ref={section}
       data-theme="dark"
-      className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-red-bright pb-6 pt-[5.5rem] text-cream md:pb-10 md:pt-[6.65rem]"
+      className="grain overflow-hidden bg-red-bright px-6 pb-14 pt-14 text-cream md:px-12 md:pb-20 md:pt-20"
     >
-      <Plan drawing={drawings.roofPlan} className="right-[4vw] top-[9vh] w-[30vw] max-w-[480px]" />
-      <Plan drawing={drawings.truss} className="bottom-[2vh] left-[3vw] w-[38vw] max-w-[620px]" />
-      <div data-leave className="flex flex-1 flex-col">
-        <div className="flex flex-wrap items-end justify-between gap-6 px-6 md:px-12">
+      <PagePlans />
+      <div data-leave>
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionTitle id="home.services.title" on="red" />
           <div data-reveal className="mb-[0.735rem] md:mb-[1.54rem]">
             <ContentButton id="home.services.button" tone="cream" />
           </div>
         </div>
         <div
-          data-exit
           {...locked("Services are managed on their own page, which comes later.")}
-          className="mt-6 flex flex-1 items-center md:mt-10"
+          className="mt-8 md:mt-12"
         >
-          <ul
-            ref={track}
-            className="flex w-max gap-6 px-6 will-change-transform md:gap-10 md:pl-12 md:pr-72"
-          >
-            {services.map((s) => (
-              <li
-                key={s.slug}
-                className="w-[max(170px,min(68vw,calc((100svh-430px)*0.8)))] shrink-0 md:w-[min(26vw,calc((100svh-430px)*0.8))]"
-              >
-                <MorphLink
-                  to={`/services/${s.slug}`}
-                  landAt={serviceImageBox}
-                  className="group block"
-                  data-cuelume-tap=""
-                >
-                  <div data-lean data-theme="dark" className="aspect-[4/5] overflow-hidden">
-                    <ServicePhoto
-                      service={s}
-                      className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.04]"
-                    />
-                  </div>
-                  <div className="mt-4 flex items-center justify-between gap-4">
-                    <h3 className="font-display text-[1.4rem] leading-tight md:text-[1.6rem]">
-                      {s.name}
-                    </h3>
-                    <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
-                  </div>
-                  <p className="mt-1 text-sm">{s.blurb}</p>
-                </MorphLink>
-              </li>
-            ))}
-          </ul>
+          <ServiceCards as="h3" />
         </div>
       </div>
     </section>
@@ -286,8 +200,9 @@ function PastWork() {
       className="grain overflow-hidden bg-red-bright px-6 pb-12 pt-12 text-cream md:px-12 md:pb-16 md:pt-16"
     >
       <Plan
+        phone
         drawing={drawings.gableSection}
-        className="-left-[2vw] top-[34%] w-[24vw] max-w-[420px]"
+        className="-left-[14vw] top-[30%] w-[78vw] max-w-[420px] md:-left-[2vw] md:top-[34%] md:w-[24vw]"
       />
       <Plan drawing={drawings.truss} className="-right-[5vw] bottom-[6%] w-[32vw] max-w-[540px]" />
       <div data-leave>
@@ -377,12 +292,18 @@ function ServiceArea() {
       data-theme="dark"
       className="grain overflow-hidden bg-red px-6 pb-14 pt-[2.6rem] text-cream md:px-12 md:pb-20 md:pt-[3.85rem]"
     >
-      <Plan drawing={drawings.elevation} className="right-[24vw] top-[2%] w-[27vw] max-w-[440px]" />
       <Plan
-        drawing={drawings.shingles}
-        className="left-[16vw] top-[37rem] w-[28vw] max-w-[480px]"
+        phone
+        drawing={drawings.elevation}
+        className="-right-[18vw] top-[1%] w-[84vw] max-w-[440px] md:right-[24vw] md:top-[2%] md:w-[27vw]"
       />
-      <div data-leave>
+      <Plan
+        phone
+        drawing={drawings.shingles}
+        className="-left-[16vw] top-[76rem] w-[84vw] max-w-[480px] md:left-[16vw] md:top-[37rem] md:w-[28vw]"
+      />
+      {/* no data-leave: the button at the end must not be covered while it is on screen */}
+      <div>
         <Drift>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionTitle id="home.area.title" on="minor" />
@@ -398,7 +319,7 @@ function ServiceArea() {
             className="mt-6 md:mt-8"
           />
         </Drift>
-        <Places className="relative mt-14 md:mt-20" />
+        <Places home className="relative mt-14 md:mt-20" />
       </div>
     </section>
   )
@@ -412,7 +333,11 @@ export function FaqSection() {
       data-theme="dark"
       className="grain overflow-hidden bg-red px-6 pb-14 pt-14 text-cream md:px-12 md:pb-20 md:pt-20"
     >
-      <Plan drawing={drawings.eave} className="bottom-[8%] left-[6vw] w-[26vw] max-w-[400px]" />
+      <Plan
+        phone
+        drawing={drawings.eave}
+        className="-right-[14vw] bottom-[8%] w-[78vw] max-w-[400px] md:left-[6vw] md:right-auto md:w-[26vw]"
+      />
       <div data-leave>
         <Drift>
           <div className="grid gap-12 md:grid-cols-12">

@@ -10,6 +10,7 @@ import {
   useMorphTarget,
   usePageMotion,
 } from "./motion"
+import { drawings, PagePlans, Plan } from "./plans"
 import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 
 /** A short page header, a third of the screen tall, with the title on its bottom edge. For red pages. */
@@ -34,6 +35,39 @@ function ServiceLink({ slug, children }: { slug: string; children: ReactNode }) 
   )
 }
 
+/** Every service as a card with its before and after photo. `as` is the level of the names' headings. */
+export function ServiceCards({ as: Tag, className = "" }: { as: "h2" | "h3"; className?: string }) {
+  return (
+    <ul className={`grid gap-6 md:grid-cols-3 ${className}`}>
+      {services.map((s) => (
+        <li key={s.slug} data-reveal>
+          <MorphLink
+            to={`/services/${s.slug}`}
+            landAt={serviceImageBox}
+            className="group block h-full border border-cream/30 p-3 pb-6 transition-colors duration-500 hover:border-cream/80"
+            data-cuelume-tap=""
+          >
+            <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
+              <ServicePhoto
+                service={s}
+                data-morph-card={s.slug}
+                className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
+              />
+            </div>
+            <div className="mt-5 flex items-center justify-between gap-4 px-2">
+              <Tag className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">
+                {s.name}
+              </Tag>
+              <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
+            </div>
+            <p className="mt-2 px-2 text-sm leading-relaxed">{s.blurb}</p>
+          </MorphLink>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function ServicesPage() {
   const root = usePageMotion()
   return (
@@ -42,6 +76,7 @@ export function ServicesPage() {
       data-theme="dark"
       className="grain min-h-svh overflow-clip bg-red-bright text-cream"
     >
+      <PagePlans />
       <div data-leave className="pb-16 md:pb-24">
         <PageHero title="Services" />
         <div
@@ -64,33 +99,7 @@ export function ServicesPage() {
             <ServiceLink slug="free-roof-inspection">free roof inspection</ServiceLink>.
           </p>
         </div>
-        <ul className="grid gap-6 px-6 md:grid-cols-3 md:px-12">
-          {services.map((s) => (
-            <li key={s.slug} data-reveal>
-              <MorphLink
-                to={`/services/${s.slug}`}
-                landAt={serviceImageBox}
-                className="group block h-full border border-cream/30 p-3 pb-6 transition-colors duration-500 hover:border-cream/80"
-                data-cuelume-tap=""
-              >
-                <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
-                  <ServicePhoto
-                    service={s}
-                    data-morph-card={s.slug}
-                    className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
-                  />
-                </div>
-                <div className="mt-5 flex items-center justify-between gap-4 px-2">
-                  <h2 className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">
-                    {s.name}
-                  </h2>
-                  <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
-                </div>
-                <p className="mt-1 px-2 text-sm">{s.blurb}</p>
-              </MorphLink>
-            </li>
-          ))}
-        </ul>
+        <ServiceCards as="h2" className="px-6 md:px-12" />
       </div>
     </div>
   )
@@ -110,6 +119,17 @@ export function ServicePage() {
   const next = services[(services.indexOf(s) + 1) % services.length]
   return (
     <div ref={root} data-theme="dark" className="grain overflow-clip bg-red-bright text-cream">
+      <Plan
+        phone
+        onLoad
+        drawing={drawings.elevation}
+        className="-right-[18vw] top-[58svh] w-[84vw] md:right-[1vw] md:top-[8rem] md:w-[30vw]"
+      />
+      <Plan
+        phone
+        drawing={drawings.truss}
+        className="-left-[20vw] bottom-[4%] w-[96vw] md:bottom-[3%] md:left-[52vw] md:w-[42vw]"
+      />
       <div data-leave className="md:grid md:grid-cols-2">
         <div
           data-exit

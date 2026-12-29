@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 import { faqId, useContent } from "./content"
-import { contact, faqGroups, type Faq } from "./data"
+import { faqGroups, type Faq } from "./data"
 import { edit, editing } from "./editing"
 import { EchoTitle, Rise, scrollToElement, usePageMotion } from "./motion"
-import { LinkButton } from "./shell"
+import { PagePlans } from "./plans"
+import { LinkButton, PhoneLink } from "./shell"
 
 /** Questions that open one at a time. `dark` is for red backgrounds. */
 export function FaqList({
@@ -69,6 +70,7 @@ export function FaqPage() {
   const groups = useRef<(HTMLElement | null)[]>([])
   return (
     <div ref={root} data-theme="dark" className="grain min-h-svh overflow-clip bg-red text-cream">
+      <PagePlans />
       <div data-leave className="px-6 pb-16 pt-40 md:px-12 md:pb-24 md:pt-48">
         <div className="grid gap-16 md:grid-cols-12 md:gap-x-8">
           <aside className="md:col-span-5">
@@ -80,7 +82,7 @@ export function FaqPage() {
               />
               <p data-reveal className="mt-6 max-w-sm text-lg opacity-80">
                 Straight answers to what Pittsburgh homeowners ask us most. If yours is not here,
-                call us on <span className="whitespace-nowrap">{contact.phone}</span>.
+                call us on <PhoneLink className="whitespace-nowrap underline underline-offset-4" />.
               </p>
               <ul data-reveal className="mt-8 space-y-2">
                 {faqGroups.map((g, i) => (

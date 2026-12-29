@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent, type Ref } from "react"
+import { useEffect, useRef, type PointerEvent, type Ref } from "react"
 import type { Service } from "./data"
 
 /** How far along each service's slider was left, so the card and the page always agree. */
@@ -46,6 +46,18 @@ export function ServicePhoto({
     set(((e.clientX - grab - r.left) / r.width) * 100)
   }
 
+  // Phones turn a slightly slanted drag into a page scroll, which ends the slide. Once a finger is
+  // sliding, the page is held still. React cannot listen this way, so it is done by hand.
+  useEffect(() => {
+    const el = inner.current
+    if (!el) return
+    const hold = (e: TouchEvent) => {
+      if (drag.current?.moved && e.cancelable) e.preventDefault()
+    }
+    el.addEventListener("touchmove", hold, { passive: false })
+    return () => el.removeEventListener("touchmove", hold)
+  }, [s.after])
+
   const img = "pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
   return (
     <div ref={ref} data-morph className={className} {...props}>
@@ -73,7 +85,7 @@ export function ServicePhoto({
           }}
           onPointerMove={(e) => {
             const d = drag.current
-            if (!d || !(e.buttons & 1)) return
+            if (!d || (e.pointerType === "mouse" && !(e.buttons & 1))) return
             if (!d.moved) {
               if (Math.abs(e.clientX - d.x) < 4) return
               d.moved = true
@@ -139,7 +151,7 @@ export function ServicePhoto({
               e.preventDefault()
               set(to)
             }}
-            className="absolute top-1/2 grid h-10 w-10 transition-colors duration-200 before:absolute before:-inset-3 hover:bg-dirt hover:text-cream -translate-x-1/2 -translate-y-1/2 place-items-center border border-dirt bg-cream text-dirt outline-offset-4 outline-cream"
+            className="absolute top-1/2 grid h-10 w-10 touch-none transition-colors duration-200 before:absolute before:-inset-3 pointer-coarse:h-12 pointer-coarse:w-12 hover:bg-dirt hover:text-cream -translate-x-1/2 -translate-y-1/2 place-items-center border border-dirt bg-cream text-dirt outline-offset-4 outline-cream"
             style={{ left: "var(--split)" }}
           >
             <svg

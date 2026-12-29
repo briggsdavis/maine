@@ -14,11 +14,21 @@ export const get = query({
   },
 })
 
+/** The big areas starred in the admin, by name. */
+export const starred = query({
+  args: {},
+  returns: v.array(v.string()),
+  handler: async (ctx) => {
+    const row = await ctx.db.query("serviceArea").first()
+    return row?.starred ?? []
+  },
+})
+
 /** Saved from /admin. There is no login on purpose (requested); anyone who finds /admin can edit. */
 export const save = mutation({
-  args: { polygons: v.array(shape) },
+  args: { polygons: v.array(shape), starred: v.optional(v.array(v.string())) },
   returns: v.null(),
-  handler: async (ctx, { polygons }) => {
+  handler: async (ctx, { polygons, starred }) => {
     if (polygons.length > 50) throw new ConvexError("Too many zones")
     for (const p of polygons) {
       if (!Array.isArray(p)) {
@@ -29,9 +39,13 @@ export const save = mutation({
       if (p.length < 3 || p.length > 500) throw new ConvexError("Each zone needs 3 to 500 points")
       if (!p.every(isPoint)) throw new ConvexError("Bad point")
     }
+    if (starred && (starred.length > 200 || starred.some((name) => name.length > 100)))
+      throw new ConvexError("Too many starred areas")
+    // left out, the stars stay as they are
+    const change = starred ? { polygons, starred: [...new Set(starred)] } : { polygons }
     const row = await ctx.db.query("serviceArea").first()
-    if (row) await ctx.db.patch(row._id, { polygons })
-    else await ctx.db.insert("serviceArea", { polygons })
+    if (row) await ctx.db.patch("serviceArea", row._id, change)
+    else await ctx.db.insert("serviceArea", change)
     return null
   },
 })

@@ -31,6 +31,8 @@ export default defineSchema({
   /** The service area. One row holding every zone, drawn or circle. */
   serviceArea: defineTable({
     polygons: v.array(shape),
+    /** Names of the big areas starred in the admin, which the home page shows first. */
+    starred: v.optional(v.array(v.string())),
   }),
   /** Site editor changes: one row per edited field, holding either its text or its image. */
   siteContent: defineTable({

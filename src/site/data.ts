@@ -3,6 +3,7 @@ export const heroImage = "/images/hero-aerial.jpg"
 export type Service = {
   slug: string
   name: string
+  /** One full sentence for the service's card, naming the work and the place for search engines. */
   blurb: string
   image: string
   /** The same view once the work is done, for the before and after slider. */
@@ -18,7 +19,8 @@ export const services: Service[] = [
   {
     slug: "roofing",
     name: "Roofing",
-    blurb: "Every roofing service",
+    blurb:
+      "Shingle, slate and flat roof installation, repair and replacement for homes in Pittsburgh and across Allegheny County, starting with a free inspection.",
     image: "/images/services/roofing.jpg",
     after: "/images/services/after/roofing.jpg",
     facts: [
@@ -33,7 +35,8 @@ export const services: Service[] = [
   {
     slug: "roof-replacement",
     name: "Roof Replacement",
-    blurb: "Full tear-off, new system",
+    blurb:
+      "Full roof replacement in Pittsburgh, from tear-off and decking repair to Owens Corning shingles and a ridge vent, usually finished in one to three days.",
     image: "/images/services/roof-replacement.jpg",
     after: "/images/services/after/roof-replacement.jpg",
     facts: [
@@ -48,7 +51,8 @@ export const services: Service[] = [
   {
     slug: "roof-repair",
     name: "Roof Repair",
-    blurb: "Leaks, shingles, flashing",
+    blurb:
+      "Roof leaks, missing shingles, cracked slate and worn flashing repaired and matched to your existing roof, usually the same week in the Pittsburgh area.",
     image: "/images/services/roof-repair.jpg",
     after: "/images/services/after/roof-repair.jpg",
     facts: [
@@ -63,7 +67,8 @@ export const services: Service[] = [
   {
     slug: "free-roof-inspection",
     name: "Free Roof Inspection",
-    blurb: "On the roof, photo report",
+    blurb:
+      "A free roof inspection anywhere in our Pittsburgh service area, covering the roof, flashing, gutters and attic, with a photo report the same day.",
     image: "/images/services/free-roof-inspection.jpg",
     facts: [
       { label: "Cost", value: "Free" },
@@ -77,7 +82,8 @@ export const services: Service[] = [
   {
     slug: "roof-replacement-cost",
     name: "Roof Replacement Cost",
-    blurb: "What drives the price",
+    blurb:
+      "What a new roof costs in Pittsburgh, how size, pitch, decking and shingles affect the price, and how to get a written estimate that lists every item.",
     image: "/images/services/roof-replacement-cost.jpg",
     after: "/images/services/after/roof-replacement-cost.jpg",
     facts: [
@@ -92,7 +98,8 @@ export const services: Service[] = [
   {
     slug: "siding",
     name: "Siding",
-    blurb: "Vinyl and fiber cement",
+    blurb:
+      "Vinyl and fiber cement siding installation for Pittsburgh homes, including house wrap, window and door flashing, trim, soffit and fascia.",
     image: "/images/services/siding.jpg",
     after: "/images/services/after/siding.jpg",
     facts: [
@@ -107,7 +114,8 @@ export const services: Service[] = [
   {
     slug: "gutters",
     name: "Gutters",
-    blurb: "Seamless, guards, repair",
+    blurb:
+      "Seamless gutter installation, leaf guards, cleaning and repair for Pittsburgh homes, sized to carry rain and snowmelt away from your foundation.",
     image: "/images/services/gutters.jpg",
     after: "/images/services/after/gutters.jpg",
     facts: [
@@ -122,7 +130,8 @@ export const services: Service[] = [
   {
     slug: "storm-damage",
     name: "Storm Damage",
-    blurb: "Wind, hail, trees, ice",
+    blurb:
+      "Storm damage roof repair in Pittsburgh for wind, hail, ice and fallen trees, with a response within 24 hours and photos for your insurance claim.",
     image: "/images/services/storm-damage.jpg",
     after: "/images/services/after/storm-damage.jpg",
     facts: [
