@@ -1,18 +1,20 @@
 import { useQuery } from "convex/react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { median as d3median } from "d3"
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { flushSync } from "react-dom"
 import { api } from "../../convex/_generated/api"
 import { useContent } from "./content"
 import { areaNotes } from "./data"
-import { edit, locked } from "./editing"
+import { edit, editing, locked } from "./editing"
 import { defaultArea, insideArea, isCircle, type Shape } from "./map"
 import { Button } from "./shell"
 import { snapshot } from "./snapshot"
 
-export type Spot = [name: string, lon: number, lat: number]
+/** `drive` is the minutes by road from the crew's base, for towns. */
+export type Spot = [name: string, lon: number, lat: number, drive?: number]
 /** A big area, such as the South Hills or a county, with everything in it that the map can reach. */
 export type Region = { name: string; towns: Spot[]; zips: Spot[] }
-type Served = { name: string; towns: string[]; zips: string[] }
+type Served = { name: string; towns: string[]; zips: string[]; drive?: number }
 
 // built by scripts/places.py: areas nearest first, towns largest first
 let loading: Promise<Region[]> | undefined
@@ -25,6 +27,37 @@ export async function localZip(zip: string) {
   const hit = regions.flatMap((r) => r.zips).find((z) => z[0] === zip)
   return hit && { lon: hit[1], lat: hit[2], label: `Zip ${zip}` }
 }
+
+/** Such as "About 1 hour 15 minutes away": rounded down to a multiple of five. */
+function awayIn(minutes: number) {
+  const m = Math.max(5, Math.floor(minutes / 5) * 5)
+  const hours = Math.floor(m / 60)
+  const parts = [hours && `${hours} ${hours > 1 ? "hours" : "hour"}`, m % 60 && `${m % 60} minutes`]
+  return `About ${parts.filter(Boolean).join(" ")} away`
+}
+
+/** The drive from the crew's base, in a solid leaning tag so it is easy to spot. */
+export function DriveTime({ minutes, className = "" }: { minutes: number; className?: string }) {
+  return (
+    <span className={`inline-block -skew-x-[10deg] px-3 py-1.5 font-semibold ${className}`}>
+      <span className="inline-block skew-x-[10deg] leading-tight">{awayIn(minutes)}</span>
+    </span>
+  )
+}
+
+/** The town or neighborhood closest to a point, and the big area it is in. */
+export async function nearestTown(p: { lon: number; lat: number }) {
+  const far = (t: Spot) => Math.hypot((t[1] - p.lon) * 0.76, t[2] - p.lat)
+  let best: { town: Spot; region: string } | undefined
+  for (const r of await load())
+    for (const town of r.towns)
+      if (!best || far(town) < far(best.town)) best = { town, region: r.name }
+  return best && { name: best.town[0], drive: best.town[3], region: best.region }
+}
+
+/** The big area a zip code is mostly in. */
+export const regionOfZip = async (zip: string) =>
+  (await load()).find((r) => r.zips.some((z) => z[0] === zip))?.name
 
 /** What of each big area lies inside the drawn service area. A place counts if its middle does. */
 function servedBy(shapes: Shape[], regions: Region[]): Served[] {
@@ -43,6 +76,8 @@ function servedBy(shapes: Shape[], regions: Region[]): Served[] {
   return regions
     .map((r) => ({
       name: r.name,
+      // the middle one of its towns' times
+      drive: d3median(r.towns.flatMap((t) => (hit.has(t) && t[3] ? [t[3]] : []))),
       // a neighborhood in several parts is there once for each
       towns: [...new Set(r.towns.filter((t) => hit.has(t)).map((t) => t[0]))],
       zips: r.zips.filter(([, lon, lat]) => insideArea(shapes, { lon, lat })).map((z) => z[0]),
@@ -65,6 +100,14 @@ export function useServed(shapes: Shape[] | undefined) {
     () => (shapes && regions ? servedBy(shapes, regions) : undefined),
     [shapes, regions],
   )
+}
+
+/** How many neighborhoods and towns are inside the saved area; undefined while loading. */
+export function useTownCount() {
+  const live = useQuery(api.serviceArea.get)
+  const saved = snapshot ? snapshot.area : live
+  const served = useServed(saved === undefined ? undefined : (saved ?? defaultArea))
+  return served?.reduce((n, a) => n + a.towns.length, 0)
 }
 
 const TOWNS = 14
@@ -112,7 +155,6 @@ export function Places({
         {t("home.area.places.title")}
       </h2>
       <div
-        data-reveal
         {...locked(
           "This list comes from the map. Change the map and its stars under Service area.",
         )}
@@ -155,22 +197,54 @@ function Area({ area, notes }: { area: Served; notes: boolean }) {
   const [all, setAll] = useState(!!snapshot)
   // never a button that would only bring in one or two
   const folds = area.towns.length > TOWNS + 2
+  const towns = folds && !all ? area.towns.slice(0, TOWNS) : area.towns
+  // everything in the row comes in one by one once it is on screen: see .one-by-one
+  const row = useRef<HTMLDivElement>(null)
+  const [seen, setSeen] = useState(!!snapshot || editing)
+  useEffect(() => {
+    if (seen) return
+    const watch = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), {
+      rootMargin: "0px 0px -12% 0px",
+    })
+    watch.observe(row.current!)
+    return () => watch.disconnect()
+  }, [seen])
+  // a long row goes faster, so none takes much over two seconds
+  const step = Math.min(0.07, 2 / (towns.length + area.zips.length + 2))
+  const nth = (i: number) => ({ "--after": `${(i * step).toFixed(3)}s` }) as CSSProperties
   return (
-    <div className="grid gap-4 border-t border-cream/25 py-6 md:grid-cols-12 md:gap-8 md:py-7">
-      <h3 className="font-display text-[1.4rem] leading-tight md:col-span-3">{area.name}</h3>
+    <div
+      ref={row}
+      data-seen={seen}
+      className="one-by-one grid gap-4 border-t border-cream/25 py-6 md:grid-cols-12 md:gap-8 md:py-7"
+    >
+      <div style={nth(0)} className="md:col-span-3">
+        <h3 className="font-display text-[1.4rem] leading-tight">{area.name}</h3>
+        {area.drive !== undefined && (
+          <p className="mt-3">
+            <DriveTime minutes={area.drive} className="bg-cream text-red-deep" />
+          </p>
+        )}
+      </div>
       <div className="md:col-span-9">
         {notes && areaNotes[area.name] && (
-          <p className="mb-5 max-w-3xl leading-relaxed">{areaNotes[area.name]}</p>
+          <p style={nth(1)} className="mb-5 max-w-3xl leading-relaxed">
+            {areaNotes[area.name]}
+          </p>
         )}
         {area.towns.length > 0 && (
           <ul className="flex flex-wrap gap-2.5 pl-1">
-            {(folds && !all ? area.towns.slice(0, TOWNS) : area.towns).map((town) => (
-              <li key={town} className="-skew-x-[10deg] border border-cream/40 px-3.5 py-1.5">
+            {towns.map((town, i) => (
+              <li
+                key={town}
+                style={nth(i + 1)}
+                className="-skew-x-[10deg] border border-cream/40 px-3.5 py-1.5"
+              >
                 <span className="inline-block skew-x-[10deg] text-sm">{town}</span>
               </li>
             ))}
             {folds && (
-              <li>
+              <li style={nth(towns.length + 1)}>
                 <button
                   data-cuelume-tap=""
                   aria-expanded={all}
@@ -188,7 +262,14 @@ function Area({ area, notes }: { area: Served; notes: boolean }) {
         {area.zips.length > 0 && (
           <p className={`leading-relaxed ${area.towns.length ? "mt-5" : ""}`}>
             <span className="font-semibold">Zip codes:</span>{" "}
-            <span className="opacity-80">{area.zips.join(", ")}</span>
+            <span className="opacity-80">
+              {area.zips.map((zip, i) => (
+                <span key={zip} style={nth(towns.length + i + 2)}>
+                  {zip}
+                  {i < area.zips.length - 1 && ", "}
+                </span>
+              ))}
+            </span>
           </p>
         )}
       </div>

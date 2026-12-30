@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { useParams } from "react-router"
 import { ServicePhoto } from "./before-after"
 import { services } from "./data"
+import { InspectionDots, InspectionList } from "./inspection"
 import {
   EchoTitle,
   MorphLink,
@@ -27,6 +28,9 @@ export function PageHero({ title, children }: { title: string; children?: ReactN
   )
 }
 
+/** Its page has labels on the photo instead of a slider. */
+const INSPECTION = "free-roof-inspection"
+
 function ServiceLink({ slug, children }: { slug: string; children: ReactNode }) {
   return (
     <TLink to={`/services/${slug}`} className="font-semibold underline underline-offset-4">
@@ -43,16 +47,19 @@ export function ServiceCards({ as: Tag, className = "" }: { as: "h2" | "h3"; cla
         <li key={s.slug} data-reveal>
           <MorphLink
             to={`/services/${s.slug}`}
-            landAt={serviceImageBox}
+            landAt={() => serviceImageBox(s.slug === INSPECTION)}
             className="group block h-full border border-cream/30 p-3 pb-6 transition-colors duration-500 hover:border-cream/80"
             data-cuelume-tap=""
           >
             <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
-              <ServicePhoto
-                service={s}
-                data-morph-card={s.slug}
-                className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
-              />
+              <div className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]">
+                <ServicePhoto
+                  service={s}
+                  data-morph-card={s.slug}
+                  className="relative h-full w-full"
+                />
+                {s.slug === INSPECTION && <InspectionDots card />}
+              </div>
             </div>
             <div className="mt-5 flex items-center justify-between gap-4 px-2">
               <Tag className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">
@@ -78,7 +85,7 @@ export function ServicesPage() {
     >
       <PagePlans />
       <div data-leave className="pb-16 md:pb-24">
-        <PageHero title="Services" />
+        <PageHero title={"Pittsburgh\nroofing services"} />
         <div
           data-reveal
           className="grid gap-6 px-6 pb-12 text-lg leading-relaxed md:grid-cols-2 md:gap-12 md:px-12 md:pb-16"
@@ -116,6 +123,7 @@ export function ServicePage() {
   const img = useMorphTarget()
   const s = services.find((x) => x.slug === slug)
   if (!s) return <NotFound to="/services" label="All services" />
+  const inspection = s.slug === INSPECTION
   const next = services[(services.indexOf(s) + 1) % services.length]
   return (
     <div ref={root} data-theme="dark" className="grain overflow-clip bg-red-bright text-cream">
@@ -135,7 +143,9 @@ export function ServicePage() {
           data-exit
           className="px-6 pt-[calc(var(--nav-h)+24px)] md:sticky md:top-0 md:h-[100svh] md:pb-12 md:pl-12 md:pr-0 md:pt-[calc(var(--nav-h)+48px)]"
         >
-          <div className="relative h-[50svh] overflow-hidden md:h-full">
+          <div
+            className={`relative h-[50svh] overflow-hidden md:h-full ${inspection ? "md:max-xl:max-h-[calc((50vw-48px)*1.25)]" : ""}`}
+          >
             <ServicePhoto
               key={s.slug}
               ref={img}
@@ -144,14 +154,16 @@ export function ServicePage() {
               data-morph-slug={s.slug}
               className="absolute inset-0"
             />
+            {inspection && <InspectionDots />}
           </div>
+          {inspection && <InspectionList className="mt-6 md:hidden" />}
         </div>
         <section className="min-h-[100svh] px-6 pb-14 pt-10 md:px-12 md:pb-20 md:pt-[calc(var(--nav-h)+48px)]">
           <div data-reveal>
             <BackLink to="/services">All services</BackLink>
           </div>
           <EchoTitle
-            text={s.name}
+            text={`${s.name}\nin Pittsburgh`}
             on="red"
             className="mt-3 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[min(3.6rem,4.35vw)]"
           />
@@ -160,7 +172,8 @@ export function ServicePage() {
             className="mt-8 max-w-xl"
             items={s.facts.map((f, i) => ({ ...f, accent: i === 0 }))}
           />
-          <p data-reveal className="mt-10 max-w-xl leading-relaxed">
+          {inspection && <InspectionList className="mt-10 max-w-xl max-md:hidden xl:hidden" />}
+          <p data-reveal className="mt-10 max-w-xl whitespace-pre-line leading-relaxed">
             {s.description}
           </p>
           <div data-reveal className="mt-12 flex flex-wrap gap-6">

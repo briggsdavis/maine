@@ -3,7 +3,6 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEve
 import { useContent } from "./content"
 import { shingles } from "./data"
 import { edit, editing, locked } from "./editing"
-import { roofWave, type RoofWave } from "./roof-wave"
 import { ContentButton, SectionTitle } from "./section"
 
 /** What we roof with, beside a house whose roof takes on whichever shingle is chosen. */
@@ -54,21 +53,18 @@ const roofBox = { left: "8.0357%", top: "21.9577%", width: "82.7381%", height: "
 /**
  * A tired roof, and ten shingles to fix it with. The cards are dealt large where the photo will
  * be, then slide down out of its way. Everything is sized from the window's height too, so the
- * photo and the cards are always on screen together. Touch screens get plain buttons and plain
- * pictures instead, with no dealing and no canvas, so a tap works on any phone.
+ * photo and the cards are always on screen together. Then black goes on by itself, and from there
+ * every choice fades in over the last. Touch screens get plain buttons, so a tap works on any phone.
  */
 function RoofPicker() {
   const { t } = useContent()
   const root = useRef<HTMLDivElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const wave = useRef<RoofWave | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
   // the roof before this one, which stays under it while it fades in
   const [last, setLast] = useState<number | null>(null)
   const [touch, setTouch] = useState(isTouch)
-  // without the canvas effect, pictures of the roof fade over one another
-  const [noCanvas, setNoCanvas] = useState(false)
-  const plain = touch || noCanvas
+  // once someone has chosen, the opening no longer chooses for them
+  const chosen = useRef(false)
 
   useEffect(() => {
     const mq = window.matchMedia(TOUCH)
@@ -78,9 +74,31 @@ function RoofPicker() {
   }, [])
 
   useLayoutEffect(() => {
-    if (touch || editing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (editing) return
+    // the first color goes on by itself, unless one has been chosen meanwhile
+    const start = () => {
+      if (chosen.current) return
+      setLast(null)
+      setPicked(0)
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return start()
     const ctx = gsap.context((self) => {
       const q = self.selector!
+      if (touch) {
+        gsap
+          .timeline({
+            scrollTrigger: { trigger: q("[data-ranch]")[0], start: "center 80%", once: true },
+          })
+          .from(q("[data-swatch]"), {
+            opacity: 0,
+            y: -28,
+            duration: 0.45,
+            ease: "power2.out",
+            stagger: 0.06,
+          })
+          .call(start, undefined, "+=0.35")
+        return
+      }
       const fan = q("[data-fan]")[0] as HTMLElement
       const photo = q("[data-ranch]")[0] as HTMLElement
       const tl = gsap.timeline({
@@ -103,6 +121,8 @@ function RoofPicker() {
         .from("[data-choose]", { opacity: 0, y: 14, duration: 0.5, ease: "power2.out" }, "<0.25")
         // off, so it no longer counts as a moved layer
         .set(fan, { clearProps: "transform" })
+        // a moment with the old roof, then the first color
+        .call(start, undefined, "+=0.55")
     }, root)
     return () => ctx.revert()
   }, [touch])
@@ -122,21 +142,17 @@ function RoofPicker() {
     near.observe(root.current!)
     return () => {
       near.disconnect()
-      wave.current?.stop()
     }
   }, [])
 
-  const pick = (i: number) => {
+  const show = (i: number) => {
     if (i === picked) return
     setLast(picked)
     setPicked(i)
-    if (plain) return
-    if (!wave.current) {
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      wave.current = still ? null : roofWave(canvas.current!, "/images/house/roof-worn.webp")
-      if (!wave.current) return setNoCanvas(true)
-    }
-    wave.current.to(roofOf(i))
+  }
+  const pick = (i: number) => {
+    chosen.current = true
+    show(i)
   }
 
   return (
@@ -168,24 +184,15 @@ function RoofPicker() {
           loading="lazy"
           className="absolute inset-0 h-full w-full"
         />
-        <canvas
-          ref={canvas}
-          aria-hidden
-          width={1112}
-          height={304}
-          className={`absolute ${plain ? "hidden" : ""}`}
-          style={roofBox}
-        />
-        {plain &&
-          shingles.map((s, i) => (
-            <img
-              key={s.slug}
-              src={roofOf(i)}
-              alt=""
-              className={`absolute ${picked === i ? "z-[1] animate-[roof-in_0.5s_ease-out]" : last === i ? "" : "opacity-0"}`}
-              style={roofBox}
-            />
-          ))}
+        {shingles.map((s, i) => (
+          <img
+            key={s.slug}
+            src={roofOf(i)}
+            alt=""
+            className={`absolute ${picked === i ? "z-[1] animate-[roof-in_0.9s_ease-in-out]" : last === i ? "" : "opacity-0"}`}
+            style={roofBox}
+          />
+        ))}
       </div>
       {touch ? <Swatches picked={picked} onPick={pick} /> : <Deck picked={picked} onPick={pick} />}
     </div>
@@ -200,7 +207,7 @@ function Swatches({ picked, onPick }: { picked: number | null; onPick: (i: numbe
       className="mt-4 grid grid-cols-5 gap-x-2 gap-y-3"
     >
       {shingles.map((s, i) => (
-        <li key={s.slug}>
+        <li key={s.slug} data-swatch>
           <button
             type="button"
             data-cuelume-tap=""

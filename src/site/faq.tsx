@@ -6,6 +6,15 @@ import { EchoTitle, Rise, scrollToElement, usePageMotion } from "./motion"
 import { PagePlans } from "./plans"
 import { LinkButton, PhoneLink } from "./shell"
 
+let holding = 0
+/** While an answer folds, stops the browser scrolling the page to make up for the change in height. */
+function holdScroll() {
+  const page = document.documentElement
+  page.style.overflowAnchor = "none"
+  clearTimeout(holding)
+  holding = window.setTimeout(() => (page.style.overflowAnchor = ""), 700)
+}
+
 /** Questions that open one at a time. `dark` is for red backgrounds. */
 export function FaqList({
   items,
@@ -34,7 +43,10 @@ export function FaqList({
           <button
             {...(editing && { "data-edit-for": `${faqId(f)}.q` })}
             aria-expanded={open === i}
-            onClick={() => setOpen(open === i ? null : i)}
+            onClick={() => {
+              holdScroll()
+              setOpen(open === i ? null : i)
+            }}
             className="flex w-full items-center justify-between gap-6 py-6 text-left text-xl"
           >
             <span {...edit(`${faqId(f)}.q`, "line")} className="flex-1">
@@ -71,12 +83,13 @@ export function FaqPage() {
   return (
     <div ref={root} data-theme="dark" className="grain min-h-svh overflow-clip bg-red text-cream">
       <PagePlans />
-      <div data-leave className="px-6 pb-16 pt-40 md:px-12 md:pb-24 md:pt-48">
+      {/* no data-leave: it follows the page's height, which changes with every answer opened */}
+      <div className="px-6 pb-16 pt-40 md:px-12 md:pb-24 md:pt-48">
         <div className="grid gap-16 md:grid-cols-12 md:gap-x-8">
           <aside className="md:col-span-5">
             <div className="md:sticky md:top-32">
               <EchoTitle
-                text={"Questions\nand answers"}
+                text={"Roofing\nquestions"}
                 on="minor"
                 className="text-[2.625rem] leading-[1.15] md:text-[2.4rem] lg:text-[3.4rem] xl:text-[4.2rem]"
               />

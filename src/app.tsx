@@ -1,13 +1,12 @@
 import { bind } from "cuelume"
-import { useEffect } from "react"
+import { lazy, Suspense, useEffect } from "react"
 import { Route, Routes, useLocation } from "react-router"
-import { Admin } from "./site/admin.tsx"
 import { ContentProvider, useContent } from "./site/content.tsx"
-import { EditLayer } from "./site/edit-layer.tsx"
 import { editing } from "./site/editing.ts"
 import { Contact } from "./site/contact.tsx"
 import { FaqPage } from "./site/faq.tsx"
 import { Home } from "./site/home.tsx"
+import { MissingShingle } from "./site/missing-shingle.tsx"
 import { ServicePage, ServicesPage } from "./site/services.tsx"
 import { ProjectPage, WorkPage } from "./site/work.tsx"
 import { ServiceAreaPage } from "./site/service-area.tsx"
@@ -23,6 +22,12 @@ import { useHead } from "./site/head.ts"
 import { useTrackViews } from "./site/track.ts"
 import { CallNow, Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 
+// only the owner opens these, so visitors do not download them
+const Admin = lazy(() => import("./site/admin.tsx").then((m) => ({ default: m.Admin })))
+const EditLayer = lazy(() =>
+  import("./site/edit-layer.tsx").then((m) => ({ default: m.EditLayer })),
+)
+
 function App() {
   const admin = useLocation().pathname.startsWith("/admin")
   useEffect(() => {
@@ -36,7 +41,9 @@ function App() {
   return (
     <TransitionProvider>
       {admin ? (
-        <Admin />
+        <Suspense>
+          <Admin />
+        </Suspense>
       ) : (
         <ContentProvider>
           <Rulers />
@@ -44,7 +51,11 @@ function App() {
           <Nav />
           <CallNow />
           <Pages />
-          {editing && <EditLayer />}
+          {editing && (
+            <Suspense>
+              <EditLayer />
+            </Suspense>
+          )}
         </ContentProvider>
       )}
     </TransitionProvider>
@@ -78,8 +89,12 @@ function Pages() {
   )
 }
 
-/* Pages outside this build (about, service area) land here for now. */
 function Placeholder() {
+  return useLocation().pathname.startsWith("/about") ? <ComingSoon /> : <MissingShingle />
+}
+
+/* The about page, which is not written yet. */
+function ComingSoon() {
   const root = usePageMotion()
   return (
     <div ref={root} className="overflow-clip">

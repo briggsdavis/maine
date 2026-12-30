@@ -1,3 +1,7 @@
+/** The site's address, for the sitemap, canonical links and shared previews. Change it here when the
+    site moves to its own domain. */
+export const siteUrl = "https://maine.puddle.workers.dev"
+
 export const heroImage = "/images/hero-aerial.jpg"
 
 export type Service = {
@@ -10,7 +14,8 @@ export type Service = {
   after?: string
   /** Four short details for the boxed grid on the service page. */
   facts: { label: string; value: string }[]
-  /** One plain, factual paragraph under the details: what the work covers, where, how long. */
+  /** Under the details, a few short paragraphs (a blank line between): the answer people came for
+      first, then what the work covers and how to tell it is needed. */
   description: string
 }
 
@@ -30,7 +35,7 @@ export const services: Service[] = [
       { label: "Inspection", value: "Free" },
     ],
     description:
-      "Maine Storm Roofing and Restoration installs, repairs and replaces asphalt shingle, slate and flat roofs on homes in Pittsburgh and Allegheny County. Work covers shingles and slate, chimney, skylight and vent flashing, decking, and attic ventilation. Each job starts with a free inspection on the roof, followed by photos of its condition and a recommendation to repair, replace or leave it as is. Most roofing jobs take one to three days.",
+      "We install, repair and replace asphalt shingle, slate and flat roofs on homes in Pittsburgh and across Allegheny County. The work covers shingles and slate, flashing around chimneys, skylights and vents, decking, and attic ventilation.\n\nEvery job starts with a free inspection on the roof. You get photos of its condition and a plain recommendation to repair it, replace it or leave it as it is, with a written estimate if work is needed. Most roofing jobs take one to three days.\n\nNot sure which service you need? A few missing shingles or one leak is usually a repair. Curling, bald or brittle shingles across the whole roof usually mean a replacement.",
   },
   {
     slug: "roof-replacement",
@@ -46,7 +51,7 @@ export const services: Service[] = [
       { label: "Estimate", value: "Within 48 hours" },
     ],
     description:
-      "A roof replacement removes every layer of the existing roof down to the decking. Soft or rotted decking is replaced, then ice and water shield goes on at the eaves and valleys, followed by synthetic underlayment, drip edge, flashing, Owens Corning architectural shingles, ridge cap and ridge vent. The manufacturer warranty covers the shingles. Most Pittsburgh homes take one to three days, and the yard is swept with a magnet for nails each day.",
+      "A roof replacement in Pittsburgh usually takes one to three days and costs between $9,000 and $25,000, depending on the roof's size, pitch and materials. We remove every old layer down to the decking rather than covering it over.\n\nSoft or rotted decking is replaced first. Ice and water shield then goes on at the eaves and valleys, followed by synthetic underlayment, drip edge, flashing, Owens Corning architectural shingles, a ridge vent and ridge caps. Architectural shingles commonly last 20 to 30 years when the attic is well ventilated, and the manufacturer warranty covers the shingles.\n\nIt is usually time to replace a roof when shingles are curling, bald or brittle on every slope, or when leaks keep coming back. We cover plants and walkways, and sweep the yard with a magnet for nails each day.",
   },
   {
     slug: "roof-repair",
@@ -62,14 +67,14 @@ export const services: Service[] = [
       { label: "Active leaks", value: "Covered in 24 hours" },
     ],
     description:
-      "Roof repair covers leaks, missing or damaged shingles, slate replacement, flashing, vent boots and pipe collars. We trace a leak to the point where water enters, which is often a chimney, valley or vent boot rather than directly above the ceiling stain. Repairs are matched to the existing roof, whether architectural shingle, three-tab, slate or flat membrane, and rusted or loose step and counter flashing is replaced. Repairs in the Pittsburgh area are usually done the same week, active leaks are covered within 24 hours, and the work is warrantied for 5 years.",
+      "We repair leaking and damaged roofs in Pittsburgh, usually within the same week, and cover active leaks within 24 hours. Repairs include missing or damaged shingles, broken slate, flashing, vent boots and pipe collars, and the work is warrantied for 5 years.\n\nA roof often leaks some distance from the stain on the ceiling. We trace the water back to where it gets in, which is often a chimney, a valley or a vent boot, and replace rusted or loose step and counter flashing.\n\nRepairs are matched to the roof you have, whether it is architectural shingle, three-tab, slate or flat membrane. If the rest of the roof is sound, a repair is often all it needs, and we will tell you so.",
   },
   {
     slug: "free-roof-inspection",
     name: "Free Roof Inspection",
     blurb:
       "A free roof inspection anywhere in our Pittsburgh service area, covering the roof, flashing, gutters and attic, with a photo report the same day.",
-    image: "/images/services/free-roof-inspection.jpg",
+    image: "/images/inspection/house.webp",
     facts: [
       { label: "Cost", value: "Free" },
       { label: "Time on site", value: "About 1 hour" },
@@ -77,7 +82,7 @@ export const services: Service[] = [
       { label: "Obligation", value: "None" },
     ],
     description:
-      "A free roof inspection checks the roof surface, flashing, chimney, vents and gutters, along with the attic, where leaks and poor ventilation often show first. It takes about one hour and is available anywhere in our Pittsburgh service area. You receive a photo report the same day. If work is needed, you also get a written estimate that lists each item and its price. There is no charge and no obligation to book.",
+      "A roof inspection from Maine Storm Roofing and Restoration is free, takes about one hour and comes with no obligation. It is available anywhere in our Pittsburgh service area.\n\nWe get up on the roof and check the surface, flashing, chimney, vents and gutters, then look in the attic, where leaks and poor ventilation often show first. You receive a photo report the same day. If work is needed, you also get a written estimate that lists each item and its price.\n\nAn inspection is worth booking after a hail or wind storm, before you buy or sell a house, when a ceiling stain appears, or when an asphalt shingle roof is around 20 years old.",
   },
   {
     slug: "roof-replacement-cost",
@@ -93,7 +98,7 @@ export const services: Service[] = [
       { label: "Price changes", value: "None after signing" },
     ],
     description:
-      "A roof replacement in Pittsburgh typically costs between $9,000 and $25,000. The price depends on roof size and pitch, the number of old layers to tear off and dispose of, the condition of the decking, and the choice of shingles and ventilation. Steep roofs take longer and need more safety equipment, and slate or specialty materials cost more than asphalt. After a free inspection you receive a written estimate that lists each of these items. The price does not change after signing, and financing is available.",
+      "A new roof in Pittsburgh typically costs between $9,000 and $25,000. Where your home falls depends on the size and pitch of the roof, how many old layers have to come off, the condition of the decking, and the shingles and ventilation you choose.\n\nSteep roofs cost more because they take longer and need more safety equipment. Slate and specialty materials cost more than asphalt shingles. Rotted decking adds to the price because it has to be replaced before the new roof goes on.\n\nAfter a free inspection you get a written estimate, within 48 hours, that lists each item and its price. The price does not change after signing. Financing is available, and if a storm caused the damage, homeowners insurance may cover part of the cost.",
   },
   {
     slug: "siding",
@@ -109,7 +114,7 @@ export const services: Service[] = [
       { label: "Includes", value: "Wrap and flashing" },
     ],
     description:
-      "Siding replacement includes removing the old siding, repairing damaged sheathing, wrapping the house, and flashing every window and door before the new siding is installed. We install vinyl and fiber cement lap siding, along with trim, soffit and fascia. Fiber cement is the more durable of the two and can be painted. Insulated vinyl costs less and needs little upkeep. Most Pittsburgh homes take three to seven days.",
+      "We replace siding on Pittsburgh homes with vinyl or fiber cement, and most houses take three to seven days. The work includes removing the old siding, repairing damaged sheathing, wrapping the house, and flashing every window and door before the new siding goes on. Trim, soffit and fascia can be done at the same time.\n\nWhich siding is better? Fiber cement is the more durable of the two and can be painted. Insulated vinyl costs less and needs little upkeep.\n\nSiding is usually due for replacement when it is cracked, warped or loose, or when water has reached the wall behind it. We check for that damage once the old siding is off, so it is not covered over.",
   },
   {
     slug: "gutters",
@@ -125,7 +130,7 @@ export const services: Service[] = [
       { label: "Guards", value: "Screen or micro mesh" },
     ],
     description:
-      "We install seamless aluminum gutters in 5 and 6 inch sizes, formed on site so there are no joints along the run. Hangers are set every two feet to carry snow and ice, and downspouts are sized to the roof area they drain and directed away from the foundation. Screen and micro mesh leaf guards are available. We also clean, reseal and rehang existing gutters that are still sound. Most gutter installations in the Pittsburgh area take one day, and seamless gutters are warrantied for 20 years.",
+      "We install seamless aluminum gutters on homes in the Pittsburgh area, usually in one day, and warranty them for 20 years. They come in 5 and 6 inch sizes and are formed on site, so there are no joints along the run to leak.\n\nHangers are set every two feet to carry snow and ice. Downspouts are sized to the roof area they drain and directed away from the foundation. If trees hang over the house, screen or micro mesh leaf guards keep most debris out.\n\nNot every gutter needs replacing. We also clean, reseal and rehang gutters that are still sound. Water running over the edge, sagging sections and damp near the foundation are the usual signs that something is wrong.",
   },
   {
     slug: "storm-damage",
@@ -141,7 +146,7 @@ export const services: Service[] = [
       { label: "Covers", value: "Wind, hail, trees, ice" },
     ],
     description:
-      "Storm damage repair covers roofs damaged by wind, hail, ice dams and fallen trees. We respond within 24 hours and tarp the damaged area to keep more water out, then photograph the damage for your insurance claim. We meet your adjuster on the roof to go over the scope of repair, then complete the work from tear-off to clean-up. The service is available to homeowners across Pittsburgh and Allegheny County.",
+      "We respond to storm damaged roofs in Pittsburgh within 24 hours and tarp the damaged area the same day to keep more water out. The service covers wind, hail, ice dams and fallen trees, for homeowners across Pittsburgh and Allegheny County.\n\nHail and wind damage can be hard to see from the ground. Look for shingles in the yard, dents in gutters and downspouts, granules washing out of the downspouts, and new stains on ceilings. Stay off the roof and take photos from the ground.\n\nWe photograph the damage for your insurance claim, meet your adjuster on the roof to go over the scope of repair, and then complete the work from tear-off to clean-up. Your insurer decides what it will cover.",
   },
 ]
 
@@ -381,8 +386,9 @@ export const shingles = [
 ]
 
 export const metrics = [
-  { value: 1200, suffix: "+", label: "Roofs completed" },
-  { value: 98, suffix: "%", label: "Claims approved" },
+  { value: 15, suffix: "+", label: "Team members" },
+  // counted from the service area map on the page itself: see Metrics in home.tsx
+  { value: 260, suffix: "+", label: "Neighborhoods and towns served" },
   { value: 24, suffix: "h", label: "Storm response time" },
 ]
 
@@ -395,15 +401,15 @@ export const faqGroups: { title: string; items: Faq[] }[] = [
     items: [
       {
         q: "Is the inspection really free?",
-        a: "It is. We inspect the roof, attic and gutters, photograph what we find and walk you through it with no obligation.",
+        a: "Yes, roof inspections are free anywhere in our Pittsburgh service area, with no obligation to book any work. We inspect the roof, attic and gutters, photograph what we find and walk you through it.",
       },
       {
         q: "What happens during an inspection?",
-        a: "We get up on the roof and check the shingles or slate, flashing, chimney, vents and gutters, then look in the attic for leaks and poor ventilation. You get photos of everything and a written estimate if work is needed.",
+        a: "A roof inspection takes about one hour. We get up on the roof and check the shingles or slate, flashing, chimney, vents and gutters, then look in the attic for leaks and poor ventilation. You get photos the same day, and a written estimate if work is needed.",
       },
       {
         q: "How soon can you come out?",
-        a: "Most inspections are booked within a few days. For storm damage or an active leak we aim to be there within 24 hours.",
+        a: "Most inspections are booked within a few days. For storm damage or an active leak we aim to be there within 24 hours. We serve Pittsburgh and the surrounding towns in Allegheny County, and you can check your address or zip code on our Service Area page.",
       },
       {
         q: "Do I need to be home?",
@@ -416,23 +422,23 @@ export const faqGroups: { title: string; items: Faq[] }[] = [
     items: [
       {
         q: "How long does a full roof replacement take?",
-        a: "Most homes are finished in one to three days. Slate and historic work can take longer, and we give you a schedule before we start.",
+        a: "Most Pittsburgh homes are finished in one to three days. Slate and historic work can take longer, and rain, snow or hard cold can move the date. We give you a schedule before we start.",
       },
       {
         q: "Can you repair slate instead of replacing it?",
-        a: "Often, yes. Slate can last a century or more, so we replace broken pieces and flashing before we ever recommend a new roof.",
+        a: "Often, yes. A good slate roof can last a century or more, so we replace broken pieces and worn flashing before we ever recommend a new roof. Many older Pittsburgh homes still have slate that is worth keeping.",
       },
       {
         q: "How do I know whether to repair or replace?",
-        a: "It comes down to the roof's age, how widespread the damage is and whether leaks keep coming back. A few failed shingles or a bad flashing is a repair. Curling, bald or brittle shingles across the whole roof usually mean it is time to replace.",
+        a: "Repair the roof if the damage is in one place, such as a few failed shingles or a bad flashing. Replace it if shingles are curling, bald or brittle across the whole roof, or leaks keep coming back. Age matters too: architectural asphalt shingles commonly last 20 to 30 years.",
       },
       {
         q: "Do you tear off the old roof?",
-        a: "Yes. We strip it down to the decking, replace any soft or rotted boards, and install new underlayment before the new roof goes on. Layering over an old roof hides problems and shortens the life of the new one.",
+        a: "Yes. We strip it down to the decking, replace any soft or rotted boards, and install new underlayment before the new roof goes on. Laying new shingles over an old roof hides problems and shortens the life of the new one.",
       },
       {
         q: "What materials do you install?",
-        a: "Architectural asphalt shingles on most homes, slate for older and historic houses, and membrane roofing for flat and low-slope sections. We will show you samples and explain the differences.",
+        a: "We install Owens Corning architectural asphalt shingles on most homes, slate on older and historic houses, and membrane roofing on flat and low-slope sections. Shingles come in a wide range of colors, and we show you samples. The manufacturer warranty covers the shingles, and our repairs are warrantied for 5 years.",
       },
     ],
   },
@@ -441,15 +447,15 @@ export const faqGroups: { title: string; items: Faq[] }[] = [
     items: [
       {
         q: "Do you work with insurance companies?",
-        a: "Yes. We document the damage, meet the adjuster on site and handle the paperwork so your claim reflects the full scope of repair.",
+        a: "Yes. We photograph and document the storm damage, meet your adjuster on the roof and help with the paperwork, so your claim reflects the full scope of repair. Your insurer makes the final decision on what is covered.",
       },
       {
         q: "What should I do right after a storm?",
-        a: "Stay off the roof. Take photos of any damage you can see from the ground, move valuables away from leaks and call us. We will inspect, photograph the damage for your claim and protect the house until it is repaired.",
+        a: "Stay off the roof. Take photos of any damage you can see from the ground, such as missing shingles, dented gutters or fallen branches. Move valuables away from leaks and call us. We will inspect the roof, photograph the damage for your claim and protect the house until it is repaired.",
       },
       {
         q: "Can you cover an active leak right away?",
-        a: "Yes. We tarp and seal damaged areas as an emergency repair so no more water gets in while the claim and permanent repair are sorted out.",
+        a: "Yes. We cover active roof leaks within 24 hours. We tarp and seal the damaged area as an emergency repair, so no more water gets in while the claim and permanent repair are sorted out.",
       },
     ],
   },
@@ -491,15 +497,15 @@ export const faqGroups: { title: string; items: Faq[] }[] = [
     items: [
       {
         q: "How much does a new roof cost?",
-        a: "It depends on the size and pitch of the roof, the material, how many layers come off and how much decking needs replacing. After the inspection you get a written, line by line estimate with no surprises later.",
+        a: "A new roof in Pittsburgh typically costs between $9,000 and $25,000. The price depends on the size and pitch of the roof, the material, how many layers come off and how much decking needs replacing. After a free inspection you get a written, line by line estimate. The price does not change after signing, and financing is available.",
       },
       {
         q: "What happens to my yard during the job?",
-        a: "We cover plants and walkways with tarps, keep debris in a dumpster, and sweep the yard and driveway with magnets for nails before we leave each day.",
+        a: "We protect it. Plants and walkways are covered with tarps, debris goes in a dumpster, and we sweep the yard and driveway with magnets for nails before we leave each day.",
       },
       {
         q: "Are you licensed and insured?",
-        a: "Yes. We are registered as a home improvement contractor in Pennsylvania and carry liability and workers compensation insurance. We are glad to send certificates before work starts.",
+        a: "Yes. We are registered as a home improvement contractor in Pennsylvania and carry liability and workers compensation insurance. Ask any roofer you are considering for both certificates and a written estimate; we are glad to send ours before work starts. Permit rules differ between towns and historic districts, so ask us what applies to your address.",
       },
     ],
   },
@@ -512,7 +518,7 @@ export const faqGroups: { title: string; items: Faq[] }[] = [
       },
       {
         q: "What is roof decking?",
-        a: "Decking is the layer of wood boards or panels that the roof is fastened to. If water has softened it, it has to be replaced before new shingles go on.",
+        a: "Roof decking is the layer of wood boards or panels that the roof is fastened to. If water has softened it, it has to be replaced before new shingles go on.",
       },
       {
         q: "What is underlayment?",
@@ -520,11 +526,11 @@ export const faqGroups: { title: string; items: Faq[] }[] = [
       },
       {
         q: "What is ice and water shield?",
-        a: "It is a sticky, waterproof sheet used where leaks are most likely, such as the eaves and valleys. It helps protect the house when ice builds up along the roof edge in winter.",
+        a: "Ice and water shield is a sticky, waterproof sheet used where leaks are most likely, such as the eaves and valleys. It helps protect the house from ice dams, which form when snow melts on a warm roof and freezes again along the cold edge.",
       },
       {
         q: "What is a roof valley?",
-        a: "A valley is the line where two slopes meet and water runs together. It carries more water than any other part of the roof, so it often wears out first.",
+        a: "A roof valley is the line where two slopes meet and water runs together. It carries more water than any other part of the roof, so it often wears out first.",
       },
       {
         q: "What is a ridge vent?",

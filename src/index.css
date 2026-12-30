@@ -207,7 +207,7 @@ body::before,
   html.has-cursor * {
     cursor: none !important;
   }
-  html.has-cursor input,
+  html.has-cursor input:not([type="range"], [type="checkbox"], [type="radio"]),
   html.has-cursor textarea {
     cursor: text !important;
   }
@@ -267,5 +267,161 @@ body::before,
 @keyframes roof-in {
   from {
     opacity: 0;
+  }
+}
+
+/* A list whose parts, marked with --after, fade in one after another once it is on screen. */
+.one-by-one [style*="--after"] {
+  opacity: 0;
+}
+.one-by-one[data-seen="true"] [style*="--after"] {
+  animation: one-by-one 0.5s ease-out var(--after) both;
+}
+@keyframes one-by-one {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .one-by-one [style*="--after"],
+  .one-by-one[data-seen="true"] [style*="--after"] {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* A house rising on the service area map, in one smooth move: see houses.tsx. */
+.house-up {
+  animation: house-up 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes house-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* The pictures of the house beside the contact form, going on and coming off: see form-house.tsx. */
+.house-fade {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.house-fade[data-on="true"] {
+  opacity: 1;
+}
+/* new parts go on from the bottom up, as a roofer works */
+.house-wipe {
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 1s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.house-wipe[data-on="true"] {
+  clip-path: inset(0);
+}
+
+/* The checks on the inspection photo, one after another once the photo has landed. */
+.checks > li {
+  opacity: 0;
+}
+.checks[data-seen="true"] > li {
+  animation: one-by-one 0.45s ease-out calc(0.6s + var(--nth) * 0.12s) both;
+}
+
+/* The roof check's sliders: a ruled line filled up to a leaning handle. */
+.slider {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 40px;
+  cursor: pointer;
+  user-select: none;
+  background:
+    linear-gradient(currentColor, currentColor) 0 50% / var(--at) 4px no-repeat,
+    linear-gradient(color-mix(in srgb, currentColor 25%, transparent) 0 0) 0 50% / 100% 4px
+      no-repeat;
+  touch-action: pan-y;
+}
+@media (pointer: fine) {
+  .slider {
+    height: 32px;
+  }
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 30px;
+  background: var(--color-red);
+  border: 2px solid var(--color-dirt);
+  transform: skewX(-10deg);
+}
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 26px;
+  border-radius: 0;
+  background: var(--color-red);
+  border: 2px solid var(--color-dirt);
+  transform: skewX(-10deg);
+}
+.slider:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .house-up,
+  .checks > li,
+  .checks[data-seen="true"] > li {
+    animation: none;
+    opacity: 1;
+  }
+  .house-fade,
+  .house-wipe {
+    transition: none;
+  }
+}
+
+/* The contact page's columns on wide screens: details and form, then the house as a third. */
+@media (min-width: 1280px) {
+  .contact-columns {
+    --gap: 3rem;
+    --third: calc((100vw - 6rem - 2 * var(--gap)) / 3);
+    grid-template-columns: calc((100vw - 6rem - var(--gap)) / 2) calc(
+        (100vw - 6rem + var(--gap)) / 2
+      ) 0px;
+    column-gap: 0;
+    transition: grid-template-columns 1s cubic-bezier(0.6, 0, 0.15, 1);
+  }
+  .contact-columns > .md\:col-start-2 {
+    margin-left: var(--gap);
+  }
+  .contact-columns > .contact-form {
+    grid-row: 2;
+    align-self: stretch;
+  }
+  .contact-columns > .contact-house {
+    grid-column: 3;
+    grid-row: 2;
+    overflow: hidden;
+    opacity: 0;
+    margin-left: 0;
+    transition:
+      opacity 0.9s ease 0.25s,
+      margin-left 1s cubic-bezier(0.6, 0, 0.15, 1);
+  }
+  .contact-columns[data-started="true"] {
+    grid-template-columns: var(--third) calc(var(--third) + var(--gap)) calc(
+        var(--third) + var(--gap)
+      );
+  }
+  .contact-columns[data-started="true"] > .contact-house {
+    opacity: 1;
+    margin-left: var(--gap);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-columns,
+  .contact-house {
+    transition: none;
   }
 }

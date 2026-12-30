@@ -1,10 +1,13 @@
 import { useParams } from "react-router"
-import { pastWork } from "./data"
+import { pastWork, type Project } from "./data"
 import { EchoTitle, Rise, TLink, usePageMotion } from "./motion"
 import { PagePlans } from "./plans"
 import { NotFound, PageHero } from "./services"
 import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 
+/** What a project's photo shows, for image search and screen readers. */
+const photoAlt = (p: Project) =>
+  `${p.name}, ${p.service.toLowerCase()} in ${p.location}, Pittsburgh`
 const year = (date: string) => date.split(" ").pop()
 
 /**
@@ -21,8 +24,9 @@ export function WorkPage() {
     >
       <PagePlans />
       <div data-leave className="pb-16 md:pb-24">
-        <PageHero title="Past work">
-          Roofs, siding and gutters we have finished across Pittsburgh.{" "}
+        <PageHero title={"Past roofing\nprojects"}>
+          Roof replacements, repairs, siding and gutters we have finished on homes across
+          Pittsburgh.{" "}
           <span className="hidden [@media(hover:hover)]:inline">
             Hover a project for the details.
           </span>
@@ -65,7 +69,7 @@ export function WorkPage() {
                         >
                           <img
                             src={p.image}
-                            alt=""
+                            alt={photoAlt(p)}
                             loading="lazy"
                             className="h-full w-full scale-[1.08] object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-100"
                           />
@@ -119,7 +123,8 @@ export function ProjectPage() {
             <img
               data-parallax="0.12"
               src={p.image}
-              alt={p.name}
+              fetchPriority="high"
+              alt={photoAlt(p)}
               className="h-full w-full scale-[1.14] object-cover object-[50%_40%]"
             />
           </div>
@@ -179,7 +184,7 @@ export function ProjectPage() {
                   <div data-theme="dark" className="aspect-[4/5] overflow-hidden">
                     <img
                       src={m.image}
-                      alt=""
+                      alt={photoAlt(m)}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]"
                     />

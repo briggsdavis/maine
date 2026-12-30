@@ -29,7 +29,7 @@ const defaults: Record<string, string> = {
   "home.hero.image": heroImage,
   "home.hero.title": "Roofs built\nfor Pittsburgh\nweather",
   "home.hero.text":
-    "Storm repair, replacement and careful restoration of older homes across Allegheny County.",
+    "Roof repair, roof replacement and storm damage restoration for homes in Pittsburgh and across Allegheny County.",
   "home.hero.button1.label": "Our services",
   "home.hero.button1.to": "/services",
   "home.hero.button2.label": "See past work",
@@ -38,11 +38,11 @@ const defaults: Record<string, string> = {
   "home.form.text": "We get back to you in one day!",
   "home.form.button.label": "Request inspection",
   "home.metrics.title": "The crew your neighbors already called",
-  "home.what.title": "Roofing, siding\nand gutters\nin Pittsburgh",
+  "home.what.title": "Your roofing\ncontractor\nin Pittsburgh",
   "home.what.text":
-    "Maine Storm Roofing and Restoration is a roofing contractor in Pittsburgh, Pennsylvania. We repair and replace roofs, restore storm damage, and install siding and gutters for homeowners across Allegheny County.\n\nMany houses here have steep gables, brick chimneys and slate that has lasted for generations. We work on asphalt shingle, slate and flat roofs, and when a repair will do, we repair it and match what is already there.\n\nEvery job starts with a free inspection. We photograph the roof, explain what we find and give you a written estimate that lists each item and its price. If a storm caused the damage, we document it for your insurance claim and meet your adjuster on the roof.",
+    "Maine Storm Roofing and Restoration is a roofing contractor in Pittsburgh, Pennsylvania. We repair and replace roofs, restore storm damage, and install siding and gutters for homeowners across Allegheny County.\n\nMany houses here have steep gables, brick chimneys and slate that has lasted for generations. We work on asphalt shingle, slate and flat roofs, and when a repair will do, we repair it and match what is already there.\n\nEvery job starts with a free inspection. We photograph the roof, explain what we find and give you a written estimate that lists each item and its price. A new roof here typically costs between $9,000 and $25,000 and takes one to three days. If a storm caused the damage, we document it for your insurance claim and meet your adjuster on the roof.",
   "home.process.title": "How it works",
-  "home.process.text": "Four steps from your first call to a finished roof.",
+  "home.process.text": "Four steps from your first call to a finished roof repair or replacement.",
   "home.process.button.label": "Get started",
   "home.process.button.to": "/contact",
   "home.materials.title": "Our trusted\nmaterials",
@@ -51,29 +51,30 @@ const defaults: Record<string, string> = {
   "home.materials.choose": "Choose your roof",
   "home.materials.button.label": "Ask about colors",
   "home.materials.button.to": "/contact",
-  "home.layers.title": "Everything\nunderneath",
+  "home.layers.title": "The layers of\na new roof",
   "home.layers.text": "A roof replacement is eight layers, built from the wood up in this order.",
   "home.layers.button.label": "See roof replacement",
   "home.layers.button.to": "/services/roof-replacement",
-  "home.services.title": "Fast, reliable solutions",
+  "home.services.title": "Pittsburgh\nroofing services",
   "home.services.button.label": "View services",
   "home.services.button.to": "/services",
   "home.area.title": "Service area",
   "home.area.text":
-    "We serve homes across Pittsburgh and the surrounding boroughs, from the North Hills to the South Hills.",
+    "We repair and replace roofs across Pittsburgh and the surrounding boroughs, from the North Hills to the South Hills.",
   "home.area.button.label": "See service area",
   "home.area.button.to": "/service-area",
   "home.area.check.title": "Check your address",
   "home.area.check.text": "Search by zip code or street address, or click your spot on the map.",
   "home.area.places.title": "Roofing locations we service around Pittsburgh",
-  "home.work.title": "Past work",
+  "home.work.title": "Past roofing\nprojects",
   "home.work.button.label": "See more projects",
   "home.work.button.to": "/past-work",
   "home.reviews.title": "Testimonials",
   "home.reviews.text":
     "We value the opinions of our clients. Every roof we finish is somebody's home, and how they feel about the work matters to us long after the crew has packed up.",
-  "home.faq.title": "FAQ",
-  "home.faq.text": "Straight answers to what homeowners ask us most.",
+  "home.faq.title": "Roofing\nquestions",
+  "home.faq.text":
+    "Straight answers on roof cost, timing, insurance and repairs for Pittsburgh homeowners.",
   "home.faq.button.label": "More questions",
   "home.faq.button.to": "/faq",
 }
@@ -122,6 +123,9 @@ layers.forEach(([title, text], i) => {
   defaults[`home.layers.${i}.title`] = title
   defaults[`home.layers.${i}.text`] = text
 })
+defaults["home.check.title"] = "Quick roof check"
+defaults["home.check.text"] =
+  "Set these four to match your house for a rough idea of your roof's health."
 metrics.forEach((m, i) => {
   defaults[`home.metrics.${i}.value`] = m.value.toLocaleString("en-US") + m.suffix
   defaults[`home.metrics.${i}.label`] = m.label
@@ -233,11 +237,11 @@ export function Lines({ id }: { id: string }) {
 
 /**
  * A figure such as "1,200+" or "24h": its number counts up (see usePageMotion), and whatever is
- * around it sits in the lighter body font.
+ * around it sits in the lighter body font. `text` stands in for the saved wording.
  */
-export function Figure({ id }: { id: string }) {
+export function Figure({ id, text }: { id: string; text?: string }) {
   const { t } = useContent()
-  const [, before, digits, after] = t(id).match(/^(\D*)([\d,]*\.?\d*)([\s\S]*)$/)!
+  const [, before, digits, after] = (text ?? t(id)).match(/^(\D*)([\d,]*\.?\d*)([\s\S]*)$/)!
   const number = useRef<HTMLSpanElement>(null)
   const first = useRef(true)
   const still = editing || !!snapshot || !/\d/.test(digits)

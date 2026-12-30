@@ -318,7 +318,6 @@ export function CallNow() {
 function Menu({ open, close }: { open: boolean; close: () => void }) {
   const panel = useRef<HTMLDivElement>(null)
   const first = useRef(true)
-  const go = useGo()
 
   useLayoutEffect(() => {
     const p = panel.current!
@@ -359,12 +358,6 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
     return () => window.removeEventListener("keydown", onKey)
   }, [close])
 
-  const nav = (to: string) => {
-    // the menu wipes away while the page makes its exit, rather than one after the other
-    close()
-    go(to)
-  }
-
   return (
     <>
       <div
@@ -382,26 +375,30 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
           <ul className="md:col-span-5">
             {pages.map((p) => (
               <li key={p.to}>
-                <button onClick={() => nav(p.to)} className="group text-left">
+                <TLink to={p.to} onClick={close} className="group block w-fit text-left">
                   <span className="rise">
                     <span className="font-display text-[2rem] uppercase leading-[1.05] transition-opacity duration-300 group-hover:opacity-60 md:text-5xl">
                       {p.label}
                     </span>
                   </span>
-                </button>
+                </TLink>
               </li>
             ))}
           </ul>
           <ul className="grid grid-cols-2 gap-x-5 md:col-span-4 md:block">
             {services.map((s) => (
               <li key={s.slug}>
-                <button onClick={() => nav(`/services/${s.slug}`)} className="group text-left">
+                <TLink
+                  to={`/services/${s.slug}`}
+                  onClick={close}
+                  className="group block w-fit text-left"
+                >
                   <span className="rise">
                     <span className="py-1 text-base leading-snug transition-opacity duration-300 group-hover:opacity-60 md:py-0 md:text-lg md:leading-8">
                       {s.name}
                     </span>
                   </span>
-                </button>
+                </TLink>
               </li>
             ))}
           </ul>
@@ -640,6 +637,8 @@ export function BackLink({
 export type Info = {
   /** Set when the site editor can change this fact. */
   id?: string
+  /** Why the value itself cannot be changed there. */
+  fixed?: string
   label: string
   value: ReactNode
   accent?: boolean
@@ -688,7 +687,7 @@ export function InfoGrid({
               {it.label}
             </dt>
             <dd
-              {...(it.id && edit(`${it.id}.value`, "line"))}
+              {...(it.fixed ? locked(it.fixed) : it.id && edit(`${it.id}.value`, "line"))}
               className={`mt-2 ${valueClassName} ${it.accent ? accent : ""}`}
             >
               {it.value}

@@ -2,6 +2,7 @@ import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import {
   createContext,
+  Fragment,
   useCallback,
   useContext,
   useEffect,
@@ -217,14 +218,20 @@ let morph: { clone: HTMLElement; done: Promise<void>; owner?: object } | null = 
  * Where a service page puts its image: in the left half on wide screens, at the top on narrow
  * ones, inside the page margin. Keep in step with ServicePage.
  */
-export function serviceImageBox(): Box {
+/** `portrait` is for a photo that must not lose its sides, so tablets show it less tall. */
+export function serviceImageBox(portrait = false): Box {
   const w = window.innerWidth
   const h = window.innerHeight
   const gap = w >= 768 ? 48 : 24
   const nav = getComputedStyle(document.documentElement).getPropertyValue("--nav-h")
   const top = parseFloat(nav) + gap
   return w >= 768
-    ? { left: gap, top, width: w / 2 - gap, height: h - top - gap }
+    ? {
+        left: gap,
+        top,
+        width: w / 2 - gap,
+        height: Math.min(h - top - gap, portrait && w < 1280 ? (w / 2 - gap) * 1.25 : Infinity),
+      }
     : { left: gap, top, width: w - gap * 2, height: h * 0.5 }
 }
 
@@ -546,8 +553,11 @@ export function usePageMotion() {
             : "top 88%",
         once: true,
         onEnter: (batch) => {
-          batch.forEach((t, i) => {
-            const delay = 0.15 + i * 0.09
+          // what a fast scroll has already passed takes no turn, so what is on screen never waits for it
+          let turn = 0
+          batch.forEach((t) => {
+            const passed = t.getBoundingClientRect().bottom < 0
+            const delay = passed ? 0 : 0.15 + turn++ * 0.09
             if (t.classList.contains("rise")) {
               gsap.to(t.firstElementChild, { yPercent: 0, duration: 1.1, ease, delay })
             } else {
@@ -718,7 +728,11 @@ export function EchoTitle({
         </span>
       )}
       {text.split("\n").map((line, i) => (
-        <Rise key={i}>{line || "\u00a0"}</Rise>
+        <Fragment key={i}>
+          {/* keeps the words of two lines apart for anything reading the page as plain text */}
+          {i > 0 && " "}
+          <Rise>{line || "\u00a0"}</Rise>
+        </Fragment>
       ))}
     </Tag>
   )

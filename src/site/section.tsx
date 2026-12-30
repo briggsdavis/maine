@@ -19,7 +19,7 @@ export function ContentButton({
 
 /**
  * A section's title, from the site editor. `fit` lets it shrink on short or narrow desktop windows,
- * for sections that should fit on one screen.
+ * for sections that should fit on one screen. "line" also keeps a short title on one line.
  */
 export function SectionTitle({
   id,
@@ -28,7 +28,7 @@ export function SectionTitle({
 }: {
   id: string
   on: "red" | "minor" | "cream"
-  fit?: boolean
+  fit?: boolean | "line"
 }) {
   const { t } = useContent()
   return (
@@ -36,7 +36,11 @@ export function SectionTitle({
       as="h2"
       text={t(id)}
       on={on}
-      className={`text-[min(2.1rem,8.6vw)] leading-[1.15] md:text-[4.4rem] ${fit ? "xl:text-[min(4.4rem,5vw,8.4svh)]" : ""}`}
+      className={`leading-[1.15] ${
+        fit === "line"
+          ? "text-[min(3.4rem,7.4vw)] lg:text-[min(4.4rem,4.6vw,8svh)]"
+          : `text-[min(2.1rem,8.6vw)] md:text-[4.4rem] ${fit ? "xl:text-[min(4.4rem,5vw,8.4svh)]" : ""}`
+      }`}
       {...edit(id)}
     />
   )

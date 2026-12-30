@@ -2,6 +2,7 @@ import { useMutation } from "convex/react"
 import { useState } from "react"
 import { api } from "../../convex/_generated/api"
 import { contact } from "./data"
+import { FormHouse } from "./form-house"
 import { emptyInspection, Input, InspectionFields, Textarea, useSubmit } from "./forms"
 import { FaqSection } from "./home"
 import { EchoTitle, usePageMotion } from "./motion"
@@ -15,6 +16,27 @@ const types = [
   { id: "general", label: "General question" },
 ] as const
 type Kind = (typeof types)[number]["id"]
+
+const phoneDone = (v: string) => v.replace(/\D/g, "").length >= 10
+const some = (v: string) => v.trim().length > 1
+/** Which fields of the form are filled in. */
+const parts = {
+  inspection: (v: typeof emptyInspection) => [
+    some(v.firstName),
+    some(v.lastName),
+    phoneDone(v.phone),
+    v.address.trim().length > 4,
+    /^\d{5}(-\d{4})?$/.test(v.zip.trim()),
+    !!v.service,
+  ],
+  message: (v: typeof emptyMessage, emergency: boolean) => [
+    some(v.name),
+    /^\S+@\S+\.\S+$/.test(v.email.trim()),
+    phoneDone(v.phone),
+    ...(emergency ? [v.address.trim().length > 4] : []),
+    v.message.trim().length > 4,
+  ],
+}
 
 const emptyMessage = { name: "", email: "", phone: "", address: "", message: "" }
 
@@ -36,6 +58,14 @@ export function Contact() {
     onChange: (e: { target: { value: string } }) => setMsg({ ...msg, [k]: e.target.value }),
   })
 
+  const filled =
+    kind === "inspection" ? parts.inspection(insp) : parts.message(msg, kind === "emergency")
+  const done = filled.filter(Boolean).length
+  // the house appears beside the form at the first letter, and stays
+  const typed = Object.values(kind === "inspection" ? insp : msg).some(Boolean)
+  const [started, setStarted] = useState(false)
+  if (typed && !started) setStarted(true)
+
   return (
     <div ref={root}>
       <div data-theme="dark" className="grain min-h-svh overflow-clip bg-red-bright text-cream">
@@ -56,21 +86,24 @@ export function Contact() {
         />
         <div data-leave className="px-6 pb-16 pt-40 md:px-12 md:pb-24 md:pt-48">
           {/* the topic buttons start level with the top of the title, with the form right under them */}
-          <div className="grid gap-x-16 gap-y-10 md:grid-cols-2">
-            <div>
+          <div
+            data-started={started}
+            className="contact-columns grid md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-rows-[auto_1fr] max-xl:md:gap-x-16"
+          >
+            <div className="min-w-0 max-md:mb-10 md:row-span-full">
               <EchoTitle
                 text="Contact"
                 on="red"
-                className="text-[2.625rem] leading-[0.95] md:text-[4.2rem]"
+                className="text-[2.625rem] leading-[0.95] md:text-[3.6rem] lg:text-[4.2rem]"
               />
               <p data-reveal className="mt-8 text-lg">
-                Book a free inspection, report storm damage or ask us anything. A real person
-                answers every message.
+                Book a free roof inspection in Pittsburgh, report storm damage or ask us anything. A
+                real person answers every message.
               </p>
               <div className="mt-10 md:mt-14">
                 <InfoGrid
                   tone="dark"
-                  valueClassName="text-[min(0.875rem,3.6vw)] uppercase tracking-[0.08em] md:text-base md:tracking-[0.12em]"
+                  valueClassName="[&>a]:whitespace-nowrap xl:max-2xl:!text-[15px] xl:max-2xl:!tracking-[0.03em] text-[min(0.875rem,3.6vw)] uppercase tracking-[0.08em] md:text-base md:tracking-[0.12em]"
                   items={[
                     {
                       label: "Phone",
@@ -90,7 +123,7 @@ export function Contact() {
             </div>
 
             {/* nudged down to the top of the title's letters, which sit a little inside its line */}
-            <div className="md:pt-[11px]">
+            <div className="min-w-0 md:col-start-2 md:pt-[11px]">
               <div data-reveal className="grid grid-cols-3 gap-3">
                 {types.map((t) => (
                   <button
@@ -109,7 +142,27 @@ export function Contact() {
                   </button>
                 ))}
               </div>
-              <div data-reveal className="mt-4 flex flex-col bg-red p-6 md:p-9">
+            </div>
+            {/* above the form, or on wide screens in a column of its own, which opens once typing
+                starts. There it is always exactly as tall as the form beside it */}
+            <div data-started={started} className="contact-house relative mt-4 md:col-start-2">
+              <FormHouse
+                kind={kind}
+                done={done}
+                sent={active.state === "sent"}
+                className="max-xl:aspect-[5/4] xl:!absolute xl:inset-y-0 xl:left-0 xl:w-[var(--third)]"
+              />
+            </div>
+            <div className="contact-form mt-4 flex min-w-0 flex-col self-start md:col-start-2">
+              {/* as tall for every topic, and once sent, so nothing beside it moves */}
+              <div
+                data-reveal
+                className="flex flex-1 flex-col bg-red p-6 md:p-9 xl:min-h-[35.5rem]"
+              >
+                <Progress
+                  done={active.state === "sent" ? filled.length : done}
+                  of={filled.length}
+                />
                 {active.state === "sent" ? (
                   <div>
                     <h2 className="font-display text-[1.575rem]">Thank you</h2>
@@ -199,6 +252,27 @@ export function Contact() {
       </div>
       <Testimonials />
       <FaqSection />
+    </div>
+  )
+}
+
+/** How far along the form is. The first fields move it the most, so the end soon feels close. */
+function Progress({ done, of }: { done: number; of: number }) {
+  // with six fields: 1.4, 2.7, 3.8, 4.8, 5.6 and 6 sixths
+  const full = 1 - (1 - done / of) ** 1.457
+  return (
+    <div
+      role="progressbar"
+      aria-label="Form filled in"
+      aria-valuemin={0}
+      aria-valuemax={of}
+      aria-valuenow={done}
+      className="mb-6 h-3 -skew-x-[10deg] overflow-hidden border border-cream/70"
+    >
+      <span
+        className="block h-full origin-left bg-cream transition-transform duration-700 ease-out motion-reduce:transition-none"
+        style={{ transform: `scaleX(${full})` }}
+      />
     </div>
   )
 }

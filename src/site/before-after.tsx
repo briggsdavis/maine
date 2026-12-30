@@ -62,7 +62,12 @@ export function ServicePhoto({
   return (
     <div ref={ref} data-morph className={className} {...props}>
       {!s.after ? (
-        <img src={s.image} alt={control ? s.name : ""} className={img} />
+        <img
+          src={s.image}
+          loading={control ? "eager" : "lazy"}
+          alt={`${s.name} in Pittsburgh`}
+          className={img}
+        />
       ) : (
         <div
           ref={inner}
@@ -106,13 +111,15 @@ export function ServicePhoto({
         >
           <img
             src={s.image}
-            alt={control ? `${s.name}, before the work` : ""}
+            loading={control ? "eager" : "lazy"}
+            alt={`${s.name} in Pittsburgh, before the work`}
             draggable={false}
             className={img}
           />
           <img
             src={s.after}
-            alt={control ? `${s.name}, after the work` : ""}
+            loading={control ? "eager" : "lazy"}
+            alt={`${s.name} in Pittsburgh, after the work`}
             draggable={false}
             className={img}
             style={{ clipPath: "inset(0 0 0 var(--split))" }}

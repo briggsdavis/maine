@@ -4,10 +4,11 @@ import { Figure, Lines, useContent } from "./content"
 import { edit, locked } from "./editing"
 import { FaqList } from "./faq"
 import { InspectionCard } from "./forms"
-import { Places } from "./places"
+import { Places, useTownCount } from "./places"
 import { drawings, PagePlans, Plan } from "./plans"
 import { Rise, TLink, useEntrance, usePageMotion } from "./motion"
 import { RoofLayers } from "./layers"
+import { RoofCheck } from "./roof-check"
 import { Materials } from "./materials"
 import { Process } from "./process"
 import { ContentButton, SectionTitle } from "./section"
@@ -31,11 +32,11 @@ export function Home() {
       <Process />
       <Services />
       <ServiceArea />
-      <div className="overflow-hidden bg-cream">
-        <div data-leave>
-          <Materials />
-          <RoofLayers />
-        </div>
+      {/* nothing slides over these: the roof check has to stay whole on the screen */}
+      <div className="overflow-clip bg-cream">
+        <Materials />
+        <RoofLayers />
+        <RoofCheck />
       </div>
       <PastWork />
       <Testimonials />
@@ -70,7 +71,8 @@ function Hero() {
             <img
               data-parallax="0.75"
               src={t("home.hero.image")}
-              alt=""
+              fetchPriority="high"
+              alt="A crew replacing the shingles on a house roof, seen from above"
               className="absolute inset-x-0 -top-[15%] h-[130%] w-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/30" />
@@ -112,8 +114,13 @@ function Hero() {
   )
 }
 
+/** The figure that counts the places on the service area map: which one, and how it is rounded. */
+const PLACES = 1
+const placesServed = (count: number) => `${Math.max(5, Math.round((count - 15) / 5) * 5)}+`
+
 function Metrics() {
   const { t } = useContent()
+  const towns = useTownCount()
   return (
     <section className="bg-cream px-6 pb-14 pt-7 md:px-12 md:pb-20 md:pt-10">
       {/* one line on wide screens; phones wrap it to fit */}
@@ -132,7 +139,13 @@ function Metrics() {
           label: t(`home.metrics.${i}.label`),
           // the odd one out fills the second row on phones
           wide: i === metrics.length - 1 && metrics.length % 2 === 1,
-          value: <Figure id={`home.metrics.${i}.value`} />,
+          fixed: i === PLACES ? "This number is counted from the service area map." : undefined,
+          value: (
+            <Figure
+              id={`home.metrics.${i}.value`}
+              text={i === PLACES && towns ? placesServed(towns) : undefined}
+            />
+          ),
         }))}
       />
     </section>
@@ -222,8 +235,9 @@ function PastWork() {
                 {featuredWork.map((p, i) => (
                   <img
                     key={p.name}
+                    loading="lazy"
                     src={p.image}
-                    alt=""
+                    alt={`${p.name}, ${p.service.toLowerCase()} in Pittsburgh`}
                     className={`absolute inset-0 h-full w-full object-cover ${i === active ? "opacity-100" : "opacity-0"}`}
                   />
                 ))}
@@ -336,27 +350,26 @@ export function FaqSection() {
       <Plan
         phone
         drawing={drawings.eave}
-        className="-right-[14vw] bottom-[8%] w-[78vw] max-w-[400px] md:left-[6vw] md:right-auto md:w-[26vw]"
+        // placed from the top, so it stays put when an answer folds and the section changes height
+        className="-right-[14vw] top-[36rem] w-[78vw] max-w-[400px] md:left-[6vw] md:right-auto md:top-[15rem] md:w-[26vw]"
       />
-      <div data-leave>
-        <Drift>
-          <div className="grid gap-12 md:grid-cols-12">
-            <div className="md:col-span-5">
-              <SectionTitle id="home.faq.title" on="minor" />
-              <p
-                data-reveal
-                {...edit("home.faq.text")}
-                className="mt-6 max-w-sm whitespace-pre-line opacity-80"
-              >
-                {t("home.faq.text")}
-              </p>
-              <div data-reveal className="mt-8">
-                <ContentButton id="home.faq.button" tone="cream" />
-              </div>
-            </div>
-            <FaqList items={faqs} tone="dark" className="md:col-span-7" />
+      {/* no data-leave or Drift: both follow the section's height, which would move the questions
+          each time one is opened or closed */}
+      <div className="grid gap-12 xl:grid-cols-12">
+        <div className="xl:col-span-5">
+          <SectionTitle id="home.faq.title" on="minor" />
+          <p
+            data-reveal
+            {...edit("home.faq.text")}
+            className="mt-6 max-w-sm whitespace-pre-line opacity-80"
+          >
+            {t("home.faq.text")}
+          </p>
+          <div data-reveal className="mt-8">
+            <ContentButton id="home.faq.button" tone="cream" />
           </div>
-        </Drift>
+        </div>
+        <FaqList items={faqs} tone="dark" className="xl:col-span-7" />
       </div>
     </section>
   )

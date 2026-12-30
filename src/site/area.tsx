@@ -8,7 +8,8 @@ import { useContent } from "./content"
 import { edit, editing, locked } from "./editing"
 import { defaultArea, insideArea, ZoneMap } from "./map"
 import { setScrollLocked } from "./motion"
-import { localZip } from "./places"
+import { pickHouse, RisingHouse, type House } from "./houses"
+import { DriveTime, localZip, nearestTown } from "./places"
 import { Button, LinkButton } from "./shell"
 
 type Tone = "light" | "dark"
@@ -37,6 +38,8 @@ export function AreaFinder({
 }) {
   const finder = useAreaFinder()
   const { t } = useContent()
+  // on the home page it sits under the section's own title
+  const Title = wording ? "h3" : "h2"
   return (
     // the panel and the map come in as one piece, so their edges always line up
     <div
@@ -52,13 +55,13 @@ export function AreaFinder({
         data-stagger="0.06"
         className={`flex min-w-0 flex-col border ${tone === "dark" ? "border-cream/30" : "border-red-deep/30"} p-6 md:p-8 ${still ? "" : "md:col-span-4"}`}
       >
-        <h3
+        <Title
           data-stagger-item
           {...(wording && edit(`${wording}.title`, "line"))}
           className="font-display text-[1.6rem] leading-tight md:text-[2rem]"
         >
           {wording ? t(`${wording}.title`) : "Check your address"}
-        </h3>
+        </Title>
         {intro && (
           <p
             data-stagger-item
@@ -101,10 +104,22 @@ export function AreaFinder({
           )}
           {finder.found && (
             <p>
-              <span className="font-semibold">{finder.found.label}</span>{" "}
-              {finder.found.inside
-                ? "is inside our service area."
-                : "is outside our service area, but call us anyway."}
+              {finder.found.inside ? (
+                <>
+                  <span className="block font-semibold">{covered(finder.found)}</span>
+                  {finder.found.drive !== undefined && (
+                    <DriveTime
+                      minutes={finder.found.drive}
+                      className={`mt-3 text-base ${tone === "dark" ? "bg-cream text-red-deep" : "bg-red text-cream"}`}
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold">{finder.found.label}</span> is outside our service
+                  area, but call us anyway.
+                </>
+              )}
             </p>
           )}
           {/* the still map has no popup, so its button goes here */}
@@ -378,7 +393,19 @@ const missed = {
   failed: "The search did not go through. Please try again, or call us.",
 }
 
-type Found = { lon: number; lat: number; label: string; inside: boolean }
+type Found = {
+  lon: number
+  lat: number
+  label: string
+  inside: boolean
+  /** Inside the area only: the place it is in, the drive there and the house that stands on it. */
+  town?: string
+  drive?: number
+  house?: House
+}
+/** Such as "Yes, we cover Shadyside." */
+const covered = ({ town }: Found) =>
+  town ? `Yes, we cover ${town}.` : "Yes, we cover your address."
 
 /** Shared state for the map: where the client is looking and whether it is inside the zone. */
 function useAreaFinder() {
@@ -393,9 +420,15 @@ function useAreaFinder() {
   const [found, setFound] = useState<Found | null>(null)
   const [status, setStatus] = useState<"idle" | "looking" | "missing" | "failed">("idle")
 
-  const settle = (p: { lon: number; lat: number }, label: string) => {
+  const latest = useRef(0)
+  const settle = async (p: { lon: number; lat: number }, label: string, zip?: string) => {
     const inside = insideArea(shapes, p)
-    setFound({ ...p, label, inside })
+    const turn = ++latest.current
+    const near = inside ? await nearestTown(p).catch(() => undefined) : undefined
+    const house = inside ? await pickHouse(zip, near?.region) : undefined
+    // another place was picked meanwhile
+    if (turn !== latest.current) return
+    setFound({ lon: p.lon, lat: p.lat, label, inside, house, town: near?.name, drive: near?.drive })
     play(inside ? "success" : "warning", { emphasis: "subtle" })
   }
   const search = async (q: string, label?: string) => {
@@ -419,8 +452,9 @@ function useAreaFinder() {
         return
       }
       setStatus("idle")
-      settle(hit, label ?? hit.label)
-      count(insideArea(shapes, hit) ? "inside" : "outside", /\b\d{5}$/.exec(hit.label)?.[0])
+      const at = /\b\d{5}$/.exec(hit.label)?.[0]
+      await settle(hit, label ?? hit.label, at)
+      count(insideArea(shapes, hit) ? "inside" : "outside", at)
     } catch {
       setStatus("failed")
       play("error", { emphasis: "subtle" })
@@ -428,7 +462,7 @@ function useAreaFinder() {
   }
   const pick = (p: { lon: number; lat: number }) => {
     setStatus("idle")
-    settle(p, "Pinned location")
+    void settle(p, "Pinned location")
   }
   return { shapes, found, status, search, pick, clear: () => setFound(null) }
 }
@@ -451,6 +485,12 @@ function AreaMap({
         still={still}
         shapes={finder.shapes}
         pin={found}
+        draws
+        marker={
+          found?.house && (
+            <RisingHouse key={`${found.lon},${found.lat}`} house={found.house} small={still} />
+          )
+        }
         onPick={finder.pick}
         popup={
           found &&
@@ -468,15 +508,20 @@ function AreaMap({
                 </button>
               </div>
               <p className="mt-1 text-base font-semibold">
-                {found.inside
-                  ? "You are inside our service area"
-                  : "You are outside our service area"}
+                {found.inside ? covered(found) : "You are outside our service area"}
               </p>
-              <p className="mt-1 text-sm opacity-75">
-                {found.inside
-                  ? "Book a free inspection and we will be in touch."
-                  : "Give us a call anyway, we often travel for larger jobs."}
-              </p>
+              {found.inside && found.drive !== undefined ? (
+                <DriveTime
+                  minutes={found.drive}
+                  className="mt-2 whitespace-nowrap bg-red text-[13px] text-cream"
+                />
+              ) : (
+                <p className="mt-1 text-sm opacity-75">
+                  {found.inside
+                    ? "Book a free inspection and we will be in touch."
+                    : "Give us a call anyway, we often travel for larger jobs."}
+                </p>
+              )}
               <div className="mt-3">
                 <LinkButton to="/contact" size="sm">
                   {found.inside ? "Book inspection" : "Contact us"}
@@ -492,7 +537,7 @@ function AreaMap({
         <div className="absolute inset-x-0 bottom-0 bg-cream p-4 text-red-deep md:hidden">
           <p className="text-base font-semibold leading-snug">
             {found.inside
-              ? "You are inside our service area"
+              ? covered(found)
               : "You are outside our service area, but call us anyway."}
           </p>
         </div>

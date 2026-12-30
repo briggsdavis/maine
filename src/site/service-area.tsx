@@ -12,7 +12,7 @@ export function ServiceAreaPage() {
       <div data-leave className="pb-16 md:pb-24">
         <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-32 md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
           <EchoTitle
-            text="Service area"
+            text={"Pittsburgh roofing\nservice area"}
             on="minor"
             className="text-[2.625rem] leading-none md:text-[4.2rem]"
           />

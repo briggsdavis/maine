@@ -1,5 +1,6 @@
 import * as d3 from "d3"
 import { tile as d3tile } from "d3-tile"
+import { editing } from "./editing"
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 /* Downtown Pittsburgh, and how far the map reaches from it: 2.5 hours at highway speed. */
@@ -117,18 +118,69 @@ const toTransform = ({ k, center }: View, w: number, h: number) =>
     .scale(k)
     .translate(-center[0], -center[1])
 
-const MAX_K = 256 * 2 ** 18
+const MAX_K = 256 * 2 ** 17.6
 
-/* Esri street map in its normal colours: free, no key, needs the credit line. */
-const streetUrl = (x: number, y: number, z: number) =>
-  `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`
+/*
+ * The land from above, in two pictures made from the same USGS imagery as the tiles (the whole
+ * square, and a sharper one around Pittsburgh), each with where it sits in world coordinates as
+ * x0, y0, x1, y1. They show at once; the tiles add detail as the map is zoomed in.
+ */
+const land = [
+  { href: "/images/map/wide.webp", at: [-0.23046875, -0.1328125, -0.2109375, -0.11328125] },
+  {
+    href: "/images/map/near.webp",
+    at: [-0.22509765625, -0.12646484375, -0.21923828125, -0.12109375],
+  },
+]
 
-const OVERVIEW = 6 // zoom level
-/* The whole square in a few coarse tiles, kept under the sharp ones so the map is never blank. */
-const overview = ((z) => {
-  const [x0, x1, y0, y1] = [bx0, bx1, by0, by1].map((v) => Math.floor((v + 0.5) * 2 ** z))
-  return d3.cross(d3.range(x0, x1 + 1), d3.range(y0, y1 + 1), (x, y) => [x, y, z])
-})(OVERVIEW)
+/** A place name on the map. `rank` is how early it shows, from 0. */
+type Name = { text: string; x: number; y: number; rank: number }
+
+let loadingNames: Promise<Name[]> | undefined
+/** The place names, fetched once the first map shows. */
+const loadNames = () =>
+  (loadingNames ??= import("./places.json").then((p) => {
+    const names: Name[] = [{ text: "Pittsburgh", x: cx, y: cy, rank: 0 }]
+    const regions = p.default as unknown as { towns: [string, number, number][] }[]
+    // each area's towns are listed largest first, and the city's own neighborhoods come last
+    regions.forEach(({ towns }, i) =>
+      towns.forEach(([text, lon, lat], n) => {
+        const [x, y] = world(lon, lat)
+        names.push({ text, x, y, rank: i ? n + 1 + i / 1000 : 60 + n / 100 })
+      }),
+    )
+    return names.sort((a, b) => a.rank - b.rank)
+  }))
+
+/** The names that fit in this view without touching each other, the biggest places first. */
+function fitNames(names: Name[], t: d3.ZoomTransform, w: number, h: number) {
+  const put: { text: string; x: number; y: number; big: boolean; box: number[] }[] = []
+  // from far away only the larger towns, so the map is not a wall of words
+  const deepest = t.k < 256 * 2 ** 9.6 ? 3 : t.k < 256 * 2 ** 10.8 ? 14 : 999
+  for (const n of names) {
+    if (n.rank > deepest) break
+    // a neighborhood in several parts is named once
+    if (put.some((p) => p.text === n.text)) continue
+    const [x, y] = t.apply([n.x, n.y])
+    const big = !n.rank
+    const half = n.text.length * (big ? 5 : 3.4) + 8
+    if (x < half || x > w - half || y < 14 || y > h - 26) continue
+    const box = [x - half, y - 12, x + half, y + 12]
+    if (put.some(({ box: b }) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]))
+      continue
+    put.push({ text: n.text, x, y, big, box })
+    if (put.length > 70) break
+  }
+  return put
+}
+
+/* The government's own aerial photos, free for anyone to use. Their closest level is 16. */
+const DEEPEST = 16
+const photoUrl = (x: number, y: number, z: number) =>
+  `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`
+
+/** From this zoom on, the pictures that come with the site are not sharp enough. */
+const needsTiles = (k: number) => k > 256 * 2 ** 10.6
 
 type Props = {
   shapes: Shape[]
@@ -151,6 +203,10 @@ type Props = {
   captureTouch?: boolean
   /** Holds the map on the whole service area: it can be clicked, but not panned or zoomed. */
   still?: boolean
+  /** The outline and the names draw themselves when the map first comes into view. */
+  draws?: boolean
+  /** Stands on the pin, its foot at the point. */
+  marker?: ReactNode
   className?: string
 }
 
@@ -162,6 +218,8 @@ export function ZoneMap({
   edit,
   captureTouch = false,
   still = false,
+  draws = false,
+  marker,
   className = "",
 }: Props) {
   const box = useRef<HTMLDivElement>(null)
@@ -169,6 +227,40 @@ export function ZoneMap({
   const zoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown>>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [t, setT] = useState(d3.zoomIdentity)
+  // how tall what stands on the pin is, so the popup opens above it
+  const standing = useRef<HTMLDivElement>(null)
+  const [tall, setTall] = useState(0)
+  useLayoutEffect(() => setTall(standing.current?.offsetHeight ?? 0), [marker])
+  const [names, setNames] = useState<Name[]>([])
+  useEffect(() => {
+    let here = true
+    loadNames().then(
+      (n) => here && setNames(n),
+      () => (loadingNames = undefined),
+    )
+    return () => void (here = false)
+  }, [])
+  // hidden, then drawing, then an ordinary map
+  const [drawn, setDrawn] = useState<"no" | "now" | "done">(draws && !editing ? "no" : "done")
+  useEffect(() => {
+    if (drawn !== "no" || !names.length) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setDrawn("done")
+    const seen = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return
+        seen.disconnect()
+        setDrawn("now")
+      },
+      { threshold: 0.35 },
+    )
+    seen.observe(box.current!)
+    return () => seen.disconnect()
+  }, [drawn, names])
+  useEffect(() => {
+    if (drawn !== "now") return
+    const timer = setTimeout(() => setDrawn("done"), 4300)
+    return () => clearTimeout(timer)
+  }, [drawn])
   const editRef = useRef(edit)
   editRef.current = edit
   const pickRef = useRef(onPick)
@@ -332,7 +424,7 @@ export function ZoneMap({
     const [x, y] = world(pin.lon, pin.lat)
     const glide = () => {
       const { w, h } = lastSize.current
-      const k = Math.max(d3.zoomTransform(svgRef.current!).k, 256 * 2 ** 14)
+      const k = Math.max(d3.zoomTransform(svgRef.current!).k, 256 * 2 ** 13)
       d3.select(svgRef.current!)
         .transition()
         .duration(1100)
@@ -340,7 +432,7 @@ export function ZoneMap({
         .call(
           zoomRef.current!.transform,
           d3.zoomIdentity
-            .translate(w / 2, h / 2 + 60)
+            .translate(w / 2, h / 2 + Math.min(140, h * 0.28))
             .scale(k)
             .translate(-x, -y),
         )
@@ -369,12 +461,34 @@ export function ZoneMap({
     return () => clearTimeout(timer)
   }, [t])
   const tiles = useMemo(() => {
-    if (!size.w || settled === d3.zoomIdentity) return []
+    if (!size.w || settled === d3.zoomIdentity || !needsTiles(settled.k)) return []
     const { k, x, y } = settled
-    return d3tile().size([size.w, size.h]).scale(k).translate([x, y]).clampX(false)()
+    // twice as fine on sharp screens, as far as the photos go
+    const finer = Math.min(window.devicePixelRatio > 1.4 ? 1 : 0, DEEPEST - Math.log2(k / 256))
+    return d3tile()
+      .size([size.w, size.h])
+      .scale(k)
+      .translate([x, y])
+      .tileSize(256 / 2 ** finer)
+      .clampX(false)()
   }, [settled, size])
 
   const outlines = shapes.map((s) => ringPath(ringOf(s).map(([lo, la]) => px(lo, la))))
+  const labels = useMemo(() => (size.w ? fitNames(names, t, size.w, size.h) : []), [names, t, size])
+  // a line that draws itself, `after` seconds from the start
+  const draws1 = (after: number, takes: number) =>
+    drawn === "done"
+      ? {}
+      : {
+          pathLength: 1,
+          strokeDasharray: "1 1",
+          strokeDashoffset: drawn === "no" ? 1 : 0,
+          style: { transition: `stroke-dashoffset ${takes}s cubic-bezier(.45,0,.2,1) ${after}s` },
+        }
+  const fades = (after: number) =>
+    drawn === "done"
+      ? {}
+      : { style: { opacity: drawn === "no" ? 0 : 1, transition: `opacity .8s ease ${after}s` } }
   const drawing = !!edit && (!!edit.draft || edit.placing)
 
   const onClick = (e: React.MouseEvent<SVGSVGElement>) => {
@@ -444,7 +558,7 @@ export function ZoneMap({
   const pinXY = pin ? px(pin.lon, pin.lat) : null
 
   return (
-    <div ref={box} className={`overflow-hidden bg-[#efe6c3] ${className || "relative"}`}>
+    <div ref={box} className={`overflow-hidden bg-[#59674a] ${className || "relative"}`}>
       <svg
         ref={svgRef}
         width={size.w}
@@ -452,22 +566,37 @@ export function ZoneMap({
         onClick={onClick}
         className={`block select-none ${captureTouch ? "touch-none" : still ? "" : "touch-pan-y"}`}
       >
-        {[...(size.w ? overview : []), ...tiles.filter((tile) => tile[2] !== OVERVIEW)].map(
-          ([x, y, z]) => {
+        {size.w > 0 &&
+          land.map(({ href, at: [x0, y0, x1, y1] }) => {
+            const [left, top] = t.apply([x0, y0])
+            return (
+              <image
+                key={href}
+                href={href}
+                x={left}
+                y={top}
+                width={(x1 - x0) * t.k}
+                height={(y1 - y0) * t.k}
+                preserveAspectRatio="none"
+              />
+            )
+          })}
+        <g>
+          {tiles.map(([x, y, z]) => {
             const n = 2 ** z
             const [left, top] = t.apply([x / n - 0.5, y / n - 0.5])
             return (
               <image
                 key={`${x}-${y}-${z}`}
-                href={streetUrl(((x % n) + n) % n, y, z)}
+                href={photoUrl(((x % n) + n) % n, y, z)}
                 x={left}
                 y={top}
                 width={t.k / n + 0.5}
                 height={t.k / n + 0.5}
               />
             )
-          },
-        )}
+          })}
+        </g>
 
         {edit ? (
           outlines.map((d, zi) => (
@@ -492,18 +621,72 @@ export function ZoneMap({
                 <path key={i} d={d} fill="#000" />
               ))}
             </mask>
-            <g opacity={0.13}>
-              {outlines.map((d, i) => (
-                <path key={i} d={d} fill="#930001" />
-              ))}
+            {/* everywhere else is dimmed, so the area we serve stands out */}
+            <g {...fades(1.5)}>
+              <rect
+                width={size.w}
+                height={size.h}
+                fill="#0d1a10"
+                fillOpacity={0.45}
+                mask={`url(#${maskId})`}
+              />
             </g>
             <g mask={`url(#${maskId})`}>
               {outlines.map((d, i) => (
-                <path key={i} d={d} fill="none" stroke="#930001" strokeWidth={4.5} />
+                <path
+                  key={i}
+                  d={d}
+                  fill="none"
+                  stroke="#f3ebc6"
+                  strokeWidth={10}
+                  {...draws1(0.3, 2)}
+                />
+              ))}
+              {outlines.map((d, i) => (
+                <path
+                  key={i}
+                  d={d}
+                  fill="none"
+                  stroke="#930001"
+                  strokeWidth={5}
+                  {...draws1(0.3, 2)}
+                />
               ))}
             </g>
           </g>
         )}
+
+        <g
+          className="pointer-events-none font-sans font-semibold"
+          textAnchor="middle"
+          fill="#fbf6df"
+          stroke="#14210f"
+          strokeWidth={3.5}
+          strokeLinejoin="round"
+          paintOrder="stroke"
+        >
+          {labels.map((l, i) => (
+            // a name under a house standing there would peek out around it
+            <text
+              visibility={
+                marker &&
+                pinXY &&
+                Math.abs(l.x - pinXY[0]) < l.text.length * 3.4 + tall * 0.6 &&
+                l.y > pinXY[1] - tall &&
+                l.y < pinXY[1] + 24
+                  ? "hidden"
+                  : undefined
+              }
+              key={l.text + i}
+              x={l.x}
+              y={l.y + 4}
+              fontSize={l.big ? 17 : 12}
+              {...fades(2 + Math.min(i, 30) * 0.045)}
+            >
+              {l.text}
+            </text>
+          ))}
+        </g>
 
         {edit?.draft && (
           <path
@@ -591,7 +774,7 @@ export function ZoneMap({
             }),
           )}
 
-        {pinXY && (
+        {pinXY && !marker && (
           <g transform={`translate(${pinXY[0]},${pinXY[1]})`} className="pointer-events-none">
             <circle r={14} fill="#930001" fillOpacity={0.2} />
             <circle r={6} fill="#930001" stroke="#e5d79a" strokeWidth={2} />
@@ -614,10 +797,20 @@ export function ZoneMap({
         </div>
       )}
 
+      {pinXY && marker && (
+        <div
+          ref={standing}
+          className="pointer-events-none absolute z-[5] -translate-x-1/2 -translate-y-[88%]"
+          style={{ left: pinXY[0], top: pinXY[1] }}
+        >
+          {marker}
+        </div>
+      )}
+
       {pinXY && popup && (
         <div
           className="pointer-events-auto absolute z-10 w-64 -translate-x-1/2 -translate-y-full"
-          style={{ left: pinXY[0], top: pinXY[1] - 22 }}
+          style={{ left: pinXY[0], top: pinXY[1] - (marker ? tall * 0.88 + 10 : 22) }}
         >
           {popup}
         </div>
@@ -631,8 +824,8 @@ export function ZoneMap({
         </p>
       )}
 
-      <p className="pointer-events-none absolute bottom-1.5 right-2 text-[10px] text-dirt/70">
-        Esri, HERE, Garmin, © OpenStreetMap contributors
+      <p className="pointer-events-none absolute bottom-1.5 right-2 text-[10px] text-cream">
+        Imagery: USGS, USDA
       </p>
     </div>
   )
