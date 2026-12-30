@@ -1,10 +1,11 @@
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { layerCount, useContent } from "./content"
 import { edit, editing, locked } from "./editing"
 import { GAP, roofStack, SINK, THICK } from "./roof-stack"
 import { ContentButton, SectionTitle } from "./section"
+import { Button } from "./shell"
 
 /*
  * The pictures are all the same size and line up on the same roof. `step` is the numbered layer a
@@ -31,14 +32,26 @@ const BEAT = 0.48
  * and floats above the last while its line in the list lights up, then all press down together.
  * After that, pointing at the house lifts the layers apart, and widest over the level under the
  * pointer. Pointing at a line in the list takes the roof back to that layer; on leaving, the rest
- * is built from there and pressed flat. Without motion the finished roof simply shows.
+ * is built from there and pressed flat. Without motion the finished roof simply shows. On phones
+ * numbered buttons under the house take the list's place, so the roof is in view as it changes.
  */
 export function RoofLayers() {
   const { t } = useContent()
   const root = useRef<HTMLDivElement>(null)
+  /** The layer the roof is built up to, once someone has picked one. */
+  const [stage, setStage] = useState<number | null>(null)
+  const build = useRef<(step: number) => void>(() => {})
 
   useLayoutEffect(() => {
-    if (editing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (editing) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const sheets = root.current!.querySelectorAll<HTMLElement>("[data-sheet]")
+      build.current = (step) => {
+        setStage(step)
+        sheets.forEach((s) => (s.style.opacity = Number(s.dataset.sheet) > step ? "0" : "1"))
+      }
+      return
+    }
     let live = true
     const ctx = gsap.context((self) => {
       const q = self.selector!
@@ -68,10 +81,12 @@ export function RoofLayers() {
         .to(q("[data-house]"), { yPercent: 0, duration: 0.75, ease: "power3.inOut" }, shut)
 
       const stage: HTMLElement = q("[data-stage]")[0]
-      const list: HTMLElement = q("ol")[0]
+      const list: HTMLElement = q("[data-list]")[0]
       const stack = roofStack({ stage, house: q("[data-house]")[0], layers, count: layerCount })
-      const light = (step: number | null) =>
+      const light = (step: number | null) => {
+        setStage(step)
         lines.forEach((l, i) => l.toggleAttribute("data-on", i + 1 === step))
+      }
       let ready = false
       let settled = 0
       let x = 0
@@ -86,6 +101,16 @@ export function RoofLayers() {
         window.clearTimeout(settled)
         light(step)
         if (ready) stack.go({ built: step, open: true })
+      }
+      // a tap doesn't wait for the first showing to end
+      const skipShowing = () => {
+        if (ready) return
+        tl.progress(1, true).pause()
+        ready = true
+      }
+      build.current = (step) => {
+        skipShowing()
+        buildTo(step)
       }
       const atLevel = () => {
         const { open, built } = stack.pose()
@@ -146,6 +171,7 @@ export function RoofLayers() {
           { signal },
         )
       tap(stage, (e) => {
+        skipShowing()
         const now = stack.pose()
         if (!now.open || now.built < layerCount) return open()
         const level = stack.levelAt(e.clientX, e.clientY)
@@ -156,7 +182,7 @@ export function RoofLayers() {
       lines.forEach((l, i) =>
         tap(l, () => {
           if (stack.pose().open && l.hasAttribute("data-on")) close()
-          else buildTo(i + 1)
+          else build.current(i + 1)
         }),
       )
 
@@ -166,9 +192,9 @@ export function RoofLayers() {
         once: true,
         onEnter: () => {
           // start with every picture ready to show, but do not wait long for a slow one
-          const ready = Promise.allSettled(pictures.map((p) => p.decode()))
-          void Promise.race([ready, new Promise((r) => setTimeout(r, 2500))]).then(() => {
-            if (live) tl.play()
+          const loaded = Promise.allSettled(pictures.map((p) => p.decode()))
+          void Promise.race([loaded, new Promise((r) => setTimeout(r, 2500))]).then(() => {
+            if (live && !ready) tl.play()
           })
         },
       })
@@ -230,12 +256,60 @@ export function RoofLayers() {
               ))}
             </div>
           </div>
+          {!editing && (
+            <div className="mt-4 md:hidden">
+              <ol className="grid grid-cols-4 gap-2.5 px-1.5">
+                {steps.map((i) => {
+                  const done = stage !== null && i + 1 <= stage
+                  return (
+                    <li key={i}>
+                      <button
+                        type="button"
+                        data-cuelume-tap=""
+                        aria-label={`Build up to layer ${i + 1}, ${t(`home.layers.${i}.title`)}`}
+                        aria-pressed={stage === i + 1}
+                        onClick={() => build.current(i + 1)}
+                        className={`grid h-11 w-full touch-manipulation -skew-x-[10deg] place-items-center border-2 border-red ${
+                          done ? "bg-red text-cream" : "text-red"
+                        }`}
+                      >
+                        <span className="skew-x-[10deg] font-display text-[1.4rem] leading-none">
+                          {i + 1}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+              <div aria-live="polite" className="mt-5 min-h-[5.5rem]">
+                <h3 className="text-lg font-semibold leading-snug">
+                  {stage ? t(`home.layers.${stage - 1}.title`) : "Build the roof yourself"}
+                </h3>
+                <p className="mt-1 leading-normal">
+                  {stage
+                    ? t(`home.layers.${stage - 1}.text`)
+                    : "Tap a number to build the roof up to that layer."}
+                </p>
+              </div>
+              <Button
+                arrow={false}
+                className="mb-8 w-full"
+                onClick={() => build.current(stage && stage < layerCount ? stage + 1 : 1)}
+              >
+                {stage && stage < layerCount ? "Add the next layer" : "Start from the wood"}
+              </Button>
+            </div>
+          )}
           <div data-more className="mt-1 flex justify-center">
             <ContentButton id="home.layers.button" />
           </div>
         </div>
-        <div className="xl:col-start-2">
-          <ol className="-my-3 grid [--gap:1.5rem] sm:-mx-4 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-4 xl:[--gap:min(2rem,2.6svh)] xl:-my-[calc(var(--gap)/2)]">
+        {/* phones have the buttons under the house instead */}
+        <div className={`xl:col-start-2 ${editing ? "" : "max-md:hidden"}`}>
+          <ol
+            data-list
+            className="-my-3 grid [--gap:1.5rem] sm:-mx-4 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-4 xl:[--gap:min(2rem,2.6svh)] xl:-my-[calc(var(--gap)/2)]"
+          >
             {steps.map((i) => (
               <li key={i} data-step className="group flex gap-4 py-[calc(var(--gap)/2)] sm:px-4">
                 <span

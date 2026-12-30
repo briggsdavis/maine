@@ -262,3 +262,10 @@ body::before,
 .entering :is(header [data-enter], [data-rulers], [data-call]) {
   opacity: 0;
 }
+
+/* a newly chosen roof fading in over the last one (see materials.tsx) */
+@keyframes roof-in {
+  from {
+    opacity: 0;
+  }
+}
