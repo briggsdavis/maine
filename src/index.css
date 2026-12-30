@@ -314,15 +314,6 @@ body::before,
 .house-fade[data-on="true"] {
   opacity: 1;
 }
-/* new parts go on from the bottom up, as a roofer works */
-.house-wipe {
-  clip-path: inset(100% 0 0 0);
-  transition: clip-path 1s cubic-bezier(0.5, 0, 0.2, 1);
-}
-.house-wipe[data-on="true"] {
-  clip-path: inset(0);
-}
-
 /* The checks on the inspection photo, one after another once the photo has landed. */
 .checks {
   font-size: clamp(8.5px, 2.35cqw, 13px);
@@ -386,25 +377,16 @@ body::before,
     animation: none;
     opacity: 1;
   }
-  .house-fade,
-  .house-wipe {
+  .house-fade {
     transition: none;
   }
 }
 
-/* The contact page's columns on wide screens: details and form, then the house as a third. */
+/* The contact page's columns on wide screens: details, form and house, all the same width. */
 @media (min-width: 1280px) {
   .contact-columns {
-    --gap: 3rem;
-    --third: calc((100vw - 6rem - 2 * var(--gap)) / 3);
-    grid-template-columns: calc((100vw - 6rem - var(--gap)) / 2) calc(
-        (100vw - 6rem + var(--gap)) / 2
-      ) 0px;
-    column-gap: 0;
-    transition: grid-template-columns 1s cubic-bezier(0.6, 0, 0.15, 1);
-  }
-  .contact-columns > .md\:col-start-2 {
-    margin-left: var(--gap);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 3rem;
   }
   .contact-columns > .contact-form {
     grid-row: 2;
@@ -413,26 +395,5 @@ body::before,
   .contact-columns > .contact-house {
     grid-column: 3;
     grid-row: 2;
-    overflow: hidden;
-    opacity: 0;
-    margin-left: 0;
-    transition:
-      opacity 0.9s ease 0.25s,
-      margin-left 1s cubic-bezier(0.6, 0, 0.15, 1);
-  }
-  .contact-columns[data-started="true"] {
-    grid-template-columns: var(--third) calc(var(--third) + var(--gap)) calc(
-        var(--third) + var(--gap)
-      );
-  }
-  .contact-columns[data-started="true"] > .contact-house {
-    opacity: 1;
-    margin-left: var(--gap);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .contact-columns,
-  .contact-house {
-    transition: none;
   }
 }

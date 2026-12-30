@@ -61,10 +61,6 @@ export function Contact() {
   const filled =
     kind === "inspection" ? parts.inspection(insp) : parts.message(msg, kind === "emergency")
   const done = filled.filter(Boolean).length
-  // the house appears beside the form at the first letter, and stays
-  const typed = Object.values(kind === "inspection" ? insp : msg).some(Boolean)
-  const [started, setStarted] = useState(false)
-  if (typed && !started) setStarted(true)
 
   return (
     <div ref={root}>
@@ -86,10 +82,7 @@ export function Contact() {
         />
         <div data-leave className="px-6 pb-16 pt-40 md:px-12 md:pb-24 md:pt-48">
           {/* the topic buttons start level with the top of the title, with the form right under them */}
-          <div
-            data-started={started}
-            className="contact-columns grid md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-rows-[auto_1fr] max-xl:md:gap-x-16"
-          >
+          <div className="contact-columns grid md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-rows-[auto_1fr] max-xl:md:gap-x-16">
             <div className="min-w-0 max-md:mb-10 md:row-span-full">
               <EchoTitle
                 text="Contact"
@@ -143,15 +136,10 @@ export function Contact() {
                 ))}
               </div>
             </div>
-            {/* above the form, or on wide screens in a column of its own, which opens once typing
-                starts. There it is always exactly as tall as the form beside it */}
-            <div data-started={started} className="contact-house relative mt-4 md:col-start-2">
-              <FormHouse
-                kind={kind}
-                done={done}
-                sent={active.state === "sent"}
-                className="max-xl:aspect-[5/4] xl:!absolute xl:inset-y-0 xl:left-0 xl:w-[var(--third)]"
-              />
+            {/* above the form, or on wide screens in a column of its own, always exactly as tall as
+                the form beside it */}
+            <div data-reveal className="contact-house relative mt-4 md:col-start-2">
+              <FormHouse kind={kind} className="max-xl:aspect-[5/4] xl:!absolute xl:inset-0" />
             </div>
             <div className="contact-form mt-4 flex min-w-0 flex-col self-start md:col-start-2">
               {/* as tall for every topic, and once sent, so nothing beside it moves */}
