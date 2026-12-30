@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { useParams } from "react-router"
 import { ServicePhoto } from "./before-after"
 import { services } from "./data"
-import { InspectionDots, InspectionList } from "./inspection"
+import { InspectionLabels, InspectionList } from "./inspection"
 import {
   EchoTitle,
   MorphLink,
@@ -42,7 +42,7 @@ function ServiceLink({ slug, children }: { slug: string; children: ReactNode }) 
 /** Every service as a card with its before and after photo. `as` is the level of the names' headings. */
 export function ServiceCards({ as: Tag, className = "" }: { as: "h2" | "h3"; className?: string }) {
   return (
-    <ul className={`grid gap-6 md:grid-cols-3 ${className}`}>
+    <ul className={`grid gap-6 md:grid-cols-2 xl:grid-cols-3 ${className}`}>
       {services.map((s) => (
         <li key={s.slug} data-reveal>
           <MorphLink
@@ -57,8 +57,9 @@ export function ServiceCards({ as: Tag, className = "" }: { as: "h2" | "h3"; cla
                   service={s}
                   data-morph-card={s.slug}
                   className="relative h-full w-full"
-                />
-                {s.slug === INSPECTION && <InspectionDots card />}
+                >
+                  {s.slug === INSPECTION && <InspectionLabels card />}
+                </ServicePhoto>
               </div>
             </div>
             <div className="mt-5 flex items-center justify-between gap-4 px-2">
@@ -153,8 +154,9 @@ export function ServicePage() {
               control
               data-morph-slug={s.slug}
               className="absolute inset-0"
-            />
-            {inspection && <InspectionDots />}
+            >
+              {inspection && <InspectionLabels />}
+            </ServicePhoto>
           </div>
           {inspection && <InspectionList className="mt-6 md:hidden" />}
         </div>

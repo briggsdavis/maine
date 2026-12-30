@@ -18,20 +18,28 @@ const checks: { name: string; at: [number, number]; tag: [number, number] }[] = 
   { name: "Siding", at: [71, 68], tag: [84, 63] },
 ]
 
+/** The labels only build up once per visit; after that they are simply there, also in flight. */
+let built = false
+
 /**
- * A dot on each part that gets checked, laid over the photo with the same crop: it covers its box,
- * centered. They come in one after another once they are on screen. On a service card they are
- * plain dots; on the page itself wide screens have a label beside each, and elsewhere the dots are
- * numbered, and InspectionList names them.
+ * A labelled dot on each part that gets checked, laid over the photo with the same crop: it covers
+ * its box, centered. They come in one after another when first seen. Sized by the box, so the card
+ * and the page look the same and the labels grow with the photo as it flies between them. On a
+ * card, which is a link, they are hidden from screen readers.
  */
-export function InspectionDots({ card = false }: { card?: boolean }) {
+export function InspectionLabels({ card = false }: { card?: boolean }) {
   const list = useRef<HTMLUListElement>(null)
-  const [seen, setSeen] = useState(!!snapshot || editing)
+  const [seen, setSeen] = useState(built || !!snapshot || editing ? "done" : "no")
   useEffect(() => {
-    if (seen) return
-    const watch = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), {
-      threshold: 0.4,
-    })
+    if (seen !== "no") return
+    const watch = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return
+        built = true
+        setSeen("now")
+      },
+      { threshold: 0.4 },
+    )
     watch.observe(list.current!)
     return () => watch.disconnect()
   }, [seen])
@@ -45,44 +53,32 @@ export function InspectionDots({ card = false }: { card?: boolean }) {
       >
         {checks.map(({ name, at, tag }, i) => (
           <li key={name} style={{ "--nth": i } as React.CSSProperties}>
-            {!card && (
-              <svg
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                className="absolute inset-0 hidden h-full w-full xl:block"
-                aria-hidden
-              >
-                <line
-                  x1={at[0]}
-                  y1={at[1]}
-                  x2={tag[0]}
-                  y2={tag[1]}
-                  stroke="#e5d79a"
-                  strokeWidth={1.5}
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-            )}
-            <span
-              className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-dirt bg-cream text-[11px] font-semibold text-dirt ${
-                card ? "h-4 w-4 shadow-[0_2px_6px_rgba(0,0,0,0.5)]" : "h-6 w-6 xl:h-3.5 xl:w-3.5"
-              }`}
-              style={{ left: `${at[0]}%`, top: `${at[1]}%` }}
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute inset-0 h-full w-full"
+              aria-hidden
             >
-              {!card && (
-                <span aria-hidden className="xl:hidden">
-                  {i + 1}
-                </span>
-              )}
+              <line
+                x1={at[0]}
+                y1={at[1]}
+                x2={tag[0]}
+                y2={tag[1]}
+                stroke="#e5d79a"
+                strokeWidth={1.5}
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+            <span
+              className="absolute h-[1.1em] w-[1.1em] -translate-x-1/2 -translate-y-1/2 rounded-full border-[0.16em] border-dirt bg-cream"
+              style={{ left: `${at[0]}%`, top: `${at[1]}%` }}
+            />
+            <span
+              className="absolute -translate-x-1/2 -translate-y-1/2 -skew-x-[10deg] whitespace-nowrap border-[max(1px,0.14em)] border-dirt bg-cream px-[0.6em] py-[0.25em] font-semibold leading-[1.3] text-dirt"
+              style={{ left: `${tag[0]}%`, top: `${tag[1]}%` }}
+            >
+              <span className="inline-block skew-x-[10deg]">{name}</span>
             </span>
-            {!card && (
-              <span
-                className="absolute hidden -translate-x-1/2 -translate-y-1/2 -skew-x-[10deg] whitespace-nowrap border-2 border-dirt bg-cream px-2.5 py-1 text-xs font-semibold text-dirt xl:block"
-                style={{ left: `${tag[0]}%`, top: `${tag[1]}%` }}
-              >
-                <span className="inline-block skew-x-[10deg]">{name}</span>
-              </span>
-            )}
           </li>
         ))}
       </ul>
@@ -90,18 +86,16 @@ export function InspectionDots({ card = false }: { card?: boolean }) {
   )
 }
 
-/** The names of the numbered dots, for screens too small for labels on the photo. */
+/** The same names in full size, for screens where the labels on the photo are small. */
 export function InspectionList({ className = "" }: { className?: string }) {
   return (
-    <ol className={`grid grid-cols-2 gap-x-6 gap-y-3 ${className}`}>
-      {checks.map(({ name }, i) => (
+    <ul className={`grid grid-cols-2 gap-x-6 gap-y-3 ${className}`}>
+      {checks.map(({ name }) => (
         <li key={name} className="flex items-center gap-3">
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-dirt bg-cream text-[11px] font-semibold text-dirt">
-            {i + 1}
-          </span>
+          <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-dirt bg-cream" />
           {name}
         </li>
       ))}
-    </ol>
+    </ul>
   )
 }

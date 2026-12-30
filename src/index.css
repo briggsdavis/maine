@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* big enough windows for sections that fit one screen to spread out */
+@custom-variant roomy (@media (min-width: 1280px) and (min-height: 820px));
+
 @font-face {
   font-family: "Shackleton";
   src: url("/brand/fonts/shackletontest-regular-bf65c2f01d0f921.otf") format("opentype");
@@ -321,10 +324,19 @@ body::before,
 }
 
 /* The checks on the inspection photo, one after another once the photo has landed. */
-.checks > li {
+.checks {
+  font-size: clamp(8.5px, 2.35cqw, 13px);
+}
+/* the smallest phones have no room for names on the photo, only the dots */
+@container (max-width: 290px) {
+  .checks > li > :is(svg, span:last-child) {
+    display: none;
+  }
+}
+.checks[data-seen="no"] > li {
   opacity: 0;
 }
-.checks[data-seen="true"] > li {
+.checks[data-seen="now"] > li {
   animation: one-by-one 0.45s ease-out calc(0.6s + var(--nth) * 0.12s) both;
 }
 
@@ -370,8 +382,7 @@ body::before,
 
 @media (prefers-reduced-motion: reduce) {
   .house-up,
-  .checks > li,
-  .checks[data-seen="true"] > li {
+  .checks[data-seen] > li {
     animation: none;
     opacity: 1;
   }

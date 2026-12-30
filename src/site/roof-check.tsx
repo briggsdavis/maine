@@ -1,6 +1,5 @@
 import { useId, useState } from "react"
-import { useContent } from "./content"
-import { edit, locked } from "./editing"
+import { locked } from "./editing"
 import { SectionTitle } from "./section"
 import { LinkButton } from "./shell"
 
@@ -131,32 +130,20 @@ function Meter({ level, className = "" }: { level: number; className?: string })
  * only weathers a little. The way to a real inspection sits on its lawn.
  */
 export function RoofCheck() {
-  const { t } = useContent()
   const [a, setA] = useState<Answers>({ age: 12, storm: 1, material: 1, trees: 1 })
   const { score, level, why } = judge(a)
   const set = (k: keyof Answers) => (v: number) => setA((now) => ({ ...now, [k]: v }))
   return (
-    <section className="overflow-clip bg-cream px-6 pb-5 pt-2 text-red-deep md:px-12 md:pb-8 md:pt-3">
-      {/* the whole section fits on one screen, so the title and its text share a row */}
-      <div className="gap-x-12 lg:grid lg:grid-cols-12 lg:items-center">
-        <div className="lg:col-span-7">
-          <SectionTitle id="home.check.title" on="cream" fit="line" />
-        </div>
-        <p
-          data-reveal
-          {...edit("home.check.text")}
-          className="mt-1 max-w-2xl text-balance whitespace-pre-line leading-snug max-sm:text-sm lg:col-span-5 lg:mt-0 lg:text-lg lg:leading-snug"
-        >
-          {t("home.check.text")}
-        </p>
-      </div>
+    // fills most of the screen under the nav, and never more than that
+    <section className="overflow-clip bg-cream px-6 pb-6 pt-3 text-red-deep md:px-12 md:pb-8 md:pt-4 lg:flex lg:min-h-[min(100svh-var(--nav-h),50rem)] lg:flex-col roomy:pb-12 roomy:pt-8">
+      <SectionTitle id="home.check.title" on="cream" fit="line" />
       <div
         data-reveal
-        {...locked("The roof check works by itself. Its title and text can be edited.")}
-        className="mt-2 grid select-none gap-x-12 gap-y-2 md:mt-4 md:gap-y-5 lg:grid-cols-12"
+        {...locked("The roof check works by itself. Its title can be edited.")}
+        className="mt-2 grid select-none gap-x-12 gap-y-2.5 md:mt-4 md:gap-y-5 lg:flex-1 lg:grid-cols-12 roomy:mt-6"
       >
         <div className="relative lg:col-span-7 lg:col-start-1 lg:row-start-1">
-          <div className="relative h-28 overflow-hidden bg-red-deep/10 sm:h-72 lg:h-full">
+          <div className="relative h-36 overflow-hidden bg-red-deep/10 sm:h-96 lg:h-full">
             <img
               src="/images/check/healthy.webp"
               alt="A brick and siding house with a shingle roof"
@@ -185,21 +172,21 @@ export function RoofCheck() {
             <Meter level={level} className="w-14 shrink-0 sm:w-20" />
           </div>
         </div>
-        <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1">
+        <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:flex lg:flex-col">
           {/* tall enough for the longest answer, so nothing under it moves */}
           <div
             aria-live="polite"
-            className="min-h-[var(--answer)] [--answer:6.1rem] sm:[--answer:4.2rem] lg:[--answer:13.1rem] xl:[--answer:10rem] 2xl:[--answer:8.7rem]"
+            className="min-h-[var(--answer)] [--answer:6.1rem] sm:[--answer:4.2rem] lg:[--answer:13.1rem] xl:[--answer:10rem] roomy:[--answer:12rem]"
           >
             <Meter level={level} className="max-lg:hidden" />
-            <h3 className="font-display text-[2rem] leading-[1.05] text-red max-lg:sr-only lg:mt-3 xl:text-[2.4rem]">
+            <h3 className="font-display text-[2rem] leading-[1.05] text-red max-lg:sr-only lg:mt-3 xl:text-[2.4rem] roomy:mt-5 roomy:text-[min(3rem,3vw)]">
               {results[level]}
             </h3>
-            <p className="leading-snug max-sm:text-sm max-sm:leading-snug lg:mt-2">
+            <p className="leading-snug max-sm:text-sm max-sm:leading-snug lg:mt-2 roomy:mt-3 roomy:leading-normal">
               {why.join(" ")}
             </p>
           </div>
-          <div className="mt-1.5 flex flex-col border-t border-red-deep/25 pt-1.5 sm:mt-2 sm:gap-1.5 sm:pt-2.5">
+          <div className="mt-1.5 flex flex-col border-t border-red-deep/25 pt-1.5 sm:mt-2 sm:gap-1.5 sm:pt-2.5 lg:flex-1 lg:justify-between roomy:mt-4 roomy:pt-5">
             <Slider
               label="Roof age"
               max={40}

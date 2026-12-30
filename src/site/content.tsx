@@ -124,8 +124,6 @@ layers.forEach(([title, text], i) => {
   defaults[`home.layers.${i}.text`] = text
 })
 defaults["home.check.title"] = "Quick roof check"
-defaults["home.check.text"] =
-  "Set these four to match your house for a rough idea of your roof's health."
 metrics.forEach((m, i) => {
   defaults[`home.metrics.${i}.value`] = m.value.toLocaleString("en-US") + m.suffix
   defaults[`home.metrics.${i}.label`] = m.label

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent, type Ref } from "react"
+import { useEffect, useRef, type PointerEvent, type ReactNode, type Ref } from "react"
 import type { Service } from "./data"
 
 /** How far along each service's slider was left, so the card and the page always agree. */
@@ -18,12 +18,15 @@ export function ServicePhoto({
   control = false,
   ref,
   className = "",
+  children,
   ...props
 }: {
   service: Service
   control?: boolean
   ref?: Ref<HTMLDivElement>
   className?: string
+  /** Lies over the photo and flies with it. */
+  children?: ReactNode
   "data-morph-card"?: string
   "data-morph-slug"?: string
 }) {
@@ -174,6 +177,7 @@ export function ServicePhoto({
           </span>
         </div>
       )}
+      {children}
     </div>
   )
 }

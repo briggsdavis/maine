@@ -250,6 +250,8 @@ function floatingCopy(img: HTMLElement, at: Box) {
     zIndex: "45",
     pointerEvents: "none",
   })
+  // what was still building up over the photo is simply there in the copy
+  clone.querySelectorAll<HTMLElement>("[data-seen]").forEach((e) => (e.dataset.seen = "done"))
   document.body.appendChild(clone)
   return clone
 }
