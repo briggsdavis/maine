@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { useParams } from "react-router"
 import { ServicePhoto } from "./before-after"
-import { services } from "./data"
+import { useCatalog, type Service } from "./catalog"
 import { InspectionLabels, InspectionList } from "./inspection"
 import {
   EchoTitle,
@@ -17,7 +17,7 @@ import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 /** A short page header, a third of the screen tall, with the title on its bottom edge. For red pages. */
 export function PageHero({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-32 md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
+    <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-[calc(8rem+var(--bar-h))] md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
       <EchoTitle text={title} on="red" className="text-[2.625rem] leading-none md:text-[4.2rem]" />
       {children && (
         <p data-reveal className="max-w-sm pb-2">
@@ -28,51 +28,104 @@ export function PageHero({ title, children }: { title: string; children?: ReactN
   )
 }
 
-/** Its page has labels on the photo instead of a slider. */
-const INSPECTION = "free-roof-inspection"
+/** The inspection's own photo has labels on it, placed for that picture and no other. */
+const LABELLED = "/images/inspection/house.webp"
+const isLabelled = (s: Pick<Service, "photo" | "after">) => s.photo.url === LABELLED && !s.after
 
+/** A link to a service, or to the list of them once that one is gone. */
 function ServiceLink({ slug, children }: { slug: string; children: ReactNode }) {
+  const there = useCatalog().services.some((s) => s.slug === slug)
   return (
-    <TLink to={`/services/${slug}`} className="font-semibold underline underline-offset-4">
+    <TLink
+      to={there ? `/services/${slug}` : "/services"}
+      className="font-semibold underline underline-offset-4"
+    >
       {children}
     </TLink>
   )
 }
 
 /** Every service as a card with its before and after photo. `as` is the level of the names' headings. */
-export function ServiceCards({ as: Tag, className = "" }: { as: "h2" | "h3"; className?: string }) {
+export function ServiceCards({ as, className = "" }: { as: "h2" | "h3"; className?: string }) {
+  const { services } = useCatalog()
   return (
     <ul className={`grid gap-6 md:grid-cols-2 xl:grid-cols-3 ${className}`}>
       {services.map((s) => (
         <li key={s.slug} data-reveal>
           <MorphLink
             to={`/services/${s.slug}`}
-            landAt={() => serviceImageBox(s.slug === INSPECTION)}
-            className="group block h-full border border-cream/30 p-3 pb-6 transition-colors duration-500 hover:border-cream/80"
+            landAt={() => serviceImageBox(isLabelled(s))}
+            className={cardClass}
             data-cuelume-tap=""
           >
-            <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
-              <div className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]">
-                <ServicePhoto
-                  service={s}
-                  data-morph-card={s.slug}
-                  className="relative h-full w-full"
-                >
-                  {s.slug === INSPECTION && <InspectionLabels card />}
-                </ServicePhoto>
-              </div>
-            </div>
-            <div className="mt-5 flex items-center justify-between gap-4 px-2">
-              <Tag className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">
-                {s.name}
-              </Tag>
-              <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
-            </div>
-            <p className="mt-2 px-2 text-sm leading-relaxed">{s.blurb}</p>
+            <ServiceCard service={s} as={as} />
           </MorphLink>
         </li>
       ))}
     </ul>
+  )
+}
+
+export const cardClass =
+  "group block h-full border border-cream/30 p-3 pb-6 transition-colors duration-500 hover:border-cream/80"
+
+/** What is on a service's card. */
+export function ServiceCard({
+  service: s,
+  as: Tag,
+}: {
+  service: Pick<Service, "slug" | "name" | "photo" | "after" | "blurb">
+  as: "h2" | "h3"
+}) {
+  return (
+    <>
+      <div data-theme="dark" className="aspect-[4/3] overflow-hidden">
+        <div className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.03]">
+          <ServicePhoto service={s} data-morph-card={s.slug} className="relative h-full w-full">
+            {isLabelled(s) && <InspectionLabels card />}
+          </ServicePhoto>
+        </div>
+      </div>
+      <div className="mt-5 flex items-center justify-between gap-4 px-2">
+        <Tag className="font-display text-[1.5rem] leading-tight md:text-[1.75rem]">{s.name}</Tag>
+        <Arrow className="shrink-0 transition-transform duration-500 group-hover:translate-x-1.5" />
+      </div>
+      <p className="mt-2 px-2 text-sm leading-relaxed">{s.blurb}</p>
+    </>
+  )
+}
+
+/** A service's title, details and description, as on its page. `children` go before the text. */
+export function ServiceText({
+  service: s,
+  children,
+}: {
+  service: Pick<Service, "name" | "facts" | "description">
+  children?: ReactNode
+}) {
+  return (
+    <>
+      <EchoTitle
+        text={`${s.name}\nin Pittsburgh`}
+        on="red"
+        className="mt-3 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[min(3.6rem,4.35vw)]"
+      />
+      {s.facts.length > 0 && (
+        <InfoGrid
+          tone="dark"
+          className="mt-8 max-w-xl"
+          items={s.facts.map((f, i) => ({
+            ...f,
+            accent: i === 0,
+            wide: i === s.facts.length - 1 && s.facts.length % 2 === 1,
+          }))}
+        />
+      )}
+      {children}
+      <p data-reveal className="mt-10 max-w-xl whitespace-pre-line leading-relaxed">
+        {s.description}
+      </p>
+    </>
   )
 }
 
@@ -122,9 +175,10 @@ export function ServicePage() {
   const { slug } = useParams()
   const root = usePageMotion()
   const img = useMorphTarget()
+  const { services } = useCatalog()
   const s = services.find((x) => x.slug === slug)
   if (!s) return <NotFound to="/services" label="All services" />
-  const inspection = s.slug === INSPECTION
+  const inspection = isLabelled(s)
   const next = services[(services.indexOf(s) + 1) % services.length]
   return (
     <div ref={root} data-theme="dark" className="grain overflow-clip bg-red-bright text-cream">
@@ -164,20 +218,9 @@ export function ServicePage() {
           <div data-reveal>
             <BackLink to="/services">All services</BackLink>
           </div>
-          <EchoTitle
-            text={`${s.name}\nin Pittsburgh`}
-            on="red"
-            className="mt-3 text-[min(2.4rem,10.2vw)] leading-[1.15] md:text-[min(3.6rem,4.35vw)]"
-          />
-          <InfoGrid
-            tone="dark"
-            className="mt-8 max-w-xl"
-            items={s.facts.map((f, i) => ({ ...f, accent: i === 0 }))}
-          />
-          {inspection && <InspectionList className="mt-10 max-w-xl max-md:hidden xl:hidden" />}
-          <p data-reveal className="mt-10 max-w-xl whitespace-pre-line leading-relaxed">
-            {s.description}
-          </p>
+          <ServiceText service={s}>
+            {inspection && <InspectionList className="mt-10 max-w-xl max-md:hidden xl:hidden" />}
+          </ServiceText>
           <div data-reveal className="mt-12 flex flex-wrap gap-6">
             <LinkButton to="/past-work" tone="cream">
               See past work
@@ -186,18 +229,20 @@ export function ServicePage() {
               Book a free inspection
             </LinkButton>
           </div>
-          <div data-reveal className="mt-14 border-t border-cream/20 pt-6">
-            <TLink
-              to={`/services/${next.slug}`}
-              className="group flex items-center justify-between gap-6"
-            >
-              <span className="text-sm">Next service</span>
-              <span className="flex items-center gap-4 font-display text-[1.5rem]">
-                {next.name}
-                <Arrow className="transition-transform duration-500 group-hover:translate-x-1.5" />
-              </span>
-            </TLink>
-          </div>
+          {next !== s && (
+            <div data-reveal className="mt-14 border-t border-cream/20 pt-6">
+              <TLink
+                to={`/services/${next.slug}`}
+                className="group flex items-center justify-between gap-6"
+              >
+                <span className="text-sm">Next service</span>
+                <span className="flex items-center gap-4 font-display text-[1.5rem]">
+                  {next.name}
+                  <Arrow className="transition-transform duration-500 group-hover:translate-x-1.5" />
+                </span>
+              </TLink>
+            </div>
+          )}
         </section>
       </div>
     </div>

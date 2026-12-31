@@ -558,7 +558,7 @@ export function ZoneMap({
   const pinXY = pin ? px(pin.lon, pin.lat) : null
 
   return (
-    <div ref={box} className={`overflow-hidden bg-[#59674a] ${className || "relative"}`}>
+    <div ref={box} data-map className={`overflow-hidden bg-[#59674a] ${className || "relative"}`}>
       <svg
         ref={svgRef}
         width={size.w}
@@ -566,22 +566,22 @@ export function ZoneMap({
         onClick={onClick}
         className={`block select-none ${captureTouch ? "touch-none" : still ? "" : "touch-pan-y"}`}
       >
-        {size.w > 0 &&
-          land.map(({ href, at: [x0, y0, x1, y1] }) => {
-            const [left, top] = t.apply([x0, y0])
-            return (
-              <image
-                key={href}
-                href={href}
-                x={left}
-                y={top}
-                width={(x1 - x0) * t.k}
-                height={(y1 - y0) * t.k}
-                preserveAspectRatio="none"
-              />
-            )
-          })}
         <g>
+          {size.w > 0 &&
+            land.map(({ href, at: [x0, y0, x1, y1] }) => {
+              const [left, top] = t.apply([x0, y0])
+              return (
+                <image
+                  key={href}
+                  href={href}
+                  x={left}
+                  y={top}
+                  width={(x1 - x0) * t.k}
+                  height={(y1 - y0) * t.k}
+                  preserveAspectRatio="none"
+                />
+              )
+            })}
           {tiles.map(([x, y, z]) => {
             const n = 2 ** z
             const [left, top] = t.apply([x / n - 0.5, y / n - 0.5])
@@ -604,9 +604,9 @@ export function ZoneMap({
               key={zi}
               data-zone
               d={d}
-              fill="#930001"
+              fill="var(--map-line, #930001)"
               fillOpacity={edit.selected === zi ? 0.22 : 0.13}
-              stroke="#930001"
+              stroke="var(--map-line, #930001)"
               strokeWidth={edit.selected === zi ? 3 : 2}
               onClick={() => edit.onSelect(zi)}
               className={drawing ? "pointer-events-none" : "cursor-pointer"}
@@ -637,7 +637,7 @@ export function ZoneMap({
                   key={i}
                   d={d}
                   fill="none"
-                  stroke="#f3ebc6"
+                  stroke="var(--map-halo, #f3ebc6)"
                   strokeWidth={10}
                   {...draws1(0.3, 2)}
                 />
@@ -647,7 +647,7 @@ export function ZoneMap({
                   key={i}
                   d={d}
                   fill="none"
-                  stroke="#930001"
+                  stroke="var(--map-mark, #930001)"
                   strokeWidth={5}
                   {...draws1(0.3, 2)}
                 />
@@ -659,7 +659,7 @@ export function ZoneMap({
         <g
           className="pointer-events-none font-sans font-semibold"
           textAnchor="middle"
-          fill="#fbf6df"
+          fill="var(--map-text, #fbf6df)"
           stroke="#14210f"
           strokeWidth={3.5}
           strokeLinejoin="round"
@@ -695,7 +695,7 @@ export function ZoneMap({
               false,
             )}
             fill="none"
-            stroke="#930001"
+            stroke="var(--map-line, #930001)"
             strokeWidth={2}
             strokeDasharray="8 6"
           />
@@ -709,7 +709,7 @@ export function ZoneMap({
             const [mx, my] = px(s.center[0], s.center[1])
             const handle = "touch-none pointer-coarse:[r:11px]"
             return (
-              <g key={zi} stroke="#930001" strokeWidth={2}>
+              <g key={zi} stroke="var(--map-mark, #930001)" strokeWidth={2}>
                 <path
                   data-handle
                   d={outlines[zi]}
@@ -729,7 +729,7 @@ export function ZoneMap({
                       cx={x}
                       cy={y}
                       r={6}
-                      fill="#e5d79a"
+                      fill="var(--map-dot, #e5d79a)"
                       onPointerDown={startDrag(zi, "edge")}
                       className={`${q % 2 ? "cursor-ew-resize" : "cursor-ns-resize"} ${handle}`}
                     />
@@ -741,7 +741,8 @@ export function ZoneMap({
                   cx={mx}
                   cy={my}
                   r={6}
-                  fill="#930001"
+                  stroke="var(--map-line, #930001)"
+                  fill="var(--map-mark, #930001)"
                   onPointerDown={startDrag(zi, "middle")}
                   className={`cursor-move ${handle}`}
                 />
@@ -764,8 +765,8 @@ export function ZoneMap({
                   cx={x}
                   cy={y}
                   r={closer ? 9 : 6}
-                  fill={closer ? "#930001" : "#e5d79a"}
-                  stroke="#930001"
+                  fill={closer ? "var(--map-mark, #930001)" : "var(--map-dot, #e5d79a)"}
+                  stroke="var(--map-mark, #930001)"
                   strokeWidth={2}
                   onPointerDown={startDrag(zi, vi)}
                   className="cursor-grab touch-none pointer-coarse:[r:11px]"
@@ -776,14 +777,19 @@ export function ZoneMap({
 
         {pinXY && !marker && (
           <g transform={`translate(${pinXY[0]},${pinXY[1]})`} className="pointer-events-none">
-            <circle r={14} fill="#930001" fillOpacity={0.2} />
-            <circle r={6} fill="#930001" stroke="#e5d79a" strokeWidth={2} />
+            <circle r={14} fill="var(--map-mark, #930001)" fillOpacity={0.2} />
+            <circle
+              r={6}
+              fill="var(--map-mark, #930001)"
+              stroke="var(--map-dot, #e5d79a)"
+              strokeWidth={2}
+            />
           </g>
         )}
       </svg>
 
       {edit && (
-        <div className="absolute right-4 top-4 flex bg-cream text-sm text-red-deep shadow-lg">
+        <div className="absolute right-4 top-4 flex overflow-hidden rounded-full bg-cream text-sm text-red-deep shadow-lg">
           {(["map", "area"] as const).map((what) => (
             <button
               key={what}

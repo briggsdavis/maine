@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { useLocation } from "react-router"
-import { faqId } from "./content"
-import { contact, faqGroups, pastWork, services, siteUrl } from "./data"
+import { useCatalog, type Catalog } from "./catalog"
+import { contact, siteUrl } from "./data"
 
 const NAME = "Maine Storm Roofing and Restoration"
 /** The name used after a page's own title, short enough for search results to show it whole. */
@@ -64,8 +64,8 @@ function brief(text: string) {
   return out.trim()
 }
 
-/** Title, description and facts for search engines and AI assistants, for one page. `edited` is the saved wording. */
-export function headOf(path: string, edited: Record<string, string> = {}): Head {
+/** Title, description and facts for search engines and AI assistants, for one page. */
+export function headOf(path: string, { services, projects, faqs }: Catalog): Head {
   const page = (title: string, description: string, ...data: object[]): Head => ({
     // search results cut titles off at around 65 letters, so a long one goes without the name
     title: title.length > 48 ? title : `${title} | ${SHORT}`,
@@ -82,18 +82,18 @@ export function headOf(path: string, edited: Record<string, string> = {}): Head 
         name: `${service.name} in Pittsburgh`,
         serviceType: service.name,
         url: siteUrl + path,
-        image: siteUrl + (service.after ?? service.image),
+        image: new URL((service.after ?? service.photo).url, siteUrl).href,
         description: service.description,
         areaServed: business.areaServed,
         provider: business,
       },
       trail(["Services", "/services"], [service.name, path]),
     )
-  const project = pastWork.find((p) => path === `/past-work/${p.slug}`)
+  const project = projects.find((p) => path === `/past-work/${p.slug}`)
   if (project)
     return page(
-      `${project.name}, ${project.service} in ${project.location}`,
-      project.description,
+      `${project.name}, ${project.serviceNames[0] ?? "Roofing"} in ${project.location}`,
+      project.summary,
       trail(["Past work", "/past-work"], [project.name, path]),
     )
   switch (path) {
@@ -142,12 +142,12 @@ export function headOf(path: string, edited: Record<string, string> = {}): Head 
         "Straight answers on roof costs, insurance claims or paying privately, storm damage and roofing terms for Pittsburgh homeowners.",
         {
           "@type": "FAQPage",
-          mainEntity: faqGroups
+          mainEntity: faqs
             .flatMap((g) => g.items)
             .map((f) => ({
               "@type": "Question",
-              name: edited[`${faqId(f)}.q`] || f.q,
-              acceptedAnswer: { "@type": "Answer", text: edited[`${faqId(f)}.a`] || f.a },
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
             })),
         },
       )
@@ -157,12 +157,12 @@ export function headOf(path: string, edited: Record<string, string> = {}): Head 
 }
 
 /** Every page saved as HTML and listed in the sitemap. */
-export const listedPaths = [
+export const listedPaths = ({ services, projects }: Catalog) => [
   "/",
   "/services",
   ...services.map((s) => `/services/${s.slug}`),
   "/past-work",
-  ...pastWork.map((p) => `/past-work/${p.slug}`),
+  ...projects.map((p) => `/past-work/${p.slug}`),
   "/service-area",
   "/contact",
   "/faq",
@@ -171,9 +171,10 @@ export const listedPaths = [
 /** Keeps the tab's title and description in step while moving between pages. */
 export function useHead() {
   const { pathname } = useLocation()
+  const catalog = useCatalog()
   useEffect(() => {
     const path = pathname.replace(/(.)\/$/, "$1")
-    const head = headOf(path)
+    const head = headOf(path, catalog)
     document.title = head.title
     const meta = (name: string, content: string | null) => {
       let el = document.head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
@@ -192,5 +193,5 @@ export function useHead() {
     if (facts instanceof HTMLElement && facts.dataset.path !== path) facts.remove()
     const link = document.head.querySelector<HTMLLinkElement>("link[rel=canonical]")
     if (link) link.href = new URL(path, link.href).href
-  }, [pathname])
+  }, [pathname, catalog])
 }

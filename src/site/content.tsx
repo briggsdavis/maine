@@ -1,9 +1,7 @@
-import { useQueries } from "convex/react"
 import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -11,19 +9,13 @@ import {
   type ReactNode,
 } from "react"
 import { api } from "../../convex/_generated/api"
-import { faqGroups, heroImage, metrics, type Faq } from "./data"
+import { heroImage, metrics } from "./data"
 import { editing } from "./editing"
+import { useSaved } from "./saved"
 import { snapshot } from "./snapshot"
 import { Rise } from "./motion"
 
 /* ---------- what can be edited, and its wording until someone changes it ---------- */
-
-/** A question's id comes from its original wording, so it stays put when the question is edited. */
-export const faqId = (f: Faq) =>
-  `faq.${f.q
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")}`
 
 const defaults: Record<string, string> = {
   "home.hero.image": heroImage,
@@ -77,6 +69,17 @@ const defaults: Record<string, string> = {
     "Straight answers on roof cost, timing, insurance and repairs for Pittsburgh homeowners.",
   "home.faq.button.label": "More questions",
   "home.faq.button.to": "/faq",
+  "area.title": "Pittsburgh roofing\nservice area",
+  "area.button.label": "Contact",
+  "area.button.to": "/contact",
+  "area.check.title": "Check your address",
+  "area.check.text": "Search by zip code or street address, or pick your house on the map.",
+  "area.more.text": "Don't see your town or zip code? We often travel for larger jobs.",
+  "area.more.button.label": "Get in touch",
+  "area.more.button.to": "/contact",
+  "contact.title": "Contact",
+  "contact.text":
+    "Book a free roof inspection in Pittsburgh, report storm damage or ask us anything. A real person answers every message.",
 }
 const steps = [
   {
@@ -128,6 +131,26 @@ metrics.forEach((m, i) => {
   defaults[`home.metrics.${i}.value`] = m.value.toLocaleString("en-US") + m.suffix
   defaults[`home.metrics.${i}.label`] = m.label
 })
+/** The home page's sections in order. Each can be switched off in the site editor. */
+export const homeSections = [
+  { id: "hero", name: "Hero" },
+  { id: "metrics", name: "Team and towns" },
+  { id: "what", name: "Your roofing contractor" },
+  { id: "process", name: "How it works" },
+  { id: "services", name: "Services" },
+  { id: "area", name: "Service area map" },
+  { id: "places", name: "Roofing locations" },
+  { id: "materials", name: "Materials" },
+  { id: "layers", name: "Layers of a new roof" },
+  { id: "check", name: "Quick roof check" },
+  { id: "work", name: "Past roofing projects" },
+  { id: "reviews", name: "Testimonials" },
+  { id: "faq", name: "Roofing questions" },
+] as const
+export type HomeSection = (typeof homeSections)[number]["id"]
+const showKey = (id: HomeSection) => `home.show.${id}`
+for (const s of homeSections) defaults[showKey(s.id)] = "on"
+
 /** Stand-ins, worded so nobody takes them for real reviews. Swap in real ones before launch. */
 export const reviewCount = 3
 for (let i = 0; i < reviewCount; i++) {
@@ -135,10 +158,6 @@ for (let i = 0; i < reviewCount; i++) {
     "A real customer review goes here. Two or three sentences about the roof, the crew and how the house was left works best."
   defaults[`home.reviews.${i}.name`] = "Customer name"
   defaults[`home.reviews.${i}.detail`] = "Neighborhood, type of job"
-}
-for (const f of faqGroups.flatMap((g) => g.items)) {
-  defaults[`${faqId(f)}.q`] = f.q
-  defaults[`${faqId(f)}.a`] = f.a
 }
 
 /* ---------- saved changes, plus unsaved ones while editing ---------- */
@@ -158,39 +177,10 @@ type Ctx = {
 const ContentCtx = createContext<Ctx>(null!)
 export const useContent = () => useContext(ContentCtx)
 
-const CACHE = "site-content"
-const QUERY = { content: { query: api.siteContent.get, args: {} } }
-const readCache = (): Values | null => {
-  if (snapshot) return snapshot.content
-  try {
-    return JSON.parse(localStorage.getItem(CACHE) ?? "null") as Values | null
-  } catch {
-    return null
-  }
-}
-
 export function ContentProvider({ children }: { children: ReactNode }) {
-  // unlike useQuery, this hands back an error instead of throwing, so the site shows regardless
-  const result = useQueries(QUERY).content as Values | Error | undefined
-  const [cached] = useState(readCache)
-  const [waited, setWaited] = useState(false)
+  const { saved, ready } = useSaved(api.siteContent.get, "site-content", snapshot?.content)
   const [drafts, setDrafts] = useState<Values>({})
   const [selected, select] = useState<string | null>(null)
-  const live = result instanceof Error ? undefined : result
-  const saved = live ?? cached
-
-  useEffect(() => {
-    const id = setTimeout(() => setWaited(true), 2500)
-    return () => clearTimeout(id)
-  }, [])
-  useEffect(() => {
-    if (!live) return
-    try {
-      localStorage.setItem(CACHE, JSON.stringify(live))
-    } catch {
-      // private browsing or full storage: only the head start is lost
-    }
-  }, [live])
 
   const base = useMemo<Values>(() => ({ ...defaults, ...saved }), [saved])
   const set = useCallback(
@@ -211,19 +201,43 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(
     () => ({
       t: (id) => drafts[id] ?? base[id] ?? "",
-      ready: !!saved || result instanceof Error || waited,
+      ready,
       drafts,
       set,
       drop,
       selected,
       select,
     }),
-    [base, drafts, saved, result, waited, set, drop, selected],
+    [base, drafts, ready, set, drop, selected],
   )
   return <ContentCtx.Provider value={value}>{children}</ContentCtx.Provider>
 }
 
 /* ---------- showing it ---------- */
+
+/** Whether each home page section is switched on, and how to switch it. */
+export function useSections() {
+  const { t, set } = useContent()
+  return {
+    isOn: (id: HomeSection) => t(showKey(id)) !== "off",
+    turn: (id: HomeSection, on: boolean) => set(showKey(id), on ? "on" : "off"),
+  }
+}
+
+/** A home page section: gone when switched off, but only faded in the editor. */
+export function Section({ id, children }: { id: HomeSection; children: ReactNode }) {
+  const on = useSections().isOn(id)
+  if (!editing) return on ? children : null
+  return (
+    <div
+      data-section={id}
+      data-on={on}
+      className={`transition-[opacity,filter] duration-500 ${on ? "" : "opacity-25 grayscale"}`}
+    >
+      {children}
+    </div>
+  )
+}
 
 /** A title, each of its lines rising in turn. */
 export function Lines({ id }: { id: string }) {

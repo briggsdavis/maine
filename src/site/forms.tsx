@@ -12,7 +12,7 @@ import {
 import { createPortal } from "react-dom"
 import { api } from "../../convex/_generated/api"
 import { useContent } from "./content"
-import { services } from "./data"
+import { useCatalog } from "./catalog"
 import { edit, locked } from "./editing"
 import { Button } from "./shell"
 
@@ -253,6 +253,7 @@ export function InspectionFields({
   set: (v: Inspection) => void
   tone?: Tone
 }) {
+  const { services } = useCatalog()
   const bind = (k: keyof Inspection) => ({
     value: value[k],
     required: true,

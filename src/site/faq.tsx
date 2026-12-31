@@ -1,7 +1,5 @@
-import { useEffect, useRef, useState } from "react"
-import { faqId, useContent } from "./content"
-import { faqGroups, type Faq } from "./data"
-import { edit, editing } from "./editing"
+import { useRef, useState } from "react"
+import { useCatalog, type Faq } from "./catalog"
 import { EchoTitle, Rise, scrollToElement, usePageMotion } from "./motion"
 import { PagePlans } from "./plans"
 import { LinkButton, PhoneLink } from "./shell"
@@ -28,20 +26,12 @@ export function FaqList({
   className?: string
 }) {
   const [open, setOpen] = useState<number | null>(openFirst ? 0 : null)
-  const { t, selected } = useContent()
-  // in the site editor, picking a question opens it so its answer can be edited too
-  useEffect(() => {
-    if (!editing || !selected) return
-    const i = items.findIndex((f) => selected === `${faqId(f)}.q`)
-    if (i >= 0) setOpen(i)
-  }, [selected, items])
   const rule = tone === "dark" ? "border-cream/20" : "border-red-deep/20"
   return (
     <ul className={className}>
       {items.map((f, i) => (
-        <li key={faqId(f)} data-reveal className={`border-t last:border-b ${rule}`}>
+        <li key={f.id} data-reveal className={`border-t last:border-b ${rule}`}>
           <button
-            {...(editing && { "data-edit-for": `${faqId(f)}.q` })}
             aria-expanded={open === i}
             onClick={() => {
               holdScroll()
@@ -49,9 +39,7 @@ export function FaqList({
             }}
             className="flex w-full items-center justify-between gap-6 py-6 text-left text-xl"
           >
-            <span {...edit(`${faqId(f)}.q`, "line")} className="flex-1">
-              {t(`${faqId(f)}.q`)}
-            </span>
+            <span className="flex-1">{f.q}</span>
             <span
               className={`relative h-4 w-4 shrink-0 transition-transform duration-500 ${open === i ? "rotate-45" : ""}`}
             >
@@ -64,9 +52,7 @@ export function FaqList({
           >
             <p className={`overflow-hidden pr-10 ${tone === "dark" ? "" : "opacity-75"}`}>
               <span className="block pb-6">
-                <span {...edit(`${faqId(f)}.a`)} className="block whitespace-pre-line">
-                  {t(`${faqId(f)}.a`)}
-                </span>
+                <span className="block whitespace-pre-line">{f.a}</span>
               </span>
             </p>
           </div>
@@ -79,6 +65,7 @@ export function FaqList({
 /** The full FAQ: topics listed in a column that stays in view, questions grouped by topic. */
 export function FaqPage() {
   const root = usePageMotion()
+  const { faqs } = useCatalog()
   const groups = useRef<(HTMLElement | null)[]>([])
   return (
     <div ref={root} data-theme="dark" className="grain min-h-svh overflow-clip bg-red text-cream">
@@ -98,8 +85,8 @@ export function FaqPage() {
                 call us on <PhoneLink className="whitespace-nowrap underline underline-offset-4" />.
               </p>
               <ul data-reveal className="mt-8 space-y-2">
-                {faqGroups.map((g, i) => (
-                  <li key={g.title}>
+                {faqs.map((g, i) => (
+                  <li key={g.id}>
                     <button
                       onClick={() => groups.current[i] && scrollToElement(groups.current[i]!)}
                       className="text-left opacity-70 transition-opacity duration-300 hover:opacity-100"
@@ -118,8 +105,8 @@ export function FaqPage() {
           </aside>
 
           <div className="space-y-20 md:col-span-7 md:col-start-6 md:space-y-28">
-            {faqGroups.map((g, i) => (
-              <section key={g.title} ref={(el) => void (groups.current[i] = el)}>
+            {faqs.map((g, i) => (
+              <section key={g.id} ref={(el) => void (groups.current[i] = el)}>
                 <h2 className="font-display text-[1.75rem] leading-[1.05] md:text-[2.4rem]">
                   <Rise>{g.title}</Rise>
                 </h2>

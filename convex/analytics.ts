@@ -11,7 +11,7 @@ import { place } from "./schema"
 const PAGE = /^\/(about|services|past-work|service-area|contact|faq)?(\/[a-z0-9-]{1,60})?$/
 const SOURCE = /^[\w .-]{1,60}$/
 /** Most different keys kept for one metric in a day; the rest are counted together. */
-const MAX_KEYS = 60
+const MAX_KEYS = 100
 const LEADS = 2000
 
 const clock = new Intl.DateTimeFormat("en-CA", {
@@ -89,9 +89,48 @@ export const checked = mutation({
   },
 })
 
+/** Something a visitor did, sent once per visit. Contact forms are counted from what was sent. */
+export const did = mutation({
+  args: { what: v.union(v.literal("services"), v.literal("roof-check")) },
+  returns: v.null(),
+  handler: async (ctx, { what }) => {
+    await bump(ctx, local(Date.now()).day, "activity", what)
+    return null
+  },
+})
+
+const promo = v.union(v.literal("popup"), v.literal("bar"))
+const promoEvent = v.union(
+  v.literal("view"),
+  v.literal("click"),
+  v.literal("close"),
+  v.literal("email"),
+)
+
+/** A pop-up or announcement bar was seen, clicked or closed, or an email was left in it. */
+export const promoted = mutation({
+  args: { kind: promo, id: v.string(), event: promoEvent },
+  returns: v.null(),
+  handler: async (ctx, { kind, id, event }) => {
+    const known =
+      kind === "popup" ? ctx.db.normalizeId("popups", id) : ctx.db.normalizeId("bars", id)
+    if (!known || !(await ctx.db.get(known))) return null
+    await bump(ctx, local(Date.now()).day, `${kind}-${event}`, id)
+    return null
+  },
+})
+
+const promoRow = v.object({
+  id: v.string(),
+  name: v.string(),
+  views: v.number(),
+  clicks: v.number(),
+  closed: v.number(),
+  emails: v.number(),
+})
+
 const totals = v.object({
   visitors: v.number(),
-  visits: v.number(),
   views: v.number(),
   contacts: v.number(),
 })
@@ -105,7 +144,23 @@ export const report = query({
     v.object({
       now: totals,
       before: totals,
-      daily: v.array(v.object({ day: v.string(), visits: v.number(), contacts: v.number() })),
+      daily: v.array(
+        v.object({
+          day: v.string(),
+          views: v.number(),
+          visitors: v.number(),
+          contacts: v.number(),
+        }),
+      ),
+      /** How many visits did each thing. */
+      activity: v.object({
+        services: v.number(),
+        roofCheck: v.number(),
+        contact: v.number(),
+      }),
+      /** Each pop-up and bar seen in these dates, best click rate first. */
+      popups: v.array(promoRow),
+      bars: v.array(promoRow),
       pages: counts,
       sources: counts,
       devices: counts,
@@ -124,9 +179,12 @@ export const report = query({
     const prior = addDays(start, -days)
 
     const daily = new Map(
-      Array.from({ length: days }, (_, i) => [addDays(start, i), { visits: 0, contacts: 0 }]),
+      Array.from({ length: days }, (_, i) => [
+        addDays(start, i),
+        { views: 0, visitors: 0, contacts: 0 },
+      ]),
     )
-    const blank = () => ({ visitors: 0, visits: 0, views: 0, contacts: 0 })
+    const blank = () => ({ visitors: 0, views: 0, contacts: 0 })
     const now = blank()
     const before = blank()
     const by: Record<string, Map<string, number>> = {}
@@ -143,10 +201,10 @@ export const report = query({
       const total = day >= start ? now : before
       if (metric === "page") total.views += n
       if (metric === "visitor") total.visitors += n
-      if (metric === "device") total.visits += n
       if (day < start) continue
       add(metric, key, n)
-      if (metric === "device") daily.get(day)!.visits += n
+      if (metric === "page") daily.get(day)!.views += n
+      if (metric === "visitor") daily.get(day)!.visitors += n
     }
 
     // contacts are counted from the contacts themselves; a few hours early covers the time zone
@@ -190,11 +248,48 @@ export const report = query({
         .map(([key, n]) => ({ key, n }))
         .sort((a, b) => b.n - a.n || a.key.localeCompare(b.key))
         .slice(0, max)
+    const promos = async (kind: "popup" | "bar") => {
+      const n = (event: string, id: string) => by[`${kind}-${event}`]?.get(id) ?? 0
+      const ids = new Set(
+        ["view", "click", "close", "email"].flatMap((e) => [...(by[`${kind}-${e}`]?.keys() ?? [])]),
+      )
+      const rows = await Promise.all(
+        [...ids].map(async (id) => {
+          let name = kind === "popup" ? "Deleted pop-up" : "Deleted bar"
+          if (kind === "popup") {
+            const known = ctx.db.normalizeId("popups", id)
+            name = (known && (await ctx.db.get("popups", known))?.title) || name
+          } else {
+            const known = ctx.db.normalizeId("bars", id)
+            name = (known && (await ctx.db.get("bars", known))?.text) || name
+          }
+          return {
+            id,
+            name,
+            views: n("view", id),
+            // leaving an email address is a click too
+            clicks: n("click", id) + n("email", id),
+            closed: n("close", id),
+            emails: n("email", id),
+          }
+        }),
+      )
+      const rate = (r: { views: number; clicks: number }) => (r.views ? r.clicks / r.views : 0)
+      return rows.sort((a, b) => rate(b) - rate(a) || b.views - a.views)
+    }
+
     return {
       now,
       before,
       daily: [...daily].map(([day, d]) => ({ day, ...d })),
-      pages: top("page"),
+      activity: {
+        services: by.activity?.get("services") ?? 0,
+        roofCheck: by.activity?.get("roof-check") ?? 0,
+        contact: now.contacts,
+      },
+      popups: await promos("popup"),
+      bars: await promos("bar"),
+      pages: top("page", 200),
       sources: top("source"),
       devices: top("device"),
       hours: top("hour", 24),

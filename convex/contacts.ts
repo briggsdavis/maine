@@ -1,8 +1,15 @@
 import { v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import { internal } from "./_generated/api"
-import { internalAction, internalMutation, internalQuery, query } from "./_generated/server"
-import { adminOpen } from "./access"
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  type MutationCtx,
+} from "./_generated/server"
+import { adminOpen, requireAdmin } from "./access"
 import { findAddress, findZip, withCity } from "./geocode"
 import { place } from "./schema"
 
@@ -25,6 +32,8 @@ const contact = v.object({
   message: v.string(),
   /** Missing while it is being looked up; null when it could not be found. */
   place: v.optional(place),
+  /** Nobody has opened it in the admin yet. */
+  isNew: v.boolean(),
 })
 
 const fromInspection = (d: Doc<"inspections">) => ({
@@ -39,6 +48,7 @@ const fromInspection = (d: Doc<"inspections">) => ({
   service: d.service,
   message: "",
   place: d.place,
+  isNew: !d.seen,
 })
 const fromMessage = (d: Doc<"messages">) => ({
   id: d._id,
@@ -52,6 +62,7 @@ const fromMessage = (d: Doc<"messages">) => ({
   service: "",
   message: d.message,
   place: d.place,
+  isNew: !d.seen,
 })
 
 /** Everyone who got in touch between two moments, newest first. Null when the admin is locked. */
@@ -78,6 +89,75 @@ export const list = query({
         (a, b) => b.at - a.at,
       ),
     }
+  },
+})
+
+/* ---------- new contacts ---------- */
+
+/** How many contacts nobody has opened, up to 100. Null when the admin is locked. */
+export const unread = query({
+  args: {},
+  returns: v.union(v.null(), v.number()),
+  handler: async (ctx) => {
+    if (!adminOpen()) return null
+    const [inspections, messages] = await Promise.all([
+      ctx.db
+        .query("inspections")
+        .withIndex("by_seen", (q) => q.eq("seen", undefined))
+        .take(100),
+      ctx.db
+        .query("messages")
+        .withIndex("by_seen", (q) => q.eq("seen", undefined))
+        .take(100),
+    ])
+    return Math.min(100, inspections.length + messages.length)
+  },
+})
+
+export const markSeen = mutation({
+  args: { id: leadId },
+  returns: v.null(),
+  handler: async (ctx, { id }) => {
+    requireAdmin()
+    if (await ctx.db.get(id)) await ctx.db.patch(id, { seen: true })
+    return null
+  },
+})
+
+/** Marks everything sent up to a moment as seen, a batch at a time. */
+async function seeUpTo(ctx: MutationCtx, before: number) {
+  const batch = 500
+  const rows = [
+    ...(await ctx.db
+      .query("inspections")
+      .withIndex("by_seen", (q) => q.eq("seen", undefined).lte("_creationTime", before))
+      .take(batch)),
+    ...(await ctx.db
+      .query("messages")
+      .withIndex("by_seen", (q) => q.eq("seen", undefined).lte("_creationTime", before))
+      .take(batch)),
+  ]
+  for (const d of rows) await ctx.db.patch(d._id, { seen: true })
+  if (rows.length >= batch) await ctx.scheduler.runAfter(0, internal.contacts.seeRest, { before })
+}
+
+/** `before` is the newest contact on screen, so one arriving at that moment stays new. */
+export const markAllSeen = mutation({
+  args: { before: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { before }) => {
+    requireAdmin()
+    await seeUpTo(ctx, before)
+    return null
+  },
+})
+
+export const seeRest = internalMutation({
+  args: { before: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { before }) => {
+    await seeUpTo(ctx, before)
+    return null
   },
 })
 

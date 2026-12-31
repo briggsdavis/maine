@@ -1,11 +1,11 @@
 /**
- * True only for the copy of the home page shown inside the site editor's frame (/?edit). That
+ * True only for the copy of a page shown inside the site editor's frame (such as /?edit). That
  * copy holds still: no motion, sounds or custom cursor, and clicks pick things to edit.
  */
 export const editing =
   typeof window !== "undefined" &&
   window.self !== window.top &&
-  window.location.pathname === "/" &&
+  ["/", "/service-area", "/contact"].includes(window.location.pathname) &&
   new URLSearchParams(window.location.search).has("edit")
 
 if (editing) document.documentElement.classList.add("editing")

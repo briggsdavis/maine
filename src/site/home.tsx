@@ -1,12 +1,13 @@
-import { useState, type ReactNode } from "react"
-import { faqs, metrics, pastWork } from "./data"
-import { Figure, Lines, useContent } from "./content"
-import { edit, locked } from "./editing"
+import { useEffect, useState, type ReactNode } from "react"
+import { projectAlt, useCatalog } from "./catalog"
+import { metrics } from "./data"
+import { Figure, homeSections, Lines, Section, useContent, useSections } from "./content"
+import { edit, editing, locked } from "./editing"
 import { FaqList } from "./faq"
 import { InspectionCard } from "./forms"
 import { Places, useTownCount } from "./places"
 import { drawings, PagePlans, Plan } from "./plans"
-import { Rise, TLink, useEntrance, usePageMotion } from "./motion"
+import { endEntrance, Rise, TLink, useEntrance, usePageMotion } from "./motion"
 import { RoofLayers } from "./layers"
 import { RoofCheck } from "./roof-check"
 import { Materials } from "./materials"
@@ -18,29 +19,63 @@ import { AreaFinder } from "./area"
 import { Testimonials } from "./testimonials"
 
 export function Home() {
+  const { isOn } = useSections()
+  const off = editing ? [] : homeSections.filter((s) => !isOn(s.id)).map((s) => s.id)
+  // sections switched on or off while the page is open need its scroll effects measured afresh
+  return <HomePage key={off.join()} hero={!off.includes("hero")} />
+}
+
+function HomePage({ hero }: { hero: boolean }) {
   const root = usePageMotion()
+  const { isOn } = useSections()
+  // the hero's entrance is what brings the menu in, so without it the menu shows straight away
+  useEffect(() => {
+    if (!hero) endEntrance()
+  }, [hero])
   return (
-    <div ref={root}>
-      <Hero />
+    <div ref={root} className={hero ? "" : "bg-cream pt-[calc(var(--nav-h)+5px)]"}>
+      <Section id="hero">
+        <Hero />
+      </Section>
       {/* the next section slides over this one: see data-leave */}
       <div className="overflow-hidden bg-cream">
         <div data-leave>
-          <Metrics />
-          <WhatWeDo />
+          <Section id="metrics">
+            <Metrics />
+          </Section>
+          <Section id="what">
+            <WhatWeDo first={!editing && !isOn("metrics")} />
+          </Section>
         </div>
       </div>
-      <Process />
-      <Services />
+      <Section id="process">
+        <Process />
+      </Section>
+      <Section id="services">
+        <Services />
+      </Section>
       <ServiceArea />
       {/* nothing slides over these: the roof check has to stay whole on the screen */}
       <div className="overflow-clip bg-cream">
-        <Materials />
-        <RoofLayers />
-        <RoofCheck />
+        <Section id="materials">
+          <Materials />
+        </Section>
+        <Section id="layers">
+          <RoofLayers />
+        </Section>
+        <Section id="check">
+          <RoofCheck />
+        </Section>
       </div>
-      <PastWork />
-      <Testimonials />
-      <FaqSection />
+      <Section id="work">
+        <PastWork />
+      </Section>
+      <Section id="reviews">
+        <Testimonials />
+      </Section>
+      <Section id="faq">
+        <FaqSection />
+      </Section>
     </div>
   )
 }
@@ -80,7 +115,7 @@ function Hero() {
         </div>
         <div
           data-parallax="0.2"
-          className="relative mx-auto flex min-h-[100svh] flex-col justify-end gap-12 px-6 pb-28 pt-32 md:px-12 lg:flex-row lg:pt-24 lg:items-end lg:justify-between"
+          className="relative mx-auto flex min-h-[100svh] flex-col justify-end gap-12 px-6 pb-28 pt-[calc(8rem+var(--bar-h))] md:px-12 lg:flex-row lg:pt-[calc(6rem+var(--bar-h))] lg:items-end lg:justify-between"
         >
           <div className="max-w-4xl">
             <h1
@@ -153,10 +188,10 @@ function Metrics() {
 }
 
 /** Plain words on who we are and what we do, for visitors, search engines and AI assistants. */
-function WhatWeDo() {
+function WhatWeDo({ first }: { first: boolean }) {
   const { t } = useContent()
   return (
-    <section className="bg-cream px-6 pb-14 md:px-12 md:pb-20">
+    <section className={`bg-cream px-6 pb-14 md:px-12 md:pb-20 ${first ? "pt-10 md:pt-14" : ""}`}>
       <div className="grid gap-6 md:grid-cols-12 md:gap-8">
         <h2
           {...edit("home.what.title")}
@@ -190,7 +225,7 @@ function Services() {
           </div>
         </div>
         <div
-          {...locked("Services are managed on their own page, which comes later.")}
+          {...locked("Services are changed under Site editor, Services.")}
           className="mt-8 md:mt-12"
         >
           <ServiceCards as="h3" />
@@ -200,11 +235,10 @@ function Services() {
   )
 }
 
-const featuredWork = pastWork.slice(0, 7)
-
 /* A narrower column than the rest of the page: list on the right, the hovered project's photo
    on the left, both the same height. */
 function PastWork() {
+  const starred = useCatalog().projects.filter((p) => p.starred)
   const [active, setActive] = useState(0)
   const [hovering, setHovering] = useState(false)
   return (
@@ -228,16 +262,18 @@ function PastWork() {
               </div>
             </div>
             <div
-              {...locked("Projects are managed on the Past Work page, which comes later.")}
+              {...locked(
+                "Projects are changed under Site editor, Past Work. Star the ones to show here.",
+              )}
               className="mt-10 grid gap-8 md:grid-cols-12"
             >
               <div data-reveal className="relative hidden overflow-hidden md:col-span-4 md:block">
-                {featuredWork.map((p, i) => (
+                {starred.map((p, i) => (
                   <img
                     key={p.name}
                     loading="lazy"
-                    src={p.image}
-                    alt={`${p.name}, ${p.service.toLowerCase()} in Pittsburgh`}
+                    src={p.photos[0].url}
+                    alt={projectAlt(p)}
                     className={`absolute inset-0 h-full w-full object-cover ${i === active ? "opacity-100" : "opacity-0"}`}
                   />
                 ))}
@@ -248,7 +284,7 @@ function PastWork() {
                 className="md:col-span-8"
                 onMouseLeave={() => setHovering(false)}
               >
-                {featuredWork.map((p, i) => {
+                {starred.map((p, i) => {
                   const on = hovering && i === active
                   const dim = hovering && i !== active
                   return (
@@ -273,7 +309,7 @@ function PastWork() {
                         data-line
                         className="absolute inset-x-0 top-0 h-px origin-left bg-cream/25"
                       />
-                      {i === featuredWork.length - 1 && (
+                      {i === starred.length - 1 && (
                         <span
                           data-line
                           className="absolute inset-x-0 bottom-0 h-px origin-left bg-cream/25"
@@ -283,7 +319,7 @@ function PastWork() {
                         <Rise>{p.name}</Rise>
                       </span>
                       <span className="col-span-6 md:col-span-4">
-                        <Rise>{p.service}</Rise>
+                        <Rise>{p.serviceNames[0]}</Rise>
                       </span>
                       <span className="col-span-6 text-right md:col-span-3">
                         <Rise>{p.location}</Rise>
@@ -301,6 +337,9 @@ function PastWork() {
 }
 
 function ServiceArea() {
+  const { isOn } = useSections()
+  const both = editing || (isOn("area") && isOn("places"))
+  if (!editing && !isOn("area") && !isOn("places")) return null
   return (
     <section
       data-theme="dark"
@@ -318,22 +357,26 @@ function ServiceArea() {
       />
       {/* no data-leave: the button at the end must not be covered while it is on screen */}
       <div>
-        <Drift>
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <SectionTitle id="home.area.title" on="minor" />
-            <div data-reveal>
-              <ContentButton id="home.area.button" tone="cream" />
+        <Section id="area">
+          <Drift>
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <SectionTitle id="home.area.title" on="minor" />
+              <div data-reveal>
+                <ContentButton id="home.area.button" tone="cream" />
+              </div>
             </div>
-          </div>
-          <AreaFinder
-            still
-            tone="dark"
-            wording="home.area.check"
-            intro="home.area.text"
-            className="mt-6 md:mt-8"
-          />
-        </Drift>
-        <Places home className="relative mt-14 md:mt-20" />
+            <AreaFinder
+              still
+              tone="dark"
+              wording="home.area.check"
+              intro="home.area.text"
+              className="mt-6 md:mt-8"
+            />
+          </Drift>
+        </Section>
+        <Section id="places">
+          <Places home className={`relative ${both ? "mt-14 md:mt-20" : ""}`} />
+        </Section>
       </div>
     </section>
   )
@@ -342,6 +385,7 @@ function ServiceArea() {
 /** The main questions on a red band. Shared with the contact page. */
 export function FaqSection() {
   const { t } = useContent()
+  const starred = useCatalog().faqs.flatMap((s) => s.items.filter((f) => f.starred))
   return (
     <section
       data-theme="dark"
@@ -369,7 +413,12 @@ export function FaqSection() {
             <ContentButton id="home.faq.button" tone="cream" />
           </div>
         </div>
-        <FaqList items={faqs} tone="dark" className="xl:col-span-7" />
+        <div
+          {...locked("Questions are changed under Site editor, FAQ. Star the ones to show here.")}
+          className="xl:col-span-7"
+        >
+          <FaqList items={starred} tone="dark" />
+        </div>
       </div>
     </section>
   )

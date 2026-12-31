@@ -24,14 +24,14 @@ export function AreaFinder({
   className = "",
   still = false,
   tone = "light",
-  wording,
+  wording = "area.check",
   intro,
 }: {
   className?: string
   still?: boolean
   /** The background it sits on: cream, or one of the reds. */
   tone?: Tone
-  /** Where the panel's title and text come from in the site editor; the standard ones if left out. */
+  /** Where the panel's title and text come from in the site editor. */
   wording?: string
   /** A first paragraph for the panel, from the site editor. */
   intro?: string
@@ -39,7 +39,7 @@ export function AreaFinder({
   const finder = useAreaFinder()
   const { t } = useContent()
   // on the home page it sits under the section's own title
-  const Title = wording ? "h3" : "h2"
+  const Title = still ? "h3" : "h2"
   return (
     // the panel and the map come in as one piece, so their edges always line up
     <div
@@ -57,10 +57,10 @@ export function AreaFinder({
       >
         <Title
           data-stagger-item
-          {...(wording && edit(`${wording}.title`, "line"))}
+          {...edit(`${wording}.title`, "line")}
           className="font-display text-[1.6rem] leading-tight md:text-[2rem]"
         >
-          {wording ? t(`${wording}.title`) : "Check your address"}
+          {t(`${wording}.title`)}
         </Title>
         {intro && (
           <p
@@ -73,12 +73,10 @@ export function AreaFinder({
         )}
         <p
           data-stagger-item
-          {...(wording && edit(`${wording}.text`))}
+          {...edit(`${wording}.text`)}
           className="mt-2 whitespace-pre-line text-sm opacity-75"
         >
-          {wording
-            ? t(`${wording}.text`)
-            : "Search by zip code or street address, or pick your house on the map."}
+          {t(`${wording}.text`)}
         </p>
         <SearchField
           tone={tone}

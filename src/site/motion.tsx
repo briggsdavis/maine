@@ -35,6 +35,8 @@ if (
   // never leave the menu hidden, whatever goes wrong
   setTimeout(() => document.documentElement.classList.remove(ENTERING), 8000)
 }
+/** Shows the nav, rulers and phone number, for a home page with no hero to bring them in. */
+export const endEntrance = () => document.documentElement.classList.remove(ENTERING)
 export const isEntering = () => document.documentElement.classList.contains(ENTERING)
 
 export const ease = "expo.out"
@@ -505,7 +507,8 @@ export function usePageMotion() {
             ease: "none",
             scrollTrigger: {
               trigger: p.parentElement,
-              start: "bottom bottom",
+              // a section already on screen at the top of the page starts from where it stands
+              start: "clamp(bottom bottom)",
               end: "bottom top",
               scrub: true,
               invalidateOnRefresh: true,
@@ -647,7 +650,7 @@ export function useEntrance() {
         start + nav.length * step,
       )
       if (call.length) tl.to(call, { opacity: 1, duration: 0.55 }, ">-0.45")
-      tl.eventCallback("onComplete", () => document.documentElement.classList.remove(ENTERING))
+      tl.eventCallback("onComplete", endEntrance)
       // start once the photo can be shown, but do not wait long for a slow one
       const img = el.querySelector("img")
       const ready = img ? img.decode().catch(() => {}) : Promise.resolve()

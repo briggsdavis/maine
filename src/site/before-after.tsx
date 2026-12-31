@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode, type Ref } from "react"
-import type { Service } from "./data"
+import type { Service } from "./catalog"
 
 /** How far along each service's slider was left, so the card and the page always agree. */
 const splits: Record<string, number> = {}
@@ -21,7 +21,7 @@ export function ServicePhoto({
   children,
   ...props
 }: {
-  service: Service
+  service: Pick<Service, "slug" | "name" | "photo" | "after">
   control?: boolean
   ref?: Ref<HTMLDivElement>
   className?: string
@@ -59,14 +59,14 @@ export function ServicePhoto({
     }
     el.addEventListener("touchmove", hold, { passive: false })
     return () => el.removeEventListener("touchmove", hold)
-  }, [s.after])
+  }, [s.after?.url])
 
   const img = "pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
   return (
     <div ref={ref} data-morph className={className} {...props}>
       {!s.after ? (
         <img
-          src={s.image}
+          src={s.photo.url}
           loading={control ? "eager" : "lazy"}
           alt={`${s.name} in Pittsburgh`}
           className={img}
@@ -113,14 +113,14 @@ export function ServicePhoto({
           }}
         >
           <img
-            src={s.image}
+            src={s.photo.url}
             loading={control ? "eager" : "lazy"}
             alt={`${s.name} in Pittsburgh, before the work`}
             draggable={false}
             className={img}
           />
           <img
-            src={s.after}
+            src={s.after.url}
             loading={control ? "eager" : "lazy"}
             alt={`${s.name} in Pittsburgh, after the work`}
             draggable={false}

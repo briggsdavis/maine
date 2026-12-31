@@ -1,25 +1,27 @@
 import { AreaFinder } from "./area"
+import { useContent } from "./content"
+import { edit } from "./editing"
 import { EchoTitle, TLink, usePageMotion } from "./motion"
 import { Places } from "./places"
 import { PagePlans } from "./plans"
-import { LinkButton } from "./shell"
+import { ContentButton } from "./section"
 
 export function ServiceAreaPage() {
   const root = usePageMotion()
+  const { t } = useContent()
   return (
     <div ref={root} data-theme="dark" className="grain min-h-svh overflow-clip bg-red text-cream">
       <PagePlans />
       <div data-leave className="pb-16 md:pb-24">
-        <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-32 md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
+        <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-[calc(8rem+var(--bar-h))] md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
           <EchoTitle
-            text={"Pittsburgh roofing\nservice area"}
+            text={t("area.title")}
             on="minor"
             className="text-[2.625rem] leading-none md:text-[4.2rem]"
+            {...edit("area.title")}
           />
           <div data-reveal className="pb-2">
-            <LinkButton to="/contact" tone="cream">
-              Contact
-            </LinkButton>
+            <ContentButton id="area.button" tone="cream" />
           </div>
         </section>
 
@@ -29,13 +31,18 @@ export function ServiceAreaPage() {
 
         <section className="mt-20 px-6 md:mt-28 md:px-12">
           <Places notes />
-          <p data-reveal className="mt-10 text-lg">
-            Don't see your town or zip code?{" "}
-            <TLink to="/contact" className="underline underline-offset-4">
-              Get in touch
+          <div data-reveal className="mt-10 flex flex-wrap items-baseline gap-x-2 text-lg">
+            <p {...edit("area.more.text")} className="whitespace-pre-line">
+              {t("area.more.text")}
+            </p>
+            <TLink
+              to={t("area.more.button.to")}
+              className="underline underline-offset-4"
+              {...edit("area.more.button", "button")}
+            >
+              {t("area.more.button.label")}
             </TLink>
-            , we often travel for larger jobs.
-          </p>
+          </div>
         </section>
       </div>
     </div>

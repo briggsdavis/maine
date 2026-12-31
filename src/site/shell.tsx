@@ -8,8 +8,10 @@ import {
   type ReactNode,
 } from "react"
 import { useLocation } from "react-router"
-import { contact, services } from "./data"
+import { useCatalog } from "./catalog"
+import { contact } from "./data"
 import { edit, editing, locked } from "./editing"
+import { useSections } from "./content"
 import { ease, isEntering, setScrollLocked, TLink, useGo } from "./motion"
 
 /* ---------- logo: single-colour mask so it can take any colour ---------- */
@@ -167,18 +169,30 @@ export function LinkButton({
 }
 
 /** The phone number, which phones can tap to call. */
-export function PhoneLink({ className = "" }: { className?: string }) {
+export function PhoneLink({
+  className = "",
+  children = contact.phone,
+}: {
+  className?: string
+  children?: ReactNode
+}) {
   return (
     <a href={`tel:+1${contact.phone.replace(/\D/g, "")}`} className={className}>
-      {contact.phone}
+      {children}
     </a>
   )
 }
 
-export function EmailLink({ className = "" }: { className?: string }) {
+export function EmailLink({
+  className = "",
+  children = contact.email,
+}: {
+  className?: string
+  children?: ReactNode
+}) {
   return (
     <a href={`mailto:${contact.email}`} className={className}>
-      {contact.email}
+      {children}
     </a>
   )
 }
@@ -194,16 +208,24 @@ export const pages = [
   { to: "/contact", label: "Contact" },
 ]
 
+/** The menu's first column. Services and Contact head the other two. */
+const menuPages = [
+  ...pages.filter((p) => p.to !== "/services" && p.to !== "/contact"),
+  { to: "/faq", label: "FAQ" },
+]
+
 /**
  * Has the page scrolled far enough for the nav to sit on its own cream bar? On the home page
- * that is as soon as it leaves the very top; every other page always has it.
+ * that is as soon as it leaves the very top. Pages without the hero photo always have it.
  */
 function useNavBar() {
   const [on, setOn] = useState(false)
   const { pathname } = useLocation()
+  const { isOn } = useSections()
+  const hero = pathname === "/" && (editing || isOn("hero"))
   useEffect(() => {
     const check = () => {
-      setOn(pathname === "/" ? window.scrollY > 1 : true)
+      setOn(hero ? window.scrollY > 1 : true)
     }
     check()
     window.addEventListener("scroll", check, { passive: true })
@@ -212,11 +234,12 @@ function useNavBar() {
       window.removeEventListener("scroll", check)
       window.removeEventListener("resize", check)
     }
-  }, [pathname])
+  }, [hero])
   return on
 }
 
 export function Nav() {
+  const { services } = useCatalog()
   const [open, setOpen] = useState(false)
   const bar = useNavBar() && !open
   // without its bar the nav is always over the hero photo
@@ -225,10 +248,10 @@ export function Nav() {
 
   return (
     <>
-      <Menu open={open} close={() => setOpen(false)} />
+      <Menu key={services.map((s) => s.slug).join()} open={open} close={() => setOpen(false)} />
       <header
         {...locked("The menu is shared by every page, so it is not edited here.")}
-        className={`pointer-events-none fixed inset-x-0 top-[5px] z-50 flex items-center justify-between px-6 transition-[color,padding] duration-500 md:px-12 ${
+        className={`pointer-events-none fixed inset-x-0 top-[calc(var(--bar-h)+5px)] z-50 flex items-center justify-between px-6 transition-[color,padding] duration-500 md:px-12 ${
           bar ? "py-3" : "py-5"
         } ${light ? "text-cream" : "text-red"}`}
       >
@@ -316,30 +339,36 @@ export function CallNow() {
 }
 
 function Menu({ open, close }: { open: boolean; close: () => void }) {
+  const { services } = useCatalog()
   const panel = useRef<HTMLDivElement>(null)
   const first = useRef(true)
 
   useLayoutEffect(() => {
     const p = panel.current!
     const lines = p.querySelectorAll(".rise > span")
-    const fades = p.querySelectorAll("[data-menu-fade]")
     if (first.current) {
       first.current = false
       gsap.set(p, { yPercent: -101 })
       gsap.set(lines, { yPercent: 110 })
-      gsap.set(fades, { opacity: 0 })
       return
     }
     setScrollLocked(open)
-    gsap.killTweensOf([p, lines, fades])
+    gsap.killTweensOf([p, lines])
     if (open) {
       gsap.set(p, { visibility: "visible" })
       gsap.to(p, { yPercent: 0, duration: 0.9, ease: "expo.inOut" })
-      gsap.to(lines, { yPercent: 0, duration: 1, ease, stagger: 0.035, delay: 0.55 })
-      gsap.to(fades, { opacity: 1, duration: 0.8, delay: 0.8 })
+      // the three columns come in side by side, each from its top line down
+      p.querySelectorAll("[data-column]").forEach((column) =>
+        gsap.to(column.querySelectorAll(".rise > span"), {
+          yPercent: 0,
+          duration: 1,
+          ease,
+          stagger: 0.035,
+          delay: 0.55,
+        }),
+      )
     } else {
       gsap.to(lines, { yPercent: -110, duration: 0.35, ease: "power2.in", stagger: 0.01 })
-      gsap.to(fades, { opacity: 0, duration: 0.3 })
       gsap.to(p, {
         yPercent: -101,
         duration: 0.8,
@@ -369,50 +398,88 @@ function Menu({ open, close }: { open: boolean; close: () => void }) {
       <div
         ref={panel}
         aria-hidden={!open}
-        className="grain invisible fixed inset-x-0 top-0 z-40 flex max-h-[100svh] flex-col overflow-y-auto overscroll-contain bg-red-bright px-6 pb-20 pt-24 text-cream md:pt-28 md:h-[60vh] md:max-h-none md:min-h-[560px] md:justify-end md:overflow-visible md:px-12 md:pb-10"
+        className="grain invisible fixed inset-x-0 top-0 z-40 flex max-h-[100svh] flex-col overflow-y-auto overscroll-contain bg-red-bright px-6 pb-20 pt-[calc(6rem+var(--bar-h))] text-cream md:pt-[calc(7rem+var(--bar-h))] md:h-[60vh] md:max-h-none md:min-h-[560px] md:justify-end md:overflow-visible md:px-12 md:pb-10"
       >
-        <div className="grid gap-8 md:grid-cols-12 md:gap-10">
-          <ul className="md:col-span-5">
-            {pages.map((p) => (
+        <div className="grid gap-7 md:grid-cols-[1.25fr_1fr_1fr] md:gap-8 lg:gap-12">
+          <ul data-column>
+            {menuPages.map((p) => (
               <li key={p.to}>
                 <TLink to={p.to} onClick={close} className="group block w-fit text-left">
-                  <span className="rise">
-                    <span className="font-display text-[2rem] uppercase leading-[1.05] transition-opacity duration-300 group-hover:opacity-60 md:text-5xl">
-                      {p.label}
-                    </span>
-                  </span>
+                  <MenuTitle>{p.label}</MenuTitle>
                 </TLink>
               </li>
             ))}
           </ul>
-          <ul className="grid grid-cols-2 gap-x-5 md:col-span-4 md:block">
-            {services.map((s) => (
-              <li key={s.slug}>
-                <TLink
-                  to={`/services/${s.slug}`}
-                  onClick={close}
-                  className="group block w-fit text-left"
+          <div data-column>
+            <TLink to="/services" onClick={close} className="group block w-fit text-left">
+              <MenuTitle>Services</MenuTitle>
+            </TLink>
+            <ul className="mt-2 grid grid-cols-2 gap-x-5 md:mt-3 md:block">
+              {services.map((s) => (
+                <li key={s.slug}>
+                  <TLink
+                    to={`/services/${s.slug}`}
+                    onClick={close}
+                    className="group block w-fit text-left"
+                  >
+                    <MenuItem>{s.name}</MenuItem>
+                  </TLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div data-column>
+            <TLink to="/contact" onClick={close} className="group block w-fit text-left">
+              <MenuTitle>Contact</MenuTitle>
+            </TLink>
+            <ul className="mt-2 md:mt-3">
+              <li>
+                <PhoneLink className="group block w-fit">
+                  <MenuItem>{contact.phone}</MenuItem>
+                </PhoneLink>
+              </li>
+              <li>
+                <EmailLink className="group block w-fit">
+                  <MenuItem>{contact.email}</MenuItem>
+                </EmailLink>
+              </li>
+              <li>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group block w-fit"
                 >
-                  <span className="rise">
-                    <span className="py-1 text-base leading-snug transition-opacity duration-300 group-hover:opacity-60 md:py-0 md:text-lg md:leading-8">
-                      {s.name}
-                    </span>
-                  </span>
-                </TLink>
+                  <MenuItem>{contact.address}</MenuItem>
+                </a>
               </li>
-            ))}
-          </ul>
-          <div
-            data-menu-fade
-            className="flex flex-col justify-end gap-1 text-sm opacity-80 md:col-span-3"
-          >
-            <PhoneLink className="self-start py-1 md:py-0" />
-            <EmailLink className="self-start py-1 md:py-0" />
-            <p>{contact.address}</p>
+            </ul>
           </div>
         </div>
       </div>
     </>
+  )
+}
+
+/** A page's name in the menu, in large letters. Its link is the `group` around it. */
+function MenuTitle({ children }: { children: ReactNode }) {
+  return (
+    <span className="rise">
+      <span className="font-display text-[2rem] uppercase leading-[1.1] transition-opacity duration-300 group-hover:opacity-60 md:text-[min(3rem,3.7vw)]">
+        {children}
+      </span>
+    </span>
+  )
+}
+
+/** A line under one of the menu's titles. */
+function MenuItem({ children }: { children: ReactNode }) {
+  return (
+    <span className="rise">
+      <span className="py-1 text-base leading-snug transition-opacity duration-300 group-hover:opacity-60 md:text-sm lg:text-lg lg:leading-snug">
+        {children}
+      </span>
+    </span>
   )
 }
 

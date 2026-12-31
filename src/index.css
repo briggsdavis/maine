@@ -97,17 +97,35 @@
   --color-cream: #e5d79a;
   --color-dirt: #4c1c0f;
   --color-tan: #e2b579;
+  /* only in the admin */
+  --color-g-blue: #1a73e8;
+  --color-g-red: #ea4335;
+  --color-g-yellow: #fbbc04;
+  --color-g-green: #34a853;
+}
+
+/* Lengths the browser can animate and scripts can read. --bar-h is the height of the announcement
+   bar while it is showing; --nav-h, everything that stays at the top of the page, includes it. */
+@property --bar-h {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --nav-h {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 73px;
 }
 
 :root {
-  /* how tall the nav's cream bar is */
-  --nav-h: 73px;
+  --nav-h: calc(73px + var(--bar-h));
+  transition: --bar-h 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @media (min-width: 768px) {
   :root {
-    --nav-h: 80px;
+    --nav-h: calc(80px + var(--bar-h));
   }
 }
 
@@ -214,6 +232,13 @@ body::before,
   html.has-cursor textarea {
     cursor: text !important;
   }
+  /* these sit above our own cursor, so they keep the computer's */
+  html.has-cursor dialog * {
+    cursor: auto !important;
+  }
+  html.has-cursor dialog :is(button, a) {
+    cursor: pointer !important;
+  }
 }
 
 ::selection {
@@ -246,6 +271,28 @@ body::before,
   min-width: 3rem;
 }
 
+/* the admin is black on white, with a few modern colors of its own (see --color-g-* above) */
+.admin {
+  color: #111;
+}
+html:has(.admin-page) {
+  background: #fff;
+}
+body:has(.admin-page)::before {
+  display: none;
+}
+/* the map's lines and buttons there follow the admin's colors rather than the site's */
+.admin [data-map] {
+  --map-line: #4c8dff;
+  --map-mark: var(--color-g-blue);
+  --map-dot: #fff;
+  --map-text: #fff;
+  --map-halo: #fff;
+  --color-cream: #fff;
+  --color-red-deep: #111;
+  --color-red-bright: var(--color-g-blue);
+}
+
 /* the admin's details panel slides in from the right */
 .admin-panel[open] {
   animation: admin-panel 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -258,6 +305,27 @@ body::before,
 @media (prefers-reduced-motion: reduce) {
   .admin-panel[open] {
     animation: none;
+  }
+}
+
+/* full screen photos and pop-ups fade in and out */
+.fade-dialog,
+.fade-dialog::backdrop,
+.fade-in {
+  animation: fade 0.45s ease-out both;
+}
+.fade-dialog[data-closing],
+.fade-dialog[data-closing]::backdrop {
+  animation: fade-away 0.35s ease-in both;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-away {
+  to {
+    opacity: 0;
   }
 }
 

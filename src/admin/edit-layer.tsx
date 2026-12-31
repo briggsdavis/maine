@@ -1,5 +1,4 @@
 import { useMutation } from "convex/react"
-import { ConvexError } from "convex/values"
 import {
   useCallback,
   useEffect,
@@ -13,14 +12,14 @@ import {
 import { createPortal } from "react-dom"
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
-import { useContent } from "./content"
-import { services } from "./data"
-import type { EditKind } from "./editing"
-import { Dropdown } from "./forms"
-import { Button, pages } from "./shell"
+import { LinkField } from "./link"
+import { PhotoDrop, usePhotos, type Photos } from "./photos"
+import { Button, Field, reason } from "./ui"
+import { useContent, useSections, type HomeSection } from "../site/content"
+import type { EditKind } from "../site/editing"
 
 /*
- * The editing half of the site editor, running inside its frame on top of the real home page. A
+ * The editing half of the site editor, running inside its frame on top of the real page. A
  * clear sheet covers the page and takes every click, which is what keeps links, forms and hover
  * effects asleep; it looks through itself to find what was clicked. The panel around the frame
  * (site-editor.tsx) holds the Save button and talks to this by messages.
@@ -32,7 +31,9 @@ export type EditorStatus = {
   state: "idle" | "saving" | "saved" | "error"
   error?: string
 }
-export type EditorCommand = { command: "save" | "discard" | "hello" }
+export type EditorCommand =
+  | { command: "save" | "discard" | "hello" }
+  | { command: "section"; id: HomeSection; on: boolean }
 
 type Point = { x: number; y: number }
 type Hit = { el: HTMLElement; id: string; kind: EditKind } | { why: string } | null
@@ -79,15 +80,16 @@ function useRect(id: string | null) {
 
 export function EditLayer() {
   const { drafts, drop, selected, select } = useContent()
+  const { turn } = useSections()
   const layer = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<Hit>(null)
   const [clicked, setClicked] = useState<Point>({ x: 0, y: 0 })
   const [note, setNote] = useState<(Point & { why: string }) | null>(null)
-  const files = useRef(new Map<string, File>())
+  const photos = usePhotos()
   const hoverId = hover && "id" in hover ? hover.id : null
   const kind = selected ? ((find(selected)?.dataset.kind ?? "text") as EditKind) : null
 
-  const { save, discard } = useSaving(files.current)
+  const { save, discard } = useSaving(photos)
 
   useEffect(() => {
     if (!note) return
@@ -129,6 +131,7 @@ export function EditLayer() {
     const onMessage = (e: MessageEvent<EditorCommand>) => {
       if (e.origin !== window.location.origin || e.source !== window.parent) return
       if (e.data?.command === "save") void save()
+      if (e.data?.command === "section") turn(e.data.id, e.data.on)
       if (e.data?.command === "discard") {
         select(null)
         discard()
@@ -137,7 +140,7 @@ export function EditLayer() {
     }
     window.addEventListener("message", onMessage)
     return () => window.removeEventListener("message", onMessage)
-  }, [save, discard, drop, select])
+  }, [save, discard, drop, select, turn])
 
   const click = (e: ReactPointerEvent) => {
     const at = { x: e.clientX, y: e.clientY }
@@ -148,7 +151,7 @@ export function EditLayer() {
   }
 
   return createPortal(
-    <div ref={layer} className="text-red-deep">
+    <div ref={layer} className="admin">
       <div
         className="fixed inset-0 z-[80]"
         style={{ cursor: hoverId ? "pointer" : hover ? "not-allowed" : "default" }}
@@ -173,7 +176,7 @@ export function EditLayer() {
       )}
       {selected && kind === "image" && (
         <Popup key={selected} id={selected} at={clicked}>
-          <ImageFields id={selected} files={files.current} done={() => select(null)} />
+          <ImageFields id={selected} photos={photos} done={() => select(null)} />
         </Popup>
       )}
       {note && (
@@ -188,9 +191,8 @@ export function EditLayer() {
 
 /* ---------- saving ---------- */
 
-function useSaving(files: Map<string, File>) {
+function useSaving(photos: Photos) {
   const { drafts, drop } = useContent()
-  const uploadUrl = useMutation(api.siteContent.uploadUrl)
   const send = useMutation(api.siteContent.save)
   const [state, setState] = useState<EditorStatus["state"]>("idle")
   const [error, setError] = useState<string>()
@@ -220,29 +222,19 @@ function useSaving(files: Map<string, File>) {
       const texts: Record<string, string> = {}
       const images: Record<string, Id<"_storage">> = {}
       for (const [id, value] of Object.entries(sending)) {
-        const file = files.get(value)
-        if (!file) {
-          texts[id] = value.trim()
-          continue
-        }
-        const res = await fetch(await uploadUrl(), {
-          method: "POST",
-          headers: { "Content-Type": file.type },
-          body: file,
-        })
-        if (!res.ok) throw new ConvexError("The image did not upload. Try again.")
-        images[id] = ((await res.json()) as { storageId: Id<"_storage"> }).storageId
+        if (photos.isNew(value)) images[id] = (await photos.store(value)) as Id<"_storage">
+        else texts[id] = value.trim()
       }
       await send({ texts, images })
       drop(sending)
       setState("saved")
     } catch (e) {
       setState("error")
-      setError(e instanceof ConvexError ? String(e.data) : "Could not save. Try again.")
+      setError(reason(e))
     } finally {
       busy.current = false
     }
-  }, [drafts, drop, files, send, uploadUrl])
+  }, [drafts, drop, photos, send])
 
   const discard = useCallback(() => {
     setState("idle")
@@ -253,7 +245,7 @@ function useSaving(files: Map<string, File>) {
 
 /* ---------- on the page ---------- */
 
-/** A cream line beside a dark red one, so it shows on photos, red and cream alike. */
+/** A white line beside a blue one, so it shows on any colour and photo. */
 function Outline({ id, strong }: { id: string; strong?: boolean }) {
   const rect = useRect(id)
   if (!rect) return null
@@ -273,8 +265,8 @@ function Outline({ id, strong }: { id: string; strong?: boolean }) {
         width: right - left,
         height: bottom - top,
         boxShadow: strong
-          ? "0 0 0 2px var(--color-cream), 0 0 0 4px var(--color-red)"
-          : "0 0 0 1px var(--color-cream), 0 0 0 2px var(--color-red)",
+          ? "0 0 0 2px #fff, 0 0 0 5px #1a73e8"
+          : "0 0 0 1px #fff, 0 0 0 3px #1a73e8",
       }}
     />
   )
@@ -364,7 +356,7 @@ function InlineText({ id, oneLine, at }: { id: string; oneLine: boolean; at: Poi
   )
 }
 
-/* ---------- popups ---------- */
+/* ---------- panels ---------- */
 
 /** How much the frame is scaled down; popups are scaled back up by it to stay readable. */
 const frameScale = () => {
@@ -385,7 +377,7 @@ function Floating({
     <div className="fixed z-[85]" style={style}>
       <div
         style={{ zoom: 1 / frameScale(), width }}
-        className="border border-red-deep/40 bg-cream font-sans text-base font-normal shadow-[0_18px_40px_-14px_rgba(40,10,5,0.6)]"
+        className="overflow-hidden rounded-2xl border border-black/15 bg-white font-sans text-base font-normal shadow-[0_18px_40px_-14px_rgba(0,0,0,0.6)]"
       >
         {children}
       </div>
@@ -420,182 +412,49 @@ function Popup({ id, at, children }: { id: string; at?: Point; children: ReactNo
   )
 }
 
-function Field({
-  label,
-  value,
-  onChange,
-  onEnter,
-  autoFocus,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  onEnter: () => void
-  autoFocus?: boolean
-}) {
-  const input = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (!autoFocus) return
-    input.current?.focus({ preventScroll: true })
-    input.current?.select()
-  }, [autoFocus])
-  return (
-    <label className="block">
-      <span className="text-sm font-semibold">{label}</span>
-      <input
-        ref={input}
-        value={value}
-        maxLength={500}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && onEnter()}
-        className="mt-1 w-full border-b border-red-deep/30 bg-transparent py-2 text-base outline-none focus:border-red-deep"
-      />
-    </label>
-  )
-}
-
-const OTHER = "Another link"
-const targets = new Map([
-  ...[...pages, { to: "/faq", label: "FAQ" }].map((p) => [p.label, p.to] as const),
-  ...services.map((s) => [`Service, ${s.name}`, `/services/${s.slug}`] as const),
-])
-const nameOf = (to: string) => [...targets].find(([, v]) => v === to)?.[0]
-
-/** What someone types for a link, as a full link: "example.com" and phone numbers included. */
-function toLink(raw: string) {
-  const s = raw.trim()
-  if (/^(\/|https:\/\/|tel:|mailto:)/.test(s)) return s
-  if (s.startsWith("http://")) return s.replace("http:", "https:")
-  if (/^[^\s@/]+@[^\s@/]+\.\w+$/.test(s)) return `mailto:${s}`
-  if (/^\+?[\d\s().-]{7,}$/.test(s)) return `tel:${s.replace(/[^\d+]/g, "")}`
-  if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s)) return `https://${s}`
-  return null
-}
-
 function ButtonFields({ id, hasLink, done }: { id: string; hasLink: boolean; done: () => void }) {
   const { t, set } = useContent()
-  const to = t(`${id}.to`)
-  const [other, setOther] = useState(!nameOf(to))
-  const [typed, setTyped] = useState(to)
-  const bad = hasLink && other && !toLink(typed)
+  const form = useRef<HTMLFormElement>(null)
+  // not autoFocus: the panel is out of sight until it has been measured
+  useEffect(() => {
+    const input = form.current!.querySelector("input")!
+    input.focus({ preventScroll: true })
+    input.select()
+  }, [])
   return (
-    <div className="space-y-5">
+    <form
+      ref={form}
+      className="space-y-5"
+      onSubmit={(e) => {
+        e.preventDefault()
+        done()
+      }}
+    >
       <Field
         label="Button text"
         value={t(`${id}.label`)}
+        maxLength={500}
         onChange={(v) => set(`${id}.label`, v)}
-        onEnter={done}
-        autoFocus
       />
       {hasLink && (
-        <div>
-          <p className="text-sm font-semibold">Goes to</p>
-          <Dropdown
-            label="Goes to"
-            value={other ? OTHER : (nameOf(to) ?? "")}
-            options={[...targets.keys(), OTHER]}
-            onChange={(name) => {
-              const page = targets.get(name)
-              setOther(!page)
-              if (page) set(`${id}.to`, page)
-              else setTyped("")
-            }}
-          />
-        </div>
+        <LinkField label="Goes to" value={t(`${id}.to`)} onChange={(to) => set(`${id}.to`, to)} />
       )}
-      {hasLink && other && (
-        <div>
-          <Field
-            label="Web address, phone or email"
-            value={typed}
-            onChange={(v) => {
-              setTyped(v)
-              const link = toLink(v)
-              if (link) set(`${id}.to`, link)
-            }}
-            onEnter={done}
-          />
-          {bad && typed && <p className="mt-2 text-sm">That does not look like a link yet.</p>}
-        </div>
-      )}
-      <div className="pt-1">
-        <Button type="button" size="sm" arrow={false} onClick={done}>
-          Done
-        </Button>
-      </div>
-    </div>
+      <Button small solid type="submit">
+        Done
+      </Button>
+    </form>
   )
 }
 
-/** Photos from a phone or camera are far bigger than the page needs, so shrink them first. */
-async function shrink(file: File) {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement("canvas")
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-  // browsers that cannot write WebP hand back a PNG instead
-  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/webp", 0.85))
-  if (!blob) throw new Error("Could not convert")
-  return new File([blob], "image", { type: blob.type })
-}
-
-function ImageFields({
-  id,
-  files,
-  done,
-}: {
-  id: string
-  files: Map<string, File>
-  done: () => void
-}) {
+function ImageFields({ id, photos, done }: { id: string; photos: Photos; done: () => void }) {
   const { t, set } = useContent()
-  const input = useRef<HTMLInputElement>(null)
-  const [state, setState] = useState<"idle" | "reading" | "bad">("idle")
   return (
     <div className="space-y-4">
-      <img src={t(id)} alt="Current" className="aspect-[16/9] w-full object-cover" />
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        aria-label="Choose an image"
-        className="hidden"
-        onChange={async (e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ""
-          if (!file) return
-          setState("reading")
-          try {
-            const small = await shrink(file)
-            const url = URL.createObjectURL(small)
-            files.set(url, small)
-            set(id, url)
-            setState("idle")
-          } catch {
-            setState("bad")
-          }
-        }}
-      />
-      {state === "bad" && (
-        <p className="text-sm">That file could not be read. Try a JPG, PNG or WebP.</p>
-      )}
-      <div className="flex gap-6 pt-1">
-        <Button
-          type="button"
-          size="sm"
-          arrow={false}
-          disabled={state === "reading"}
-          onClick={() => input.current?.click()}
-        >
-          {state === "reading" ? "Reading" : "Swap image"}
-        </Button>
-        <Button type="button" tone="ghost" size="sm" arrow={false} onClick={done}>
-          Done
-        </Button>
-      </div>
+      <img src={t(id)} alt="Current" className="aspect-[16/9] w-full rounded-xl object-cover" />
+      <PhotoDrop label="Swap photo" photos={photos} onAdd={([p]) => set(id, p.url)} />
+      <Button small onClick={done}>
+        Done
+      </Button>
     </div>
   )
 }

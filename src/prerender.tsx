@@ -3,11 +3,14 @@ import { ConvexProvider, ConvexReactClient } from "convex/react"
 import { renderToString } from "react-dom/server"
 import { StaticRouter } from "react-router"
 import { api } from "../convex/_generated/api"
+import { adminPaths } from "./admin/paths.ts"
 import App from "./app.tsx"
+import { ADDED_PAGE } from "./added-page.ts"
 import { headOf, listedPaths } from "./site/head.ts"
 import { heroImage, siteUrl } from "./site/data.ts"
 import regions from "./site/places.json"
 import type { Region } from "./site/places.tsx"
+import { startingCatalog } from "./site/catalog.tsx"
 import { setSnapshot } from "./site/snapshot.ts"
 
 /*
@@ -25,17 +28,23 @@ export async function renderAll(template: string) {
   const http = new ConvexHttpClient(url)
   const late = new Promise<never>((_, no) => setTimeout(() => no(new Error("No answer")), 8000))
   // the wording and area saved in the admin; without them the pages use what they start with
-  const [content, area] = await Promise.race([
-    Promise.all([http.query(api.siteContent.get, {}), http.query(api.serviceArea.get, {})]),
+  const [content, area, saved] = await Promise.race([
+    Promise.all([
+      http.query(api.siteContent.get, {}),
+      http.query(api.serviceArea.get, {}),
+      http.query(api.catalog.get, {}),
+    ]),
     late,
   ]).catch((e: unknown) => {
     console.warn(`Saved wording not reachable, using the built in wording. ${String(e)}`)
-    return [{} as Record<string, string>, null] as const
+    return [{} as Record<string, string>, null, null] as const
   })
-  setSnapshot({ content, area, regions: regions as unknown as Region[] })
+  const catalog = saved ?? startingCatalog
+  const listed = listedPaths(catalog)
+  setSnapshot({ content, catalog, area, regions: regions as unknown as Region[] })
 
   const client = new ConvexReactClient(url)
-  const saved = [...listedPaths, "/about", "/404"].map((path) => {
+  const pages = [...listed, "/about", "/404"].map((path) => {
     const page = renderToString(
       <ConvexProvider client={client}>
         <StaticRouter location={path}>
@@ -43,7 +52,7 @@ export async function renderAll(template: string) {
         </StaticRouter>
       </ConvexProvider>,
     )
-    const head = headOf(path, content)
+    const head = headOf(path, catalog)
     const facts = JSON.stringify({ "@context": "https://schema.org", "@graph": head.data })
     const tags = [
       `<title>${esc(head.title)}</title>`,
@@ -61,6 +70,7 @@ export async function renderAll(template: string) {
       !head.hidden && `<link rel="canonical" href="${siteUrl}${path}" />`,
       !head.hidden && `<meta property="og:url" content="${siteUrl}${path}" />`,
       path === "/" &&
+        content["home.show.hero"] !== "off" &&
         `<link rel="preload" as="image" fetchpriority="high" href="${esc(content["home.hero.image"] || heroImage)}" />`,
       head.data.length &&
         `<script type="application/ld+json" data-path="${path}">${facts.replaceAll("<", "\\u003c")}</script>`,
@@ -75,14 +85,14 @@ export async function renderAll(template: string) {
     return { path, html }
   })
   // the admin is built in the browser, so its addresses only need the bare page
-  const admin = ["/admin", "/admin/contacts", "/admin/analytics", "/admin/site/home"].map(
-    (path) => ({
-      path,
-      html: template.replace(
-        /<title>.*?<\/title>/,
-        `<title>Admin</title>\n    <meta name="robots" content="noindex" />`,
-      ),
-    }),
-  )
-  return { pages: [...saved, ...admin], listed: listedPaths, siteUrl }
+  const admin = adminPaths.map((path) => ({
+    path,
+    html: template.replace(
+      /<title>.*?<\/title>/,
+      `<title>Admin</title>\n    <meta name="robots" content="noindex" />`,
+    ),
+  }))
+  // what the worker sends for a project or service added since this build
+  const added = { path: ADDED_PAGE, html: template }
+  return { pages: [...pages, ...admin, added], listed, siteUrl }
 }

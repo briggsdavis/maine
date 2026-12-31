@@ -1,6 +1,8 @@
 import { bind } from "cuelume"
 import { lazy, Suspense, useEffect } from "react"
 import { Route, Routes, useLocation } from "react-router"
+import { AnnouncementBar } from "./site/announcement-bar.tsx"
+import { CatalogProvider, useCatalog } from "./site/catalog.tsx"
 import { ContentProvider, useContent } from "./site/content.tsx"
 import { editing } from "./site/editing.ts"
 import { Contact } from "./site/contact.tsx"
@@ -17,15 +19,16 @@ import {
   PageFade,
   useScrollToTopOnRoute,
 } from "./site/motion.tsx"
+import { Popup } from "./site/popup.tsx"
 import { Footer } from "./site/footer.tsx"
 import { useHead } from "./site/head.ts"
 import { useTrackViews } from "./site/track.ts"
 import { CallNow, Cursor, LinkButton, Nav, Rulers } from "./site/shell.tsx"
 
 // only the owner opens these, so visitors do not download them
-const Admin = lazy(() => import("./site/admin.tsx").then((m) => ({ default: m.Admin })))
+const Admin = lazy(() => import("./admin/admin.tsx").then((m) => ({ default: m.Admin })))
 const EditLayer = lazy(() =>
-  import("./site/edit-layer.tsx").then((m) => ({ default: m.EditLayer })),
+  import("./admin/edit-layer.tsx").then((m) => ({ default: m.EditLayer })),
 )
 
 function App() {
@@ -45,18 +48,22 @@ function App() {
           <Admin />
         </Suspense>
       ) : (
-        <ContentProvider>
-          <Rulers />
-          {!editing && <Cursor />}
-          <Nav />
-          <CallNow />
-          <Pages />
-          {editing && (
-            <Suspense>
-              <EditLayer />
-            </Suspense>
-          )}
-        </ContentProvider>
+        <CatalogProvider>
+          <ContentProvider>
+            <Rulers />
+            {!editing && <Cursor />}
+            <Nav />
+            <CallNow />
+            {!editing && <AnnouncementBar />}
+            {!editing && <Popup />}
+            <Pages />
+            {editing && (
+              <Suspense>
+                <EditLayer />
+              </Suspense>
+            )}
+          </ContentProvider>
+        </CatalogProvider>
       )}
     </TransitionProvider>
   )
@@ -67,9 +74,10 @@ function Pages() {
   useScrollToTopOnRoute()
   useTrackViews()
   useHead()
-  const { ready } = useContent()
-  // wait a moment for edited wording rather than showing the old words and swapping them
-  if (!ready && ["/", "/faq", "/contact"].includes(pathname)) return <main className="min-h-svh" />
+  const wording = useContent()
+  const lists = useCatalog()
+  // wait a moment for what was edited rather than showing the old version and swapping it
+  if (!wording.ready || !lists.ready) return <main className="min-h-svh" />
   return (
     <main key={pathname}>
       <PageFade />

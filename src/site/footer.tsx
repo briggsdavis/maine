@@ -1,6 +1,7 @@
 import gsap from "gsap"
 import { useLayoutEffect, useRef, type ReactNode } from "react"
-import { contact, services } from "./data"
+import { useCatalog } from "./catalog"
+import { contact } from "./data"
 import { editing, locked } from "./editing"
 import { Rise, TLink, usePageMotion } from "./motion"
 import { EmailLink, LinkButton, Logo, pages, PhoneLink } from "./shell"
@@ -9,6 +10,7 @@ import { buildScene, groups, VIEW } from "./sketch"
 const scene = buildScene()
 
 export function Footer() {
+  const { services } = useCatalog()
   const root = usePageMotion()
   return (
     <footer

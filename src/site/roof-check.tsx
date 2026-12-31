@@ -1,6 +1,7 @@
 import { useId, useState } from "react"
 import { locked } from "./editing"
 import { SectionTitle } from "./section"
+import { useTrack } from "./track"
 import { LinkButton } from "./shell"
 
 /**
@@ -132,7 +133,11 @@ function Meter({ level, className = "" }: { level: number; className?: string })
 export function RoofCheck() {
   const [a, setA] = useState<Answers>({ age: 12, storm: 1, material: 1, trees: 1 })
   const { score, level, why } = judge(a)
-  const set = (k: keyof Answers) => (v: number) => setA((now) => ({ ...now, [k]: v }))
+  const { did } = useTrack()
+  const set = (k: keyof Answers) => (v: number) => {
+    did("roof-check")
+    setA((now) => ({ ...now, [k]: v }))
+  }
   return (
     // fills most of the screen under the nav, and never more than that
     <section className="overflow-clip bg-cream px-6 pb-6 pt-3 text-red-deep md:px-12 md:pb-8 md:pt-4 lg:flex lg:min-h-[min(100svh-var(--nav-h),50rem)] lg:flex-col roomy:pb-12 roomy:pt-8">

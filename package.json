@@ -5,11 +5,11 @@
   "scripts": {
     "dev": "bun run --parallel dev:vite dev:convex",
     "dev:vite": "vite",
-    "dev:convex": "convex dev",
+    "dev:convex": "convex dev --run seed:run",
     "build": "tsc -b && vite build && vite build -c vite.prerender.config.ts && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "oxlint",
-    "deploy": "convex deploy --cmd 'bun run build' && cf deploy --prebuilt"
+    "deploy": "convex deploy --cmd 'bun run build' && convex run --prod seed:run && cf deploy --prebuilt"
   },
   "dependencies": {
     "@convex-dev/auth": "2.1.0",

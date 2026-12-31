@@ -1,15 +1,15 @@
 import { ConvexError, v } from "convex/values"
 import { mutation, query } from "./_generated/server"
+import { requireEditor } from "./access"
+import { checkPhoto, link } from "./checks"
 
 /*
  * Wording, button links and images changed in the site editor. Only what differs from the
  * defaults in src/site/content.tsx has a row here.
  */
 
-const KEY = /^(home|faq)\.[a-z0-9.-]{1,120}$/i
-const LINK = /^(\/(?!\/)|https:\/\/|tel:|mailto:)/
+const KEY = /^(home|area|contact)\.[a-z0-9.-]{1,120}$/i
 const MAX_ROWS = 500
-const MAX_IMAGE = 10 * 1024 * 1024
 
 export const get = query({
   args: {},
@@ -25,11 +25,14 @@ export const get = query({
   },
 })
 
-/** Like the rest of /admin, open to anyone for now (requested). Needs a login before launch. */
+/** Where to send a photo picked in the admin. */
 export const uploadUrl = mutation({
   args: {},
   returns: v.string(),
-  handler: async (ctx) => await ctx.storage.generateUploadUrl(),
+  handler: async (ctx) => {
+    requireEditor()
+    return await ctx.storage.generateUploadUrl()
+  },
 })
 
 export const save = mutation({
@@ -39,6 +42,7 @@ export const save = mutation({
   },
   returns: v.null(),
   handler: async (ctx, { texts, images }) => {
+    requireEditor()
     const keys = [...Object.keys(texts), ...Object.keys(images)]
     if (keys.length > 200) throw new ConvexError("Too many changes at once")
     if (keys.some((k) => !KEY.test(k))) throw new ConvexError("Unknown field")
@@ -52,8 +56,7 @@ export const save = mutation({
     let added = 0
     for (const [key, text] of Object.entries(texts)) {
       if (text.length > 5000) throw new ConvexError("That text is too long")
-      if (key.endsWith(".to") && !LINK.test(text))
-        throw new ConvexError("Links must start with /, https://, tel: or mailto:")
+      if (key.endsWith(".to")) link(text)
       const row = await find(key)
       if (row) await ctx.db.patch("siteContent", row._id, { text })
       else {
@@ -62,10 +65,7 @@ export const save = mutation({
       }
     }
     for (const [key, image] of Object.entries(images)) {
-      const file = await ctx.db.system.get("_storage", image)
-      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.contentType ?? ""))
-        throw new ConvexError("Images must be JPG, PNG or WebP")
-      if (file.size > MAX_IMAGE) throw new ConvexError("That image is too large")
+      await checkPhoto(ctx, image)
       const row = await find(key)
       if (row) {
         await ctx.db.patch("siteContent", row._id, { image })

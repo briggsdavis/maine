@@ -1,7 +1,9 @@
 import { useMutation } from "convex/react"
 import { useState } from "react"
 import { api } from "../../convex/_generated/api"
+import { useContent } from "./content"
 import { contact } from "./data"
+import { edit, locked } from "./editing"
 import { FormHouse } from "./form-house"
 import { emptyInspection, Input, InspectionFields, Textarea, useSubmit } from "./forms"
 import { FaqSection } from "./home"
@@ -42,6 +44,7 @@ const emptyMessage = { name: "", email: "", phone: "", address: "", message: "" 
 
 export function Contact() {
   const root = usePageMotion()
+  const { t } = useContent()
   const [kind, setKind] = useState<Kind>("inspection")
   const [insp, setInsp] = useState(emptyInspection)
   const [msg, setMsg] = useState(emptyMessage)
@@ -61,6 +64,7 @@ export function Contact() {
   const filled =
     kind === "inspection" ? parts.inspection(insp) : parts.message(msg, kind === "emergency")
   const done = filled.filter(Boolean).length
+  const form = locked("The form works by itself, so it is not edited here.")
 
   return (
     <div ref={root}>
@@ -85,18 +89,21 @@ export function Contact() {
           <div className="contact-columns grid md:grid-cols-2 md:grid-rows-[auto_auto_1fr] xl:grid-rows-[auto_1fr] max-xl:md:gap-x-16">
             <div className="min-w-0 max-md:mb-10 md:row-span-full">
               <EchoTitle
-                text="Contact"
+                text={t("contact.title")}
+                {...edit("contact.title")}
                 on="red"
                 className="text-[2.625rem] leading-[0.95] md:text-[3.6rem] lg:text-[4.2rem]"
               />
-              <p data-reveal className="mt-8 text-lg">
-                Book a free roof inspection in Pittsburgh, report storm damage or ask us anything. A
-                real person answers every message.
+              <p data-reveal {...edit("contact.text")} className="mt-8 whitespace-pre-line text-lg">
+                {t("contact.text")}
               </p>
-              <div className="mt-10 md:mt-14">
+              <div
+                {...locked("These details are shared by every page, so they are not edited here.")}
+                className="mt-10 md:mt-14"
+              >
                 <InfoGrid
                   tone="dark"
-                  valueClassName="[&>a]:whitespace-nowrap xl:max-2xl:!text-[15px] xl:max-2xl:!tracking-[0.03em] text-[min(0.875rem,3.6vw)] uppercase tracking-[0.08em] md:text-base md:tracking-[0.12em]"
+                  valueClassName="[&>a]:whitespace-nowrap xl:max-2xl:!text-[15px] xl:max-2xl:!tracking-[0.03em] text-[min(0.875rem,3.3vw)] md:max-lg:!text-xs md:max-lg:!tracking-normal uppercase tracking-[0.08em] md:text-base md:tracking-[0.12em]"
                   items={[
                     {
                       label: "Phone",
@@ -116,7 +123,7 @@ export function Contact() {
             </div>
 
             {/* nudged down to the top of the title's letters, which sit a little inside its line */}
-            <div className="min-w-0 md:col-start-2 md:pt-[11px]">
+            <div {...form} className="min-w-0 md:col-start-2 md:pt-[11px]">
               <div data-reveal className="grid grid-cols-3 gap-3">
                 {types.map((t) => (
                   <button
@@ -138,10 +145,13 @@ export function Contact() {
             </div>
             {/* above the form, or on wide screens in a column of its own, always exactly as tall as
                 the form beside it */}
-            <div data-reveal className="contact-house relative mt-4 md:col-start-2">
+            <div data-reveal {...form} className="contact-house relative mt-4 md:col-start-2">
               <FormHouse kind={kind} className="max-xl:aspect-[5/4] xl:!absolute xl:inset-0" />
             </div>
-            <div className="contact-form mt-4 flex min-w-0 flex-col self-start md:col-start-2">
+            <div
+              {...form}
+              className="contact-form mt-4 flex min-w-0 flex-col self-start md:col-start-2"
+            >
               {/* as tall for every topic, and once sent, so nothing beside it moves */}
               <div
                 data-reveal
