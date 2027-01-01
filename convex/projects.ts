@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server"
-import { requireEditor } from "./access"
+import { requireAdmin } from "./access"
 import {
   checkPhoto,
   checkRoom,
@@ -56,7 +56,7 @@ export const all = query({
   args: {},
   returns: v.array(shownProject),
   handler: async (ctx) => {
-    requireEditor()
+    requireAdmin()
     const names = await serviceNames(ctx)
     const rows = await ctx.db.query("projects").withIndex("by_order").take(MAX_ROWS)
     return await Promise.all(rows.map((p) => showProject(ctx, p, names)))
@@ -94,7 +94,7 @@ export const save = mutation({
   args: { id: v.optional(v.id("projects")), project: input },
   returns: v.id("projects"),
   handler: async (ctx, { id, project }) => {
-    requireEditor()
+    requireAdmin()
     const next = await check(ctx, project)
     if (!id) {
       await checkRoom(ctx, "projects")
@@ -117,7 +117,7 @@ export const setLive = mutation({
   args: { id: v.id("projects"), live: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { id, live }) => {
-    requireEditor()
+    requireAdmin()
     await ctx.db.patch("projects", id, { live })
     return null
   },
@@ -128,7 +128,7 @@ export const star = mutation({
   args: { id: v.id("projects"), starred: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { id, starred }) => {
-    requireEditor()
+    requireAdmin()
     if (starred) {
       const rows = await ctx.db.query("projects").withIndex("by_order").take(MAX_ROWS)
       if (rows.filter((p) => p.starred && p._id !== id).length >= MAX_STARS)
@@ -143,7 +143,7 @@ export const reorder = mutation({
   args: { ids: v.array(v.id("projects")) },
   returns: v.null(),
   handler: async (ctx, { ids }) => {
-    requireEditor()
+    requireAdmin()
     await putInOrder(ctx, "projects", ids)
     return null
   },
@@ -153,7 +153,7 @@ export const remove = mutation({
   args: { id: v.id("projects") },
   returns: v.null(),
   handler: async (ctx, { id }) => {
-    requireEditor()
+    requireAdmin()
     const old = await ctx.db.get("projects", id)
     if (!old) return null
     await ctx.db.delete("projects", id)

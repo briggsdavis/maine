@@ -68,7 +68,10 @@ export function Sortable<T extends { id: string }>({
   const start = (e: React.PointerEvent, from: number) => {
     if (e.button !== 0 || drag) return
     e.preventDefault()
-    const scrolled = () => ({ x: window.scrollX, y: window.scrollY })
+    // inside a window over the admin it is the window's middle that scrolls
+    const box = list.current!.closest("[data-scroll]")
+    const scroller = box ?? document.scrollingElement!
+    const scrolled = () => ({ x: scroller.scrollLeft, y: scroller.scrollTop })
     const at = scrolled()
     boxes.current = Array.from(list.current!.children, (el) => {
       const r = el.getBoundingClientRect()
@@ -84,9 +87,9 @@ export function Sortable<T extends { id: string }>({
     // read once a frame, which also keeps it right while the page scrolls under the pointer
     let raf = requestAnimationFrame(function follow() {
       const edge = 90
-      const { innerHeight } = window
-      if (pointer.y < edge) window.scrollBy(0, (pointer.y - edge) / 6)
-      if (pointer.y > innerHeight - edge) window.scrollBy(0, (pointer.y - innerHeight + edge) / 6)
+      const { top, bottom } = box?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight }
+      if (pointer.y < top + edge) scroller.scrollBy(0, (pointer.y - top - edge) / 6)
+      if (pointer.y > bottom - edge) scroller.scrollBy(0, (pointer.y - bottom + edge) / 6)
       const s = scrolled()
       const dx = pointer.x + s.x - grabbed.x
       const dy = pointer.y + s.y - grabbed.y

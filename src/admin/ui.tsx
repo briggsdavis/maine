@@ -185,16 +185,6 @@ export function Card({ className = "", children }: { className?: string; childre
   )
 }
 
-/** Shown in place of private data where the admin has not been opened up. */
-export function Locked({ what }: { what: string }) {
-  return (
-    <Card className="mt-10 max-w-xl">
-      {what} are locked here. This admin has no login yet, so private details stay hidden until one
-      is added.
-    </Card>
-  )
-}
-
 /** Something that went wrong, read out to screen readers too. */
 export function Problem({ children }: { children?: ReactNode }) {
   return (
@@ -368,72 +358,10 @@ function Ask({
   )
 }
 
-/* ---------- a form on a page of its own ---------- */
-
 /** Tells the menu whether there is something unsaved for as long as this is on screen. */
 export function useDirty(dirty: boolean, onDirty: (dirty: boolean) => void) {
   useEffect(() => {
     onDirty(dirty)
     return () => onDirty(false)
   }, [dirty, onDirty])
-}
-
-/** A page for creating or editing one thing, with Cancel and Save beside its title. */
-export function FormPage({
-  title,
-  changed,
-  missing,
-  onDirty,
-  onSave,
-  onClose,
-  children,
-}: {
-  title: string
-  changed: boolean
-  /** What still has to be filled in, shown when Save is pressed. */
-  missing: string | false
-  onDirty: (dirty: boolean) => void
-  onSave: () => Promise<unknown>
-  onClose: () => void
-  children: ReactNode
-}) {
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState("")
-  useDirty(changed, onDirty)
-  return (
-    <div>
-      <Heading title={title}>
-        <div className="flex flex-wrap items-center gap-3">
-          <Problem>{error}</Problem>
-          <Button
-            disabled={saving}
-            onClick={() =>
-              (!changed || window.confirm("Leave without saving your changes?")) && onClose()
-            }
-          >
-            Cancel
-          </Button>
-          <Button
-            solid
-            disabled={saving || !changed}
-            onClick={async () => {
-              if (missing) return setError(missing)
-              setSaving(true)
-              setError("")
-              try {
-                await onSave()
-                onClose()
-              } catch (e) {
-                setError(reason(e))
-                setSaving(false)
-              }
-            }}
-          >
-            {saving ? "Saving" : "Save"}
-          </Button>
-        </div>
-      </Heading>
-      <div className="mt-8">{children}</div>
-    </div>
-  )
 }

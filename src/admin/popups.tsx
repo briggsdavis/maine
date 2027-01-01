@@ -4,10 +4,12 @@ import { useState, type ReactNode } from "react"
 import { api } from "../../convex/_generated/api"
 import { PopupCard } from "../site/popup"
 import { ColorField, ReadingCheck } from "./colors"
+import { FormDialog } from "./form-dialog"
 import { LinkField } from "./link"
-import { PromoCard } from "./marketing"
+import { Row } from "./lists"
 import { PhotoField, usePhotos, type Photo } from "./photos"
-import { Button, Card, Field, FormPage, Heading, Problem, reason, Switch, TextArea } from "./ui"
+import { Fit } from "./preview"
+import { Button, Card, Field, Heading, Problem, reason, Switch, TextArea } from "./ui"
 
 type Popup = FunctionReturnType<typeof api.popups.all>[number]
 type Draft = Omit<Popup, "id" | "active" | "photo"> & { photo?: Photo }
@@ -22,22 +24,18 @@ const blank: Draft = {
 const blankButton = blank.button!
 const blankEmail = { label: "Sign up", thanks: "Thank you. We will be in touch." }
 
-/** Every pop-up, as visitors see it. */
-export function Popups({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+const sides = (layout: Draft["layout"]) => layout === "left" || layout === "right"
+/** How wide a pop-up opens on a computer. */
+const widthOf = (layout: Draft["layout"]) => (sides(layout) ? 832 : 544)
+
+/** Every pop-up in a row of its own, with a small picture of it. */
+export function Popups() {
   const popups = useQuery(api.popups.all)
   const activate = useMutation(api.popups.activate)
   const remove = useMutation(api.popups.remove)
   const [editing, setEditing] = useState<Popup | "new" | null>(null)
   const [error, setError] = useState("")
 
-  if (editing)
-    return (
-      <PopupForm
-        popup={editing === "new" ? undefined : editing}
-        onDirty={onDirty}
-        onClose={() => setEditing(null)}
-      />
-    )
   return (
     <div>
       <Heading
@@ -49,51 +47,103 @@ export function Popups({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         </Button>
       </Heading>
       <Problem>{error}</Problem>
-      <ul className="mt-8 grid items-start gap-6 xl:grid-cols-2">
+      <ul className="mt-8 space-y-2.5">
         {popups?.map((p) => (
-          <PromoCard
-            key={p.id}
-            name={p.title}
-            active={p.active}
-            warning={
-              p.email
-                ? "Emails it collected are kept. This cannot be undone."
-                : "This cannot be undone."
-            }
-            onActive={(active) => {
-              setError("")
-              activate({ id: p.id, active }).catch((e: unknown) => setError(reason(e)))
-            }}
-            onEdit={() => setEditing(p)}
-            onDelete={() => remove({ id: p.id })}
-          >
-            <PopupCard popup={p} />
-          </PromoCard>
+          <li key={p.id}>
+            <Row
+              picture={
+                <Fit width={widthOf(p.layout)} className="h-20 w-32 rounded-xl bg-black/10">
+                  <PopupCard popup={p} />
+                </Fit>
+              }
+              name={p.title}
+              detail={p.text}
+              live={p.active}
+              onLive={(active) => {
+                setError("")
+                activate({ id: p.id, active }).catch((e: unknown) => setError(reason(e)))
+              }}
+              warning={
+                p.email
+                  ? "Emails it collected are kept. This cannot be undone."
+                  : "This cannot be undone."
+              }
+              onEdit={() => setEditing(p)}
+              onDelete={() => remove({ id: p.id })}
+            />
+          </li>
         ))}
       </ul>
       {popups?.length === 0 && (
         <Card className="max-w-xl">You have no pop-ups yet. Create your first one.</Card>
       )}
+      {editing && (
+        <PopupForm
+          popup={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
 
-const layouts: { id: Draft["layout"]; name: string; picture: ReactNode }[] = [
-  { id: "none", name: "No photo", picture: null },
-  { id: "left", name: "Photo left", picture: <rect width="24" height="32" /> },
-  { id: "right", name: "Photo right", picture: <rect x="24" width="24" height="32" /> },
-  { id: "top", name: "Photo on top", picture: <rect width="48" height="14" /> },
+const layouts: { id: Draft["layout"]; name: string }[] = [
+  { id: "left", name: "Photo left" },
+  { id: "right", name: "Photo right" },
+  { id: "top", name: "Photo on top" },
+  { id: "none", name: "No photo" },
 ]
+const sample = {
+  ...blank,
+  title: "Your title",
+  text: "A sentence or two about your offer goes here.",
+  photo: { url: "/images/work/highland-park-victorian.jpg" },
+}
 
-function PopupForm({
-  popup,
-  onDirty,
-  onClose,
+/** Holds the photo's place in the preview until there is one. */
+const noPhoto = {
+  url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><path fill="#d5d5d5" d="M0 0h400v300H0z"/><text x="200" y="157" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#333">Your photo</text></svg>')}`,
+}
+
+/** Every layout as a small pop-up to pick from. */
+function Layouts({
+  value,
+  large,
+  onChange,
 }: {
-  popup?: Popup
-  onDirty: (dirty: boolean) => void
-  onClose: () => void
+  value?: Draft["layout"]
+  large?: boolean
+  onChange: (layout: Draft["layout"]) => void
 }) {
+  return (
+    <div className={`grid grid-cols-2 ${large ? "gap-5 max-sm:gap-3" : "gap-2.5"}`}>
+      {layouts.map((l) => (
+        <div
+          key={l.id}
+          className={`relative rounded-2xl border transition-colors duration-200 ${large ? "p-3 pb-4 sm:p-5" : "p-2 text-sm"} ${value === l.id ? "border-g-blue bg-g-blue/10" : "border-black/20 hover:border-g-blue hover:bg-g-blue/5"}`}
+        >
+          <Fit
+            width={widthOf(l.id)}
+            className={`mb-2.5 ${large ? "h-28 sm:h-[min(13.5rem,24dvh)]" : "h-20"}`}
+          >
+            <PopupCard popup={{ ...sample, layout: l.id }} />
+          </Fit>
+          {/* stretched over the whole card, as the small pop-up holds buttons of its own */}
+          <button
+            type="button"
+            aria-pressed={value === l.id}
+            onClick={() => onChange(l.id)}
+            className={`w-full text-center after:absolute after:inset-0 after:rounded-2xl ${large || value === l.id ? "font-semibold" : ""}`}
+          >
+            {l.name}
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function PopupForm({ popup, onClose }: { popup?: Popup; onClose: () => void }) {
   const save = useMutation(api.popups.save)
   const photos = usePhotos()
   const [start] = useState<Draft>(popup ?? blank)
@@ -103,8 +153,33 @@ function PopupForm({
     set({ colors: { ...p.colors, [key]: hex } })
   const { button, email, colors } = p
 
+  // a new one starts with how it is laid out, which everything else follows from
+  const [picked, setPicked] = useState(!!popup)
+  if (!picked)
+    return (
+      <FormDialog
+        key="layout"
+        title="Create pop-up"
+        changed={false}
+        ready={false}
+        onSave={async () => {}}
+        onClose={onClose}
+      >
+        <div className="mx-auto max-w-4xl">
+          <h3 className="mb-5 text-xl font-bold">Choose a layout</h3>
+          <Layouts
+            large
+            onChange={(layout) => {
+              set({ layout })
+              setPicked(true)
+            }}
+          />
+        </div>
+      </FormDialog>
+    )
+
   return (
-    <FormPage
+    <FormDialog
       title={popup ? `Edit ${popup.title}` : "Create pop-up"}
       changed={p !== start}
       missing={
@@ -114,7 +189,6 @@ function PopupForm({
         (email && (!email.label.trim() || !email.thanks.trim()) && "Finish the email form.") ||
         (p.layout !== "none" && !p.photo && "Add a photo, or choose no photo.")
       }
-      onDirty={onDirty}
       onSave={async () =>
         save({
           id: popup?.id,
@@ -131,8 +205,20 @@ function PopupForm({
       }
       onClose={onClose}
     >
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-        <div className="space-y-6 max-xl:order-2">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+        <div className="space-y-6 max-lg:order-2">
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Layout</legend>
+            <Layouts value={p.layout} onChange={(layout) => set({ layout })} />
+          </fieldset>
+          {p.layout !== "none" && (
+            <PhotoField
+              label="Photo"
+              photo={p.photo}
+              photos={photos}
+              onChange={(photo) => set({ photo })}
+            />
+          )}
           <Field
             label="Title"
             placeholder="Free roof inspection"
@@ -191,38 +277,6 @@ function PopupForm({
             )}
           </Part>
 
-          <fieldset>
-            <legend className="text-sm font-semibold">Layout</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-2">
-              {layouts.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  aria-pressed={p.layout === l.id}
-                  onClick={() => set({ layout: l.id })}
-                  className={`rounded-2xl border p-3 text-sm transition-colors duration-200 ${p.layout === l.id ? "border-g-blue bg-g-blue/10 font-semibold" : "border-black/20 hover:bg-black/5"}`}
-                >
-                  <svg
-                    viewBox="0 0 48 32"
-                    className="mx-auto mb-2 h-10 rounded-md bg-black/10 fill-g-blue"
-                    aria-hidden
-                  >
-                    {l.picture}
-                  </svg>
-                  {l.name}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          {p.layout !== "none" && (
-            <PhotoField
-              label="Photo"
-              photo={p.photo}
-              photos={photos}
-              onChange={(photo) => set({ photo })}
-            />
-          )}
-
           <div className="grid gap-6 sm:grid-cols-2">
             <ColorField
               label="Background"
@@ -247,21 +301,26 @@ function PopupForm({
           )}
         </div>
 
-        <div className="max-xl:order-1 xl:sticky xl:top-28">
+        <div className="max-lg:order-1 lg:sticky lg:top-0">
           <p className="mb-2 text-sm font-semibold">Preview</p>
           <div className="grid min-h-80 place-items-center rounded-2xl bg-black/55 p-4 sm:p-8">
             <div
               inert
-              className={`w-full shadow-2xl ${p.layout === "left" || p.layout === "right" ? "max-w-[52rem]" : "max-w-[34rem]"}`}
+              className={`w-full shadow-2xl ${sides(p.layout) ? "max-w-[52rem]" : "max-w-[34rem]"}`}
             >
               <PopupCard
-                popup={{ ...p, title: p.title || "Your title", text: p.text || "Your text" }}
+                popup={{
+                  ...p,
+                  photo: p.photo ?? noPhoto,
+                  title: p.title || "Your title",
+                  text: p.text || "Your text",
+                }}
               />
             </div>
           </div>
         </div>
       </div>
-    </FormPage>
+    </FormDialog>
   )
 }
 

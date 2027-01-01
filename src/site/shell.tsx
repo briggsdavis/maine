@@ -9,7 +9,7 @@ import {
 } from "react"
 import { useLocation } from "react-router"
 import { useCatalog } from "./catalog"
-import { contact } from "./data"
+import { useDetails } from "./content"
 import { edit, editing, locked } from "./editing"
 import { useSections } from "./content"
 import { ease, isEntering, setScrollLocked, TLink, useGo } from "./motion"
@@ -171,28 +171,30 @@ export function LinkButton({
 /** The phone number, which phones can tap to call. */
 export function PhoneLink({
   className = "",
-  children = contact.phone,
+  children,
 }: {
   className?: string
   children?: ReactNode
 }) {
+  const { phone } = useDetails()
   return (
-    <a href={`tel:+1${contact.phone.replace(/\D/g, "")}`} className={className}>
-      {children}
+    <a href={`tel:+1${phone.replace(/\D/g, "")}`} className={className}>
+      {children ?? phone}
     </a>
   )
 }
 
 export function EmailLink({
   className = "",
-  children = contact.email,
+  children,
 }: {
   className?: string
   children?: ReactNode
 }) {
+  const { email } = useDetails()
   return (
-    <a href={`mailto:${contact.email}`} className={className}>
-      {children}
+    <a href={`mailto:${email}`} className={className}>
+      {children ?? email}
     </a>
   )
 }
@@ -317,7 +319,7 @@ export function CallNow() {
   return (
     <div
       data-call
-      {...locked("The phone number is shared by every page, so it is not edited here.")}
+      {...locked("The phone number is changed on the Contact page.")}
       className="fixed bottom-5 right-6 z-[55] -skew-x-[10deg] border-2 border-dirt bg-cream py-1.5 pl-3 pr-4 text-dirt shadow-[0_12px_28px_rgba(76,28,15,0.35)] md:bottom-7 md:right-12 md:py-2.5 md:pl-4 md:pr-6"
     >
       <div className="inline-flex skew-x-[10deg] items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.08em] md:gap-4 md:text-[13px] md:tracking-[0.2em]">
@@ -339,6 +341,7 @@ export function CallNow() {
 }
 
 function Menu({ open, close }: { open: boolean; close: () => void }) {
+  const contact = useDetails()
   const { services } = useCatalog()
   const panel = useRef<HTMLDivElement>(null)
   const first = useRef(true)

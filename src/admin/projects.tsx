@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { monthName } from "../site/catalog"
 import { ProjectArticle } from "../site/project"
-import { LiveChoice, Row } from "./lists"
+import { LiveChoice, Row, RowPhoto } from "./lists"
 import { PhotoDrop, usePhotos } from "./photos"
 import { Preview } from "./preview"
 import { Sortable } from "./sortable"
@@ -46,27 +46,19 @@ const blank: Draft = {
 }
 
 /** Every project: create, edit, delete, reorder, star for the home page and switch on or off. */
-export function Projects({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+export function Projects({ children }: { children?: ReactNode }) {
   const projects = useQuery(api.projects.all)
   const reorder = useMutation(api.projects.reorder)
   const setLive = useMutation(api.projects.setLive)
   const star = useMutation(api.projects.star)
   const remove = useMutation(api.projects.remove)
-  const [editing, setEditing] = useState<Project | "new" | null>(null)
+  const [editing, setEditing] = useState<Id<"projects"> | "new" | null>(null)
   const [error, setError] = useState("")
   const run = (work: Promise<unknown>) => {
     setError("")
     work.catch((e: unknown) => setError(reason(e)))
   }
 
-  if (editing)
-    return (
-      <ProjectForm
-        project={editing === "new" ? undefined : editing}
-        onDirty={onDirty}
-        onClose={() => setEditing(null)}
-      />
-    )
   const stars = projects?.filter((p) => p.starred).length ?? 0
   return (
     <div>
@@ -74,9 +66,12 @@ export function Projects({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         title="Past work"
         text="Drag to reorder. Starred projects show on the home page, in this same order."
       >
-        <Button solid onClick={() => setEditing("new")}>
-          Add project
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          {children}
+          <Button solid onClick={() => setEditing("new")}>
+            Add project
+          </Button>
+        </div>
       </Heading>
       <p className="mt-6 text-sm text-black/65">
         {projects
@@ -92,7 +87,7 @@ export function Projects({ onDirty }: { onDirty: (dirty: boolean) => void }) {
       >
         {(p, handle) => (
           <Row
-            photo={p.photos[0].url}
+            picture={<RowPhoto src={p.photos[0].url} />}
             name={p.name}
             detail={[p.serviceNames.join(", "), p.location, monthName(p.date)]
               .filter(Boolean)
@@ -107,24 +102,28 @@ export function Projects({ onDirty }: { onDirty: (dirty: boolean) => void }) {
             }
             live={p.live}
             onLive={(live) => run(setLive({ id: p.id, live }))}
-            onEdit={() => setEditing(p)}
+            onEdit={() => setEditing(p.id)}
             onDelete={() => remove({ id: p.id })}
           />
         )}
       </Sortable>
+      {editing && (
+        <ProjectForm
+          id={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
 
-function ProjectForm({
-  project,
-  onDirty,
-  onClose,
-}: {
-  project?: Project
-  onDirty: (dirty: boolean) => void
-  onClose: () => void
-}) {
+/** The form for a project, or for a new one without an id. */
+export function ProjectForm({ id, onClose }: { id?: Id<"projects">; onClose: () => void }) {
+  const project = useQuery(api.projects.all)?.find((p) => p.id === id)
+  return !id || project ? <ProjectSteps project={project} onClose={onClose} /> : null
+}
+
+function ProjectSteps({ project, onClose }: { project?: Project; onClose: () => void }) {
   const services = useQuery(api.services.all) ?? []
   const save = useMutation(api.projects.save)
   const photos = usePhotos()
@@ -145,7 +144,6 @@ function ProjectForm({
       title={project ? `Edit ${project.name}` : "Add a project"}
       isNew={!project}
       changed={p !== start}
-      onDirty={onDirty}
       onClose={onClose}
       onSave={async () =>
         save({

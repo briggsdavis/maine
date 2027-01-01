@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react"
 import { api } from "../../convex/_generated/api"
-import { heroImage, metrics } from "./data"
+import { contact, heroImage, metrics } from "./data"
 import { editing } from "./editing"
 import { useSaved } from "./saved"
 import { snapshot } from "./snapshot"
@@ -77,9 +77,29 @@ const defaults: Record<string, string> = {
   "area.more.text": "Don't see your town or zip code? We often travel for larger jobs.",
   "area.more.button.label": "Get in touch",
   "area.more.button.to": "/contact",
+  "services.title": "Pittsburgh\nroofing services",
+  "services.text1":
+    "Maine Storm Roofing and Restoration repairs and replaces roofs, restores storm damage, and installs siding and gutters for homes in Pittsburgh and across Allegheny County. We work on asphalt shingle, slate and flat roofs. If only part of a roof has failed, a repair is often enough. If shingles are curling or leaking all over, it is usually time for a replacement.",
+  "services.text2":
+    "The most common roof problems we see are leaks around chimneys, cracked or missing shingles, worn valleys, and ice along the eaves in winter. Wind and hail do damage that is hard to spot from the ground, and clogged gutters push water back under the roof edge. If you are not sure what is wrong, start with a free roof inspection.",
+  "work.title": "Past roofing\nprojects",
+  "work.text":
+    "Roof replacements, repairs, siding and gutters we have finished on homes across Pittsburgh.",
+  "faq.title": "Roofing\nquestions",
+  "faq.text":
+    "Straight answers to what Pittsburgh homeowners ask us most. If yours is not here, call us on",
+  "faq.button.label": "Ask us directly",
+  "faq.button.to": "/contact",
   "contact.title": "Contact",
   "contact.text":
     "Book a free roof inspection in Pittsburgh, report storm damage or ask us anything. A real person answers every message.",
+}
+// shown all over the site, and changed on the contact page
+const details = ["phone", "hours", "email", "address"] as const
+const detailNames = { phone: "Phone", hours: "Hours", email: "Email", address: "Office" }
+for (const d of details) {
+  defaults[`contact.${d}.label`] = detailNames[d]
+  defaults[`contact.${d}.value`] = contact[d]
 }
 const steps = [
   {
@@ -176,6 +196,23 @@ type Ctx = {
 }
 const ContentCtx = createContext<Ctx>(null!)
 export const useContent = () => useContext(ContentCtx)
+
+export type Details = Record<(typeof details)[number], string>
+/** The business's phone number, hours, email and address, given the saved wording. */
+export const detailsIn = (saved: Values): Details => {
+  const of = (d: keyof Details) => saved[`contact.${d}.value`] || contact[d]
+  return { phone: of("phone"), hours: of("hours"), email: of("email"), address: of("address") }
+}
+export function useDetails() {
+  const { t } = useContent()
+  return useMemo(
+    () =>
+      detailsIn(
+        Object.fromEntries(details.map((d) => [`contact.${d}.value`, t(`contact.${d}.value`)])),
+      ),
+    [t],
+  )
+}
 
 export function ContentProvider({ children }: { children: ReactNode }) {
   const { saved, ready } = useSaved(api.siteContent.get, "site-content", snapshot?.content)

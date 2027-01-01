@@ -2,10 +2,10 @@ import { useMutation, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { api } from "../../convex/_generated/api"
-import { Button, Chevron, Heading, inputClass, Locked, Select } from "./ui"
+import { Button, Chevron, Heading, inputClass, Select } from "./ui"
 import { defaultArea, insideArea, onMap, ZoneMap, type Shape } from "../site/map"
 
-type Contact = NonNullable<FunctionReturnType<typeof api.contacts.list>>["contacts"][number]
+type Contact = FunctionReturnType<typeof api.contacts.list>["contacts"][number]
 type Zone = "inside" | "outside" | "missing" | "looking" | "none"
 
 const kinds = {
@@ -136,149 +136,143 @@ export function Contacts() {
         )}
       </Heading>
 
-      {data === null ? (
-        <Locked what="Contacts" />
-      ) : (
-        <>
-          <label className="mt-8 block text-sm font-semibold">
-            Search
-            <input
-              type="search"
-              value={q}
-              placeholder="Name, reason, zip code, phone, email or address"
-              onChange={(e) => {
-                setQ(e.target.value)
-                setShown(PAGE)
-              }}
-              className={`${inputClass} mt-1.5`}
-            />
-          </label>
-          <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
-            <Select label="Reason for inquiry" value={by.reason} onChange={filter("reason")}>
-              <option value="">All reasons</option>
-              <optgroup label="Type">
-                {Object.entries(kinds).map(([kind, name]) => (
-                  <option key={kind} value={kind}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Service needed">
-                {unique(all.map((c) => c.service)).map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </optgroup>
-            </Select>
-            <Select label="Zip code" value={by.zip} onChange={filter("zip")}>
-              <option value="">All zip codes</option>
-              {unique(all.map((c) => c.zip)).map((z) => (
-                <option key={z}>{z}</option>
-              ))}
-            </Select>
-            <Select label="Service area" value={by.zone} onChange={filter("zone")}>
-              <option value="">Inside and outside</option>
-              <option value="inside">Inside only</option>
-              <option value="outside">Outside only</option>
-            </Select>
-            <Select label="Status" value={by.status} onChange={filter("status")}>
-              <option value="">New and read</option>
-              <option value="new">New only</option>
-              <option value="read">Read only</option>
-            </Select>
-            <label className="min-w-0 text-sm font-semibold">
-              From
-              <input
-                type="date"
-                value={by.from}
-                max={by.to || undefined}
-                onChange={(e) => filter("from")(e.target.value)}
-                className={`${inputClass} mt-1.5`}
-              />
-            </label>
-            <label className="min-w-0 text-sm font-semibold">
-              To
-              <input
-                type="date"
-                value={by.to}
-                min={by.from || undefined}
-                onChange={(e) => filter("to")(e.target.value)}
-                className={`${inputClass} mt-1.5`}
-              />
-            </label>
-          </div>
-
-          <div className="mt-6 flex min-h-6 items-center gap-5 text-sm">
-            <p role="status">
-              {data === undefined
-                ? "Loading"
-                : `${found.length} ${found.length === 1 ? "contact" : "contacts"}`}
-            </p>
-            {filtered && (
-              <button
-                className="underline"
-                onClick={() => {
-                  setQ("")
-                  setBy(none)
-                  setShown(PAGE)
-                }}
-              >
-                Clear search and filters
-              </button>
-            )}
-          </div>
-          {data?.capped && (
-            <p className="mt-2 text-sm">
-              Only the newest contacts are loaded. Pick dates to see older ones.
-            </p>
-          )}
-
-          <ul
-            className={`mt-3 divide-y divide-black/8 overflow-hidden rounded-2xl border border-black/12 transition-opacity ${live === undefined ? "opacity-60" : ""}`}
-          >
-            {found.slice(0, shown).map(({ c, zone }) => (
-              <li key={c.id}>
-                <button
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    setOpenId(c.id)
-                    if (c.isNew) void markSeen({ id: c.id })
-                  }}
-                  className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-5 py-4 text-left transition-colors hover:bg-black/4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_4rem_10rem_7rem_1rem]"
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span className={`truncate ${c.isNew ? "font-bold" : ""}`}>{c.name}</span>
-                    {c.isNew && (
-                      <span className="shrink-0 rounded-full bg-[#d93025] px-2 text-xs font-semibold leading-5 text-white">
-                        New
-                      </span>
-                    )}
-                  </span>
-                  <span className="order-3 truncate text-sm lg:order-none">{reasonOf(c)}</span>
-                  <span className="order-2 text-right text-sm tabular-nums lg:order-none lg:text-left">
-                    {c.zip}
-                  </span>
-                  <span className="order-5 col-span-2 mt-1 lg:order-none lg:col-span-1 lg:mt-0">
-                    <ZoneBadge zone={zone} />
-                  </span>
-                  <span className="order-4 text-right text-sm text-black/70 lg:order-none lg:text-left">
-                    {day(c.at)}
-                  </span>
-                  <Chevron className="hidden -rotate-90 transition-transform group-hover:translate-x-1 lg:block" />
-                </button>
-              </li>
+      <label className="mt-8 block text-sm font-semibold">
+        Search
+        <input
+          type="search"
+          value={q}
+          placeholder="Name, reason, zip code, phone, email or address"
+          onChange={(e) => {
+            setQ(e.target.value)
+            setShown(PAGE)
+          }}
+          className={`${inputClass} mt-1.5`}
+        />
+      </label>
+      <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+        <Select label="Reason for inquiry" value={by.reason} onChange={filter("reason")}>
+          <option value="">All reasons</option>
+          <optgroup label="Type">
+            {Object.entries(kinds).map(([kind, name]) => (
+              <option key={kind} value={kind}>
+                {name}
+              </option>
             ))}
-            {data && !found.length && (
-              <li className="px-5 py-10">
-                {filtered ? "No contacts match that." : "No one has sent a form yet."}
-              </li>
-            )}
-          </ul>
-          {found.length > shown && (
-            <div className="mt-8">
-              <Button onClick={() => setShown(shown + PAGE)}>Show more</Button>
-            </div>
-          )}
-        </>
+          </optgroup>
+          <optgroup label="Service needed">
+            {unique(all.map((c) => c.service)).map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </optgroup>
+        </Select>
+        <Select label="Zip code" value={by.zip} onChange={filter("zip")}>
+          <option value="">All zip codes</option>
+          {unique(all.map((c) => c.zip)).map((z) => (
+            <option key={z}>{z}</option>
+          ))}
+        </Select>
+        <Select label="Service area" value={by.zone} onChange={filter("zone")}>
+          <option value="">Inside and outside</option>
+          <option value="inside">Inside only</option>
+          <option value="outside">Outside only</option>
+        </Select>
+        <Select label="Status" value={by.status} onChange={filter("status")}>
+          <option value="">New and read</option>
+          <option value="new">New only</option>
+          <option value="read">Read only</option>
+        </Select>
+        <label className="min-w-0 text-sm font-semibold">
+          From
+          <input
+            type="date"
+            value={by.from}
+            max={by.to || undefined}
+            onChange={(e) => filter("from")(e.target.value)}
+            className={`${inputClass} mt-1.5`}
+          />
+        </label>
+        <label className="min-w-0 text-sm font-semibold">
+          To
+          <input
+            type="date"
+            value={by.to}
+            min={by.from || undefined}
+            onChange={(e) => filter("to")(e.target.value)}
+            className={`${inputClass} mt-1.5`}
+          />
+        </label>
+      </div>
+
+      <div className="mt-6 flex min-h-6 items-center gap-5 text-sm">
+        <p role="status">
+          {data === undefined
+            ? "Loading"
+            : `${found.length} ${found.length === 1 ? "contact" : "contacts"}`}
+        </p>
+        {filtered && (
+          <button
+            className="underline"
+            onClick={() => {
+              setQ("")
+              setBy(none)
+              setShown(PAGE)
+            }}
+          >
+            Clear search and filters
+          </button>
+        )}
+      </div>
+      {data?.capped && (
+        <p className="mt-2 text-sm">
+          Only the newest contacts are loaded. Pick dates to see older ones.
+        </p>
+      )}
+
+      <ul
+        className={`mt-3 divide-y divide-black/8 overflow-hidden rounded-2xl border border-black/12 transition-opacity ${live === undefined ? "opacity-60" : ""}`}
+      >
+        {found.slice(0, shown).map(({ c, zone }) => (
+          <li key={c.id}>
+            <button
+              aria-haspopup="dialog"
+              onClick={() => {
+                setOpenId(c.id)
+                if (c.isNew) void markSeen({ id: c.id })
+              }}
+              className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-5 py-4 text-left transition-colors hover:bg-black/4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_4rem_10rem_7rem_1rem]"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <span className={`truncate ${c.isNew ? "font-bold" : ""}`}>{c.name}</span>
+                {c.isNew && (
+                  <span className="shrink-0 rounded-full bg-[#d93025] px-2 text-xs font-semibold leading-5 text-white">
+                    New
+                  </span>
+                )}
+              </span>
+              <span className="order-3 truncate text-sm lg:order-none">{reasonOf(c)}</span>
+              <span className="order-2 text-right text-sm tabular-nums lg:order-none lg:text-left">
+                {c.zip}
+              </span>
+              <span className="order-5 col-span-2 mt-1 lg:order-none lg:col-span-1 lg:mt-0">
+                <ZoneBadge zone={zone} />
+              </span>
+              <span className="order-4 text-right text-sm text-black/70 lg:order-none lg:text-left">
+                {day(c.at)}
+              </span>
+              <Chevron className="hidden -rotate-90 transition-transform group-hover:translate-x-1 lg:block" />
+            </button>
+          </li>
+        ))}
+        {data && !found.length && (
+          <li className="px-5 py-10">
+            {filtered ? "No contacts match that." : "No one has sent a form yet."}
+          </li>
+        )}
+      </ul>
+      {found.length > shown && (
+        <div className="mt-8">
+          <Button onClick={() => setShown(shown + PAGE)}>Show more</Button>
+        </div>
       )}
       {open && (
         <Details

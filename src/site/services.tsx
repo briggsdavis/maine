@@ -2,6 +2,8 @@ import type { ReactNode } from "react"
 import { useParams } from "react-router"
 import { ServicePhoto } from "./before-after"
 import { useCatalog, type Service } from "./catalog"
+import { useContent } from "./content"
+import { edit, item } from "./editing"
 import { InspectionLabels, InspectionList } from "./inspection"
 import {
   EchoTitle,
@@ -14,11 +16,20 @@ import {
 import { drawings, PagePlans, Plan } from "./plans"
 import { Arrow, BackLink, InfoGrid, LinkButton } from "./shell"
 
-/** A short page header, a third of the screen tall, with the title on its bottom edge. For red pages. */
-export function PageHero({ title, children }: { title: string; children?: ReactNode }) {
+/**
+ * A short page header, a third of the screen tall, with the title on its bottom edge. For red pages.
+ * `id` is where its title's wording is kept.
+ */
+export function PageHero({ id, children }: { id: string; children?: ReactNode }) {
+  const { t } = useContent()
   return (
     <section className="flex flex-wrap items-end justify-between gap-6 px-6 pb-10 pt-[calc(8rem+var(--bar-h))] md:h-[35svh] md:min-h-[280px] md:px-12 md:pt-0">
-      <EchoTitle text={title} on="red" className="text-[2.625rem] leading-none md:text-[4.2rem]" />
+      <EchoTitle
+        text={t(id)}
+        on="red"
+        className="text-[2.625rem] leading-none md:text-[4.2rem]"
+        {...edit(id)}
+      />
       {children && (
         <p data-reveal className="max-w-sm pb-2">
           {children}
@@ -32,16 +43,37 @@ export function PageHero({ title, children }: { title: string; children?: ReactN
 const LABELLED = "/images/inspection/house.webp"
 const isLabelled = (s: Pick<Service, "photo" | "after">) => s.photo.url === LABELLED && !s.after
 
-/** A link to a service, or to the list of them once that one is gone. */
-function ServiceLink({ slug, children }: { slug: string; children: ReactNode }) {
-  const there = useCatalog().services.some((s) => s.slug === slug)
+/** Words in the introduction that link to a service, for as long as they are there. */
+const linked: Record<string, string> = {
+  "free roof inspection": "free-roof-inspection",
+  replacement: "roof-replacement",
+  repair: "roof-repair",
+}
+
+/** A paragraph of the introduction, with the first mention of each service linked to its page. */
+function Intro({ id }: { id: string }) {
+  const { t, selected } = useContent()
+  const { services } = useCatalog()
+  const left = new Set(Object.keys(linked))
+  // the links are bolder, so they would sit differently from the text box while it is typed in
+  const parts =
+    selected === id ? [t(id)] : t(id).split(new RegExp(`\\b(${[...left].join("|")})\\b`))
   return (
-    <TLink
-      to={there ? `/services/${slug}` : "/services"}
-      className="font-semibold underline underline-offset-4"
-    >
-      {children}
-    </TLink>
+    <p className="whitespace-pre-line" {...edit(id)}>
+      {parts.map((part, i) => {
+        if (!left.delete(part)) return part
+        const there = services.some((s) => s.slug === linked[part])
+        return (
+          <TLink
+            key={i}
+            to={there ? `/services/${linked[part]}` : "/services"}
+            className="font-semibold underline underline-offset-4"
+          >
+            {part}
+          </TLink>
+        )
+      })}
+    </p>
   )
 }
 
@@ -51,7 +83,7 @@ export function ServiceCards({ as, className = "" }: { as: "h2" | "h3"; classNam
   return (
     <ul className={`grid gap-6 md:grid-cols-2 xl:grid-cols-3 ${className}`}>
       {services.map((s) => (
-        <li key={s.slug} data-reveal>
+        <li key={s.slug} data-reveal {...item({ list: "services", id: s.id })}>
           <MorphLink
             to={`/services/${s.slug}`}
             landAt={() => serviceImageBox(isLabelled(s))}
@@ -139,26 +171,13 @@ export function ServicesPage() {
     >
       <PagePlans />
       <div data-leave className="pb-16 md:pb-24">
-        <PageHero title={"Pittsburgh\nroofing services"} />
+        <PageHero id="services.title" />
         <div
           data-reveal
           className="grid gap-6 px-6 pb-12 text-lg leading-relaxed md:grid-cols-2 md:gap-12 md:px-12 md:pb-16"
         >
-          <p>
-            Maine Storm Roofing and Restoration repairs and replaces roofs, restores storm damage,
-            and installs siding and gutters for homes in Pittsburgh and across Allegheny County. We
-            work on asphalt shingle, slate and flat roofs. If only part of a roof has failed, a{" "}
-            <ServiceLink slug="roof-repair">repair</ServiceLink> is often enough. If shingles are
-            curling or leaking all over, it is usually time for a{" "}
-            <ServiceLink slug="roof-replacement">replacement</ServiceLink>.
-          </p>
-          <p>
-            The most common roof problems we see are leaks around chimneys, cracked or missing
-            shingles, worn valleys, and ice along the eaves in winter. Wind and hail do damage that
-            is hard to spot from the ground, and clogged gutters push water back under the roof
-            edge. If you are not sure what is wrong, start with a{" "}
-            <ServiceLink slug="free-roof-inspection">free roof inspection</ServiceLink>.
-          </p>
+          <Intro id="services.text1" />
+          <Intro id="services.text2" />
         </div>
         <ServiceCards as="h2" className="px-6 md:px-12" />
       </div>

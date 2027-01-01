@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { ServicePhoto } from "../site/before-after"
 import { cardClass, ServiceCard, ServiceText } from "../site/services"
-import { LiveChoice, Row } from "./lists"
+import { LiveChoice, Row, RowPhoto } from "./lists"
 import { PhotoField, usePhotos, type Photo } from "./photos"
 import { Preview } from "./preview"
 import { Sortable } from "./sortable"
@@ -32,35 +32,30 @@ const suggested = [
 const blank: Draft = { name: "", blurb: "", facts: [], description: "", live: false }
 
 /** Every service: create, edit, delete, reorder and switch on or off. */
-export function Services({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+export function Services({ children }: { children?: ReactNode }) {
   const services = useQuery(api.services.all)
   const reorder = useMutation(api.services.reorder)
   const setLive = useMutation(api.services.setLive)
   const remove = useMutation(api.services.remove)
-  const [editing, setEditing] = useState<Service | "new" | null>(null)
+  const [editing, setEditing] = useState<Id<"services"> | "new" | null>(null)
   const [error, setError] = useState("")
   const run = (work: Promise<unknown>) => {
     setError("")
     work.catch((e: unknown) => setError(reason(e)))
   }
 
-  if (editing)
-    return (
-      <ServiceForm
-        service={editing === "new" ? undefined : editing}
-        onDirty={onDirty}
-        onClose={() => setEditing(null)}
-      />
-    )
   return (
     <div>
       <Heading
         title="Services"
         text="Drag to reorder. The menu, footer, contact form and service cards all follow this list."
       >
-        <Button solid onClick={() => setEditing("new")}>
-          Add service
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          {children}
+          <Button solid onClick={() => setEditing("new")}>
+            Add service
+          </Button>
+        </div>
       </Heading>
       <p className="mt-6 text-sm text-black/65">
         {services
@@ -76,31 +71,35 @@ export function Services({ onDirty }: { onDirty: (dirty: boolean) => void }) {
       >
         {(s, handle) => (
           <Row
-            photo={(s.after ?? s.photo).url}
+            picture={<RowPhoto src={(s.after ?? s.photo).url} />}
             name={s.name}
             detail={s.facts.map((f) => `${f.label}: ${f.value}`).join(" · ")}
             handle={handle}
             live={s.live}
             onLive={(live) => run(setLive({ id: s.id, live }))}
             warning="Its page goes too, and it comes off any project that lists it. This cannot be undone."
-            onEdit={() => setEditing(s)}
+            onEdit={() => setEditing(s.id)}
             onDelete={() => remove({ id: s.id })}
           />
         )}
       </Sortable>
+      {editing && (
+        <ServiceForm
+          id={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
 
-function ServiceForm({
-  service,
-  onDirty,
-  onClose,
-}: {
-  service?: Service
-  onDirty: (dirty: boolean) => void
-  onClose: () => void
-}) {
+/** The form for a service, or for a new one without an id. */
+export function ServiceForm({ id, onClose }: { id?: Id<"services">; onClose: () => void }) {
+  const service = useQuery(api.services.all)?.find((s) => s.id === id)
+  return !id || service ? <ServiceSteps service={service} onClose={onClose} /> : null
+}
+
+function ServiceSteps({ service, onClose }: { service?: Service; onClose: () => void }) {
   const save = useMutation(api.services.save)
   const photos = usePhotos()
   const [start] = useState<Draft>(service ?? blank)
@@ -115,7 +114,6 @@ function ServiceForm({
       title={service ? `Edit ${service.name}` : "Add a service"}
       isNew={!service}
       changed={s !== start || both !== !!start.after}
-      onDirty={onDirty}
       onClose={onClose}
       onSave={async () =>
         save({

@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values"
 import { action, mutation, query } from "./_generated/server"
-import { requireEditor } from "./access"
+import { requireAdmin } from "./access"
 import { AGENT, findAddress, findZip, withCity } from "./geocode"
 import { shape } from "./schema"
 
@@ -30,7 +30,7 @@ export const save = mutation({
   args: { polygons: v.array(shape), starred: v.optional(v.array(v.string())) },
   returns: v.null(),
   handler: async (ctx, { polygons, starred }) => {
-    requireEditor()
+    requireAdmin()
     if (polygons.length > 50) throw new ConvexError("Too many zones")
     for (const p of polygons) {
       if (!Array.isArray(p)) {

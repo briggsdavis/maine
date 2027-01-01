@@ -1,5 +1,5 @@
-import { useQuery } from "convex/react"
-import { useCallback, useRef, useState, type MouseEvent, type ReactNode } from "react"
+import { useMutation, useQuery } from "convex/react"
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { Link, Navigate, useLocation } from "react-router"
 import { api } from "../../convex/_generated/api"
 import { Logo } from "../site/shell"
@@ -7,7 +7,8 @@ import { Analytics } from "./analytics"
 import { AreaEditor } from "./area"
 import { Bars } from "./bars"
 import { Contacts } from "./contacts"
-import { FaqEditor } from "./faq"
+import { FaqSections } from "./faq"
+import { PageOrList } from "./page-or-list"
 import type { AdminPath } from "./paths"
 import { Popups } from "./popups"
 import { Projects } from "./projects"
@@ -23,14 +24,16 @@ const routes: Record<AdminPath, Page> = {
   "/admin/analytics": () => <Analytics />,
   "/admin/service-area": AreaEditor,
   "/admin/site/home": (p) => <SiteEditor key="home" page="home" {...p} />,
-  "/admin/site/services": Services,
-  "/admin/site/past-work": Projects,
+  "/admin/site/services": (p) => (
+    <PageOrList key="services" page="services" List={Services} {...p} />
+  ),
+  "/admin/site/past-work": (p) => <PageOrList key="work" page="work" List={Projects} {...p} />,
   "/admin/site/service-area": (p) => <SiteEditor key="area" page="area" {...p} />,
   "/admin/site/contact": (p) => <SiteEditor key="contact" page="contact" {...p} />,
-  "/admin/site/faq": FaqEditor,
+  "/admin/site/faq": (p) => <PageOrList key="faq" page="faq" List={FaqSections} {...p} />,
   "/admin/contacts": () => <Contacts />,
-  "/admin/marketing/popups": Popups,
-  "/admin/marketing/bars": Bars,
+  "/admin/marketing/popups": () => <Popups />,
+  "/admin/marketing/bars": () => <Bars />,
   "/admin/emails": () => <Subscribers />,
   "/admin/tutorial": () => <Heading title="Tutorial" text="Coming later." />,
 }
@@ -39,6 +42,8 @@ const routes: Record<AdminPath, Page> = {
 export function Admin() {
   const { pathname } = useLocation()
   const unread = useQuery(api.contacts.unread)
+  const fill = useMutation(api.catalog.fill)
+  useEffect(() => void fill(), [fill])
   const dirty = useRef(false)
   const onDirty = useCallback((d: boolean) => void (dirty.current = d), [])
   // below large screens the menu folds away, and does so again once a page is picked

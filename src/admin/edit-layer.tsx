@@ -31,6 +31,8 @@ export type EditorStatus = {
   state: "idle" | "saving" | "saved" | "error"
   error?: string
 }
+/** Sent when something from a list is clicked, for the panel to open its form. */
+export type EditorOpen = { source: "site-editor-open"; id: string }
 export type EditorCommand =
   | { command: "save" | "discard" | "hello" }
   | { command: "section"; id: HomeSection; on: boolean }
@@ -145,6 +147,12 @@ export function EditLayer() {
   const click = (e: ReactPointerEvent) => {
     const at = { x: e.clientX, y: e.clientY }
     const hit = hitTest(at, layer.current)
+    if (hit && "id" in hit && hit.kind === "item") {
+      const message: EditorOpen = { source: "site-editor-open", id: hit.id }
+      window.parent.postMessage(message, window.location.origin)
+      setNote(null)
+      return select(null)
+    }
     setNote(hit && "why" in hit ? { ...at, why: hit.why } : null)
     setClicked(at)
     select(hit && "id" in hit ? hit.id : null)

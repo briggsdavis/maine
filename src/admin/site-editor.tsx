@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Button, Heading, Switch, useDirty } from "./ui"
 import { homeSections, type HomeSection } from "../site/content"
-import type { EditorCommand, EditorStatus } from "./edit-layer"
+import { itemOf, type Item } from "../site/editing"
+import type { EditorCommand, EditorOpen, EditorStatus } from "./edit-layer"
+import { ItemForm } from "./item-form"
 
 /** The page is laid out at least this wide and scaled to fit, so it looks as it does on a desktop. */
 const PAGE_WIDTH = 1280
@@ -25,10 +27,19 @@ function readSections(doc: Document | null | undefined): Placed[] {
 
 const nameOf = (id: HomeSection) => homeSections.find((s) => s.id === id)!.name
 
-/** How much room a switch and its label take, and the gap kept above them. */
-const ROW = 56
+/** How much room a section's name and the switch under it take, and the gap kept above them. */
+const ROW = 84
 const GAP = 14
 
+type Shown = {
+  title: string
+  text: string
+  address: string
+  /** Whether its sections can be switched on and off. */
+  sections?: boolean
+  /** The list whose things fill the page, and what the button to add one says. */
+  adds?: { list: Item["list"]; label: string }
+}
 const pages = {
   home: {
     title: "Home",
@@ -38,27 +49,48 @@ const pages = {
   },
   area: {
     title: "Service Area",
-    text: "Click any text or button to change it. Draw the map, and star its places, under Service area in the menu.",
+    text: "Click any text or button to change it. The map is drawn under Service area in the menu.",
     address: "/service-area",
-    sections: false,
+  },
+  services: {
+    title: "Services",
+    text: "Click any text to change it, or a service to open it.",
+    address: "/services",
+    adds: { list: "services", label: "Add service" },
+  },
+  work: {
+    title: "Past Work",
+    text: "Click any text to change it, or a project to open it.",
+    address: "/past-work",
+    adds: { list: "projects", label: "Add project" },
+  },
+  faq: {
+    title: "FAQ",
+    text: "Click any text to change it, or a question to open it.",
+    address: "/faq",
+    adds: { list: "faqs", label: "Add section" },
   },
   contact: {
     title: "Contact",
-    text: "Click any text to change it. The testimonials and questions are the same ones as on Home.",
+    text: "Click any text to change it. Your phone, hours, email and address change on every page.",
     address: "/contact",
-    sections: false,
   },
-}
+} satisfies Record<string, Shown>
+export type EditorPage = keyof typeof pages
 
 /** A page of the site in a frame, ready to edit. Home has a switch beside each of its sections. */
 export function SiteEditor({
   page,
   onDirty,
+  children,
 }: {
-  page: keyof typeof pages
+  page: EditorPage
   onDirty: (dirty: boolean) => void
+  /** More buttons, before Save. */
+  children?: ReactNode
 }) {
-  const { title, text, address, sections: switches } = pages[page]
+  const { title, text, address, sections: switches, adds }: Shown = pages[page]
+  const [form, setForm] = useState<Parameters<typeof ItemForm>[0]["item"] | null>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const rail = useRef<HTMLUListElement>(null)
@@ -70,9 +102,10 @@ export function SiteEditor({
     frame.current?.contentWindow?.postMessage(command, window.location.origin)
 
   useEffect(() => {
-    const onMessage = (e: MessageEvent<EditorStatus>) => {
+    const onMessage = (e: MessageEvent<EditorStatus | EditorOpen>) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return
       if (e.data?.source === "site-editor") setStatus(e.data)
+      if (e.data?.source === "site-editor-open") setForm(itemOf(e.data.id))
     }
     window.addEventListener("message", onMessage)
     tell({ command: "hello" })
@@ -136,7 +169,8 @@ export function SiteEditor({
   )
 
   return (
-    <div className="flex flex-col gap-6 lg:h-[calc(100svh-10rem)] lg:min-h-[32rem]">
+    // uses up most of the space a page of the admin leaves around itself, as the page shown is large
+    <div className="flex flex-col gap-5 lg:-mx-7 lg:-mb-6 lg:-mt-5 lg:h-[calc(100svh-7.75rem)] lg:min-h-[32rem]">
       <Heading title={title} text={text}>
         <div className="flex flex-wrap items-center gap-3">
           <p role="status" className="mr-2 max-w-xs text-sm empty:hidden">
@@ -153,6 +187,8 @@ export function SiteEditor({
               Discard
             </Button>
           )}
+          {children}
+          {adds && <Button onClick={() => setForm({ list: adds.list })}>{adds.label}</Button>}
           <Button
             solid
             disabled={!status.dirty || saving}
@@ -178,7 +214,7 @@ export function SiteEditor({
         </details>
       )}
 
-      <div className="flex min-h-0 flex-1 gap-6">
+      <div className="flex min-h-0 flex-1 gap-4">
         <div
           ref={stage}
           className="relative h-[60svh] min-w-0 flex-1 overflow-hidden rounded-2xl outline outline-1 outline-black/20 lg:h-auto"
@@ -197,7 +233,7 @@ export function SiteEditor({
           <ul
             ref={rail}
             aria-label="Sections"
-            className="relative hidden w-44 shrink-0 overflow-clip md:block lg:w-52"
+            className="relative hidden w-28 shrink-0 overflow-clip md:block"
           >
             {sections.map((s) => {
               const top = s.top * scale
@@ -213,11 +249,11 @@ export function SiteEditor({
                     style={{ transform: `translateY(${top}px)` }}
                   />
                   <div
-                    className="absolute inset-x-0 flex items-center justify-between gap-3"
+                    className="absolute inset-x-0 space-y-2"
                     style={{ transform: `translateY(${at}px)` }}
                   >
                     <span
-                      className={`text-sm font-semibold leading-tight transition-opacity ${s.on ? "" : "opacity-60"}`}
+                      className={`block text-sm font-semibold leading-tight transition-opacity ${s.on ? "" : "opacity-60"}`}
                     >
                       {nameOf(s.id)}
                     </span>
@@ -229,6 +265,7 @@ export function SiteEditor({
           </ul>
         )}
       </div>
+      {form && <ItemForm item={form} onClose={() => setForm(null)} />}
     </div>
   )
 }

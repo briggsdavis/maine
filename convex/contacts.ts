@@ -9,7 +9,7 @@ import {
   query,
   type MutationCtx,
 } from "./_generated/server"
-import { adminOpen, requireAdmin } from "./access"
+import { requireAdmin } from "./access"
 import { findAddress, findZip, withCity } from "./geocode"
 import { place } from "./schema"
 
@@ -65,12 +65,12 @@ const fromMessage = (d: Doc<"messages">) => ({
   isNew: !d.seen,
 })
 
-/** Everyone who got in touch between two moments, newest first. Null when the admin is locked. */
+/** Everyone who got in touch between two moments, newest first. */
 export const list = query({
   args: { from: v.optional(v.number()), to: v.optional(v.number()) },
-  returns: v.union(v.null(), v.object({ capped: v.boolean(), contacts: v.array(contact) })),
+  returns: v.object({ capped: v.boolean(), contacts: v.array(contact) }),
   handler: async (ctx, { from = 0, to = Number.MAX_SAFE_INTEGER }) => {
-    if (!adminOpen()) return null
+    requireAdmin()
     const [inspections, messages] = await Promise.all([
       ctx.db
         .query("inspections")
@@ -94,12 +94,12 @@ export const list = query({
 
 /* ---------- new contacts ---------- */
 
-/** How many contacts nobody has opened, up to 100. Null when the admin is locked. */
+/** How many contacts nobody has opened, up to 100. */
 export const unread = query({
   args: {},
-  returns: v.union(v.null(), v.number()),
+  returns: v.number(),
   handler: async (ctx) => {
-    if (!adminOpen()) return null
+    requireAdmin()
     const [inspections, messages] = await Promise.all([
       ctx.db
         .query("inspections")

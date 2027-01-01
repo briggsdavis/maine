@@ -35,3 +35,40 @@ export function Preview({
     </div>
   )
 }
+
+/** Something drawn `width` wide, then shrunk until the whole of it fits in its box. */
+export function Fit({
+  width,
+  className = "",
+  children,
+}: {
+  width: number
+  className?: string
+  children: ReactNode
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(0)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const { clientWidth, clientHeight } = box.current!
+      setScale(Math.min(1, clientWidth / width, clientHeight / inner.current!.offsetHeight))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(box.current!)
+    watch.observe(inner.current!)
+    return () => watch.disconnect()
+  }, [width])
+  return (
+    <div ref={box} inert className={`relative overflow-hidden ${className}`}>
+      <div
+        ref={inner}
+        className="absolute left-1/2 top-1/2"
+        style={{ width, transform: `translate(-50%, -50%) scale(${scale})` }}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}

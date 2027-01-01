@@ -17,7 +17,7 @@ import {
   whole,
   yellow,
 } from "./charts"
-import { Card, Heading, Locked } from "./ui"
+import { Card, Heading } from "./ui"
 
 type Report = NonNullable<FunctionReturnType<typeof api.analytics.report>>
 
@@ -75,9 +75,7 @@ export function Analytics() {
         </div>
       </Heading>
 
-      {r === null ? (
-        <Locked what="Analytics" />
-      ) : !r ? (
+      {!r ? (
         <p className="mt-10">Loading</p>
       ) : (
         <div

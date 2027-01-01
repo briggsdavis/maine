@@ -1,9 +1,10 @@
 import { v } from "convex/values"
-import { query } from "./_generated/server"
+import { mutation, query } from "./_generated/server"
+import { requireAdmin } from "./access"
 import { MAX_ROWS } from "./checks"
 import { shownSection, showSection } from "./faqs"
 import { serviceNames, shownProject, showProject } from "./projects"
-import { isSeeded } from "./seed"
+import { fillLists, isSeeded } from "./seed"
 import { shownService, showService } from "./services"
 
 /** Everything visitors see that the admin keeps in lists: what is live, in order. */
@@ -32,5 +33,16 @@ export const get = query({
       ),
       faqs: faqs.filter((s) => s.items.length).map(showSection),
     }
+  },
+})
+
+/** Called when the admin opens, so its lists always start with what the site already shows. */
+export const fill = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    requireAdmin()
+    await fillLists(ctx)
+    return null
   },
 })

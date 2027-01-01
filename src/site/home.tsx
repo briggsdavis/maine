@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { projectAlt, useCatalog } from "./catalog"
 import { metrics } from "./data"
 import { Figure, homeSections, Lines, Section, useContent, useSections } from "./content"
-import { edit, editing, locked } from "./editing"
+import { edit, editing, item, locked } from "./editing"
 import { FaqList } from "./faq"
 import { InspectionCard } from "./forms"
 import { Places, useTownCount } from "./places"
@@ -225,7 +225,7 @@ function Services() {
           </div>
         </div>
         <div
-          {...locked("Services are changed under Site editor, Services.")}
+          {...locked("Click a service to change it. Add or reorder them under Services.")}
           className="mt-8 md:mt-12"
         >
           <ServiceCards as="h3" />
@@ -263,7 +263,7 @@ function PastWork() {
             </div>
             <div
               {...locked(
-                "Projects are changed under Site editor, Past Work. Star the ones to show here.",
+                "Click a project to change it. Star the ones to show here under Past Work.",
               )}
               className="mt-10 grid gap-8 md:grid-cols-12"
             >
@@ -290,6 +290,7 @@ function PastWork() {
                   return (
                     <li
                       key={p.name}
+                      {...item({ list: "projects", id: p.id })}
                       data-stagger-item
                       data-cuelume-tap=""
                       onMouseEnter={() => {
@@ -414,7 +415,7 @@ export function FaqSection() {
           </div>
         </div>
         <div
-          {...locked("Questions are changed under Site editor, FAQ. Star the ones to show here.")}
+          {...locked("Click a question to change it. Star the ones to show here under FAQ.")}
           className="xl:col-span-7"
         >
           <FaqList items={starred} tone="dark" />

@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server"
-import { requireEditor } from "./access"
+import { requireAdmin } from "./access"
 import {
   checkPhoto,
   checkRoom,
@@ -42,7 +42,7 @@ export const all = query({
   args: {},
   returns: v.array(shownService),
   handler: async (ctx) => {
-    requireEditor()
+    requireAdmin()
     const rows = await ctx.db.query("services").withIndex("by_order").take(MAX_ROWS)
     return await Promise.all(rows.map((s) => showService(ctx, s)))
   },
@@ -67,7 +67,7 @@ export const save = mutation({
   args: { id: v.optional(v.id("services")), service: input },
   returns: v.id("services"),
   handler: async (ctx, { id, service }) => {
-    requireEditor()
+    requireAdmin()
     const next = await check(ctx, service)
     const same = await ctx.db.query("services").withIndex("by_order").take(MAX_ROWS)
     // the contact form and its answers go by the name, so no two may share one
@@ -93,7 +93,7 @@ export const setLive = mutation({
   args: { id: v.id("services"), live: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { id, live }) => {
-    requireEditor()
+    requireAdmin()
     await ctx.db.patch("services", id, { live })
     return null
   },
@@ -103,7 +103,7 @@ export const reorder = mutation({
   args: { ids: v.array(v.id("services")) },
   returns: v.null(),
   handler: async (ctx, { ids }) => {
-    requireEditor()
+    requireAdmin()
     await putInOrder(ctx, "services", ids)
     return null
   },
@@ -114,7 +114,7 @@ export const remove = mutation({
   args: { id: v.id("services") },
   returns: v.null(),
   handler: async (ctx, { id }) => {
-    requireEditor()
+    requireAdmin()
     const old = await ctx.db.get("services", id)
     if (!old) return null
     for (const p of await ctx.db.query("projects").withIndex("by_order").take(MAX_ROWS))

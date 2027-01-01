@@ -6,6 +6,7 @@ import { api } from "../convex/_generated/api"
 import { adminPaths } from "./admin/paths.ts"
 import App from "./app.tsx"
 import { ADDED_PAGE } from "./added-page.ts"
+import { detailsIn } from "./site/content.tsx"
 import { headOf, listedPaths } from "./site/head.ts"
 import { heroImage, siteUrl } from "./site/data.ts"
 import regions from "./site/places.json"
@@ -41,6 +42,7 @@ export async function renderAll(template: string) {
   })
   const catalog = saved ?? startingCatalog
   const listed = listedPaths(catalog)
+  const details = detailsIn(content)
   setSnapshot({ content, catalog, area, regions: regions as unknown as Region[] })
 
   const client = new ConvexReactClient(url)
@@ -52,7 +54,7 @@ export async function renderAll(template: string) {
         </StaticRouter>
       </ConvexProvider>,
     )
-    const head = headOf(path, catalog)
+    const head = headOf(path, catalog, details)
     const facts = JSON.stringify({ "@context": "https://schema.org", "@graph": head.data })
     const tags = [
       `<title>${esc(head.title)}</title>`,

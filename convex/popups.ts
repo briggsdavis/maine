@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import { mutation, query, type QueryCtx } from "./_generated/server"
-import { requireEditor } from "./access"
+import { requireAdmin } from "./access"
 import {
   checkPhoto,
   checkRoom,
@@ -32,7 +32,7 @@ export const all = query({
   args: {},
   returns: v.array(shownPopup),
   handler: async (ctx) => {
-    requireEditor()
+    requireAdmin()
     const rows = await ctx.db.query("popups").order("desc").take(MAX_ROWS)
     return await Promise.all(rows.map((p) => showPopup(ctx, p)))
   },
@@ -43,7 +43,7 @@ export const save = mutation({
   args: { id: v.optional(v.id("popups")), popup: v.object(popupFields) },
   returns: v.id("popups"),
   handler: async (ctx, { id, popup: p }) => {
-    requireEditor()
+    requireAdmin()
     if (p.layout !== "none" && !p.photo) throw new ConvexError("Choose a photo")
     const next = {
       title: text(p.title, "The title", 100),
@@ -81,7 +81,7 @@ export const activate = mutation({
   args: { id: v.id("popups"), active: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { id, active }) => {
-    requireEditor()
+    requireAdmin()
     await setActive(ctx, "popups", id, active)
     return null
   },
@@ -92,7 +92,7 @@ export const remove = mutation({
   args: { id: v.id("popups") },
   returns: v.null(),
   handler: async (ctx, { id }) => {
-    requireEditor()
+    requireAdmin()
     const old = await ctx.db.get("popups", id)
     if (!old) return null
     await ctx.db.delete("popups", id)

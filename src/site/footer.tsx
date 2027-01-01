@@ -1,7 +1,7 @@
 import gsap from "gsap"
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { useCatalog } from "./catalog"
-import { contact } from "./data"
+import { useDetails } from "./content"
 import { editing, locked } from "./editing"
 import { Rise, TLink, usePageMotion } from "./motion"
 import { EmailLink, LinkButton, Logo, pages, PhoneLink } from "./shell"
@@ -11,10 +11,13 @@ const scene = buildScene()
 
 export function Footer() {
   const { services } = useCatalog()
+  const contact = useDetails()
   const root = usePageMotion()
   return (
     <footer
-      {...locked("The footer is shared by every page, so it is not edited here.")}
+      {...locked(
+        "The footer is shared by every page. Its phone, email, address and hours are changed on the Contact page.",
+      )}
       data-theme="dark"
       className="relative overflow-hidden bg-dirt text-cream"
     >

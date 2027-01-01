@@ -1,5 +1,7 @@
 import { useParams } from "react-router"
 import { monthName, projectAlt, useCatalog } from "./catalog"
+import { useContent } from "./content"
+import { edit, editing, item } from "./editing"
 import { Rise, TLink, usePageMotion } from "./motion"
 import { PagePlans } from "./plans"
 import { ProjectArticle } from "./project"
@@ -12,6 +14,7 @@ import { Arrow, BackLink, LinkButton } from "./shell"
  */
 export function WorkPage() {
   const { projects } = useCatalog()
+  const { t } = useContent()
   const root = usePageMotion()
   return (
     <div
@@ -21,9 +24,8 @@ export function WorkPage() {
     >
       <PagePlans />
       <div data-leave className="pb-16 md:pb-24">
-        <PageHero title={"Past roofing\nprojects"}>
-          Roof replacements, repairs, siding and gutters we have finished on homes across
-          Pittsburgh.{" "}
+        <PageHero id="work.title">
+          <span {...edit("work.text")}>{t("work.text")}</span>{" "}
           <span className="hidden [@media(hover:hover)]:inline">
             Hover a project for the details.
           </span>
@@ -37,7 +39,12 @@ export function WorkPage() {
           </div>
           <ul className="border-b border-cream/25 [&:hover>li>a]:opacity-55 [&>li:hover>a]:opacity-100">
             {projects.map((p) => (
-              <li key={p.slug} data-reveal className="border-t border-cream/25">
+              <li
+                key={p.slug}
+                data-reveal
+                className="border-t border-cream/25"
+                {...item({ list: "projects", id: p.id })}
+              >
                 <TLink
                   to={`/past-work/${p.slug}`}
                   className="group block py-5 transition-opacity duration-500 md:py-6"
@@ -57,7 +64,9 @@ export function WorkPage() {
                       {p.date.slice(0, 4)}
                     </span>
                   </div>
-                  <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]">
+                  <div
+                    className={`grid ${editing ? "grid-rows-[1fr]" : "grid-rows-[0fr]"} transition-[grid-template-rows] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]`}
+                  >
                     <div className="overflow-hidden">
                       <div className="grid grid-cols-12 items-start gap-4 pt-6 md:items-end">
                         <div

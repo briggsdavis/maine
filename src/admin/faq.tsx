@@ -1,15 +1,15 @@
 import { useMutation, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
+import { FormDialog } from "./form-dialog"
 import { Sortable } from "./sortable"
 import {
   Button,
   Card,
   DeleteButton,
   Field,
-  FormPage,
   Heading,
   IconButton,
   icons,
@@ -29,12 +29,12 @@ const starsIn = (sections: Section[]) => sections.flatMap((s) => s.items).filter
 const newQuestion = (): Question => ({ id: crypto.randomUUID(), q: "", a: "", starred: false })
 
 /** The questions as cards, one for each section, just as they are grouped on the FAQ page. */
-export function FaqEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+export function FaqSections({ children }: { children?: ReactNode }) {
   const sections = useQuery(api.faqs.all)
   const save = useMutation(api.faqs.save)
   const reorder = useMutation(api.faqs.reorder)
   const remove = useMutation(api.faqs.remove)
-  const [editing, setEditing] = useState<Section | "new" | null>(null)
+  const [editing, setEditing] = useState<Id<"faqSections"> | "new" | null>(null)
   const [error, setError] = useState("")
   const run = (work: Promise<unknown>) => {
     setError("")
@@ -42,24 +42,18 @@ export function FaqEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   }
 
   const all = sections ?? []
-  if (editing)
-    return (
-      <SectionForm
-        section={editing === "new" ? undefined : editing}
-        starsElsewhere={starsIn(all.filter((s) => s !== editing)).length}
-        onDirty={onDirty}
-        onClose={() => setEditing(null)}
-      />
-    )
   return (
     <div>
       <Heading
         title="FAQ"
         text="Your questions, grouped into sections. Starred questions also show on the Home and Contact pages."
       >
-        <Button solid onClick={() => setEditing("new")}>
-          Add section
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          {children}
+          <Button solid onClick={() => setEditing("new")}>
+            Add section
+          </Button>
+        </div>
       </Heading>
       <p className="mt-6 text-sm text-black/65">
         {sections
@@ -81,7 +75,7 @@ export function FaqEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
               <span className="mr-2 whitespace-nowrap text-sm text-black/60">
                 {s.items.length} {s.items.length === 1 ? "question" : "questions"}
               </span>
-              <Button small onClick={() => setEditing(s)}>
+              <Button small onClick={() => setEditing(s.id)}>
                 Edit
               </Button>
               <DeleteButton
@@ -119,19 +113,53 @@ export function FaqEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
           </Card>
         )}
       </Sortable>
+      {editing && (
+        <FaqSectionForm
+          id={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
 
-function SectionForm({
+/**
+ * The form for a section and its questions, or for a new one without an id. `question` is the one
+ * to start at.
+ */
+export function FaqSectionForm({
+  id,
+  question,
+  onClose,
+}: {
+  id?: Id<"faqSections">
+  question?: string
+  onClose: () => void
+}) {
+  const sections = useQuery(api.faqs.all)
+  const section = sections?.find((s) => s.id === id)
+  if (!sections || (id && !section)) return null
+  return (
+    <SectionFields
+      section={section}
+      starsElsewhere={starsIn(sections.filter((s) => s !== section)).length}
+      question={question}
+      onClose={onClose}
+    />
+  )
+}
+
+const boxId = (question: string) => `question-${question}`
+
+function SectionFields({
   section,
   starsElsewhere,
-  onDirty,
+  question,
   onClose,
 }: {
   section?: Section
   starsElsewhere: number
-  onDirty: (dirty: boolean) => void
+  question?: string
   onClose: () => void
 }) {
   const save = useMutation(api.faqs.save)
@@ -146,8 +174,15 @@ function SectionForm({
   const numberOf = (f: Question) => s.items.indexOf(f) + 1
   const stars = starsElsewhere + s.items.filter((f) => f.starred).length
 
+  useEffect(() => {
+    const box = question && document.getElementById(boxId(question))
+    if (!box) return
+    box.scrollIntoView({ block: "start", behavior: "instant" })
+    box.querySelector("input")?.focus({ preventScroll: true })
+  }, [question])
+
   return (
-    <FormPage
+    <FormDialog
       title={section ? `Edit ${section.title}` : "Add a section"}
       changed={s !== start}
       missing={
@@ -156,11 +191,10 @@ function SectionForm({
           "Every question needs an answer. Fill in both, or remove it.") ||
         (stars > MAX_STARS && `Only ${MAX_STARS} questions can be starred.`)
       }
-      onDirty={onDirty}
       onSave={() => save({ id: section?.id, ...s })}
       onClose={onClose}
     >
-      <div className="max-w-3xl">
+      <div className="mx-auto max-w-3xl">
         <Field
           label="Section name"
           placeholder="Cost and insurance"
@@ -191,7 +225,7 @@ function SectionForm({
                   {icons.remove}
                 </IconButton>
               </div>
-              <div className="space-y-4">
+              <div id={boxId(f.id)} className="scroll-mt-16 space-y-4">
                 <Field
                   label="Question"
                   placeholder="How much does a new roof cost?"
@@ -215,6 +249,6 @@ function SectionForm({
           </Button>
         )}
       </div>
-    </FormPage>
+    </FormDialog>
   )
 }

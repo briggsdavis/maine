@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import { mutation, query } from "./_generated/server"
-import { requireEditor } from "./access"
+import { requireAdmin } from "./access"
 import { checkRoom, lastPlace, MAX_ROWS, putInOrder, text } from "./checks"
 import { question } from "./schema"
 
@@ -23,7 +23,7 @@ export const all = query({
   args: {},
   returns: v.array(shownSection),
   handler: async (ctx) => {
-    requireEditor()
+    requireAdmin()
     const rows = await ctx.db.query("faqSections").withIndex("by_order").take(MAX_ROWS)
     return rows.map(showSection)
   },
@@ -34,7 +34,7 @@ export const save = mutation({
   args: { id: v.optional(v.id("faqSections")), title: v.string(), items: v.array(question) },
   returns: v.id("faqSections"),
   handler: async (ctx, { id, ...a }) => {
-    requireEditor()
+    requireAdmin()
     if (a.items.length > MAX_ITEMS) throw new ConvexError(`At most ${MAX_ITEMS} questions`)
     if (new Set(a.items.map((f) => f.id)).size !== a.items.length)
       throw new ConvexError("Two questions share an id")
@@ -70,7 +70,7 @@ export const reorder = mutation({
   args: { ids: v.array(v.id("faqSections")) },
   returns: v.null(),
   handler: async (ctx, { ids }) => {
-    requireEditor()
+    requireAdmin()
     await putInOrder(ctx, "faqSections", ids)
     return null
   },
@@ -80,7 +80,7 @@ export const remove = mutation({
   args: { id: v.id("faqSections") },
   returns: v.null(),
   handler: async (ctx, { id }) => {
-    requireEditor()
+    requireAdmin()
     if (await ctx.db.get("faqSections", id)) await ctx.db.delete("faqSections", id)
     return null
   },

@@ -1,7 +1,8 @@
 import { useEffect } from "react"
 import { useLocation } from "react-router"
 import { useCatalog, type Catalog } from "./catalog"
-import { contact, siteUrl } from "./data"
+import { detailsIn, useDetails, type Details } from "./content"
+import { siteUrl } from "./data"
 
 const NAME = "Maine Storm Roofing and Restoration"
 /** The name used after a page's own title, short enough for search results to show it whole. */
@@ -12,7 +13,13 @@ const INTRO =
 
 export type Head = { title: string; description: string; data: object[]; hidden?: boolean }
 
-const business = {
+const areaServed = [
+  { "@type": "City", name: "Pittsburgh" },
+  { "@type": "AdministrativeArea", name: "Allegheny County, Pennsylvania" },
+]
+const usualHours = detailsIn({}).hours
+
+const businessOf = ({ phone, email, address, hours }: Details) => ({
   "@type": "RoofingContractor",
   "@id": BUSINESS,
   name: NAME,
@@ -21,27 +28,28 @@ const business = {
   logo: `${siteUrl}/icon-512.png`,
   image: `${siteUrl}/images/share.jpg`,
   description: INTRO,
-  telephone: contact.phone,
-  email: contact.email,
+  telephone: phone,
+  email,
   address: {
     "@type": "PostalAddress",
-    streetAddress: contact.address.split(",")[0],
+    streetAddress: address.split(",")[0],
     addressLocality: "Pittsburgh",
     addressRegion: "PA",
-    postalCode: contact.address.slice(-5),
+    postalCode: /\d{5}(?=\D*$)/.exec(address)?.[0],
     addressCountry: "US",
   },
-  openingHoursSpecification: {
-    "@type": "OpeningHoursSpecification",
-    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-    opens: "07:00",
-    closes: "18:00",
-  },
-  areaServed: [
-    { "@type": "City", name: "Pittsburgh" },
-    { "@type": "AdministrativeArea", name: "Allegheny County, Pennsylvania" },
-  ],
-}
+  // spelled out for the usual hours only; others are left to the page's own words
+  openingHoursSpecification:
+    hours === usualHours
+      ? {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+          opens: "07:00",
+          closes: "18:00",
+        }
+      : undefined,
+  areaServed,
+})
 
 /** Where a page sits in the site, which search results show in place of its address. */
 const trail = (...steps: [name: string, path: string][]) => ({
@@ -65,7 +73,12 @@ function brief(text: string) {
 }
 
 /** Title, description and facts for search engines and AI assistants, for one page. */
-export function headOf(path: string, { services, projects, faqs }: Catalog): Head {
+export function headOf(
+  path: string,
+  { services, projects, faqs }: Catalog,
+  details: Details,
+): Head {
+  const business = businessOf(details)
   const page = (title: string, description: string, ...data: object[]): Head => ({
     // search results cut titles off at around 65 letters, so a long one goes without the name
     title: title.length > 48 ? title : `${title} | ${SHORT}`,
@@ -84,7 +97,7 @@ export function headOf(path: string, { services, projects, faqs }: Catalog): Hea
         url: siteUrl + path,
         image: new URL((service.after ?? service.photo).url, siteUrl).href,
         description: service.description,
-        areaServed: business.areaServed,
+        areaServed,
         provider: business,
       },
       trail(["Services", "/services"], [service.name, path]),
@@ -172,9 +185,10 @@ export const listedPaths = ({ services, projects }: Catalog) => [
 export function useHead() {
   const { pathname } = useLocation()
   const catalog = useCatalog()
+  const details = useDetails()
   useEffect(() => {
     const path = pathname.replace(/(.)\/$/, "$1")
-    const head = headOf(path, catalog)
+    const head = headOf(path, catalog, details)
     document.title = head.title
     const meta = (name: string, content: string | null) => {
       let el = document.head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
@@ -193,5 +207,5 @@ export function useHead() {
     if (facts instanceof HTMLElement && facts.dataset.path !== path) facts.remove()
     const link = document.head.querySelector<HTMLLinkElement>("link[rel=canonical]")
     if (link) link.href = new URL(path, link.href).href
-  }, [pathname, catalog])
+  }, [pathname, catalog, details])
 }

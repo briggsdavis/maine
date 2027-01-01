@@ -56,7 +56,7 @@ export const question = v.object({
 })
 export const barFields = {
   text: v.string(),
-  /** Words within the text to set in bold. */
+  /** Words in bold, right after the text. */
   bold: v.string(),
   link: v.string(),
   textColor: v.string(),

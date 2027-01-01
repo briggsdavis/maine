@@ -1,6 +1,6 @@
-import { v } from "convex/values"
+import { ConvexError, v } from "convex/values"
 import { mutation, query, type MutationCtx } from "./_generated/server"
-import { adminOpen } from "./access"
+import { requireAdmin } from "./access"
 import { place } from "./schema"
 
 /*
@@ -136,45 +136,43 @@ const totals = v.object({
 })
 const counts = v.array(v.object({ key: v.string(), n: v.number() }))
 
-/** Everything on the analytics tab for the last `days` days. Null when the admin is locked. */
+/** Everything on the analytics tab for the last `days` days. */
 export const report = query({
   args: { days: v.union(v.literal(7), v.literal(30), v.literal(90)), today: v.string() },
-  returns: v.union(
-    v.null(),
-    v.object({
-      now: totals,
-      before: totals,
-      daily: v.array(
-        v.object({
-          day: v.string(),
-          views: v.number(),
-          visitors: v.number(),
-          contacts: v.number(),
-        }),
-      ),
-      /** How many visits did each thing. */
-      activity: v.object({
-        services: v.number(),
-        roofCheck: v.number(),
-        contact: v.number(),
+  returns: v.object({
+    now: totals,
+    before: totals,
+    daily: v.array(
+      v.object({
+        day: v.string(),
+        views: v.number(),
+        visitors: v.number(),
+        contacts: v.number(),
       }),
-      /** Each pop-up and bar seen in these dates, best click rate first. */
-      popups: v.array(promoRow),
-      bars: v.array(promoRow),
-      pages: counts,
-      sources: counts,
-      devices: counts,
-      hours: counts,
-      checks: counts,
-      zips: counts,
-      services: counts,
-      /** Where each job in the period is, to be checked against the service area. */
-      jobs: v.array(place),
-      capped: v.boolean(),
+    ),
+    /** How many visits did each thing. */
+    activity: v.object({
+      services: v.number(),
+      roofCheck: v.number(),
+      contact: v.number(),
     }),
-  ),
+    /** Each pop-up and bar seen in these dates, best click rate first. */
+    popups: v.array(promoRow),
+    bars: v.array(promoRow),
+    pages: counts,
+    sources: counts,
+    devices: counts,
+    hours: counts,
+    checks: counts,
+    zips: counts,
+    services: counts,
+    /** Where each job in the period is, to be checked against the service area. */
+    jobs: v.array(place),
+    capped: v.boolean(),
+  }),
   handler: async (ctx, { days, today }) => {
-    if (!adminOpen() || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return null
+    requireAdmin()
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new ConvexError("That is not a date")
     const start = addDays(today, 1 - days)
     const prior = addDays(start, -days)
 
@@ -261,7 +259,8 @@ export const report = query({
             name = (known && (await ctx.db.get("popups", known))?.title) || name
           } else {
             const known = ctx.db.normalizeId("bars", id)
-            name = (known && (await ctx.db.get("bars", known))?.text) || name
+            const bar = known && (await ctx.db.get("bars", known))
+            if (bar) name = `${bar.text} ${bar.bold}`.trim()
           }
           return {
             id,

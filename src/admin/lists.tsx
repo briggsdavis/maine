@@ -1,9 +1,9 @@
 import type { ReactNode } from "react"
 import { DeleteButton, IconButton, icons, Switch } from "./ui"
 
-/** One project or service in its list: its photo and name, then everything that can be done to it. */
+/** One project, service or pop-up in its list: its picture and name, then everything that can be done to it. */
 export function Row({
-  photo,
+  picture,
   name,
   detail,
   handle,
@@ -14,10 +14,10 @@ export function Row({
   onEdit,
   onDelete,
 }: {
-  photo: string
+  picture: ReactNode
   name: string
   detail: string
-  handle: ReactNode
+  handle?: ReactNode
   star?: ReactNode
   live: boolean
   onLive: (live: boolean) => void
@@ -29,22 +29,24 @@ export function Row({
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-black/12 bg-white p-3 sm:flex-nowrap">
       {handle}
-      <button
-        type="button"
-        onClick={onEdit}
-        className="flex min-w-0 flex-1 items-center gap-4 text-left"
-      >
-        <img
-          src={photo}
-          alt=""
-          loading="lazy"
-          className={`h-14 w-20 shrink-0 rounded-xl object-cover transition-[opacity,filter] duration-300 ${live ? "" : "opacity-50 grayscale"}`}
-        />
+      <div className="relative flex min-w-0 flex-1 items-center gap-4">
+        <span
+          className={`shrink-0 transition-[opacity,filter] duration-300 ${live ? "" : "opacity-50 grayscale"}`}
+        >
+          {picture}
+        </span>
         <span className="min-w-0">
           <span className="block truncate font-semibold">{name}</span>
           <span className="block truncate text-sm text-black/60">{detail}</span>
         </span>
-      </button>
+        {/* over the picture rather than around it, as a picture may hold buttons of its own */}
+        <button
+          type="button"
+          aria-label={`Open ${name}`}
+          onClick={onEdit}
+          className="absolute inset-0 rounded-xl"
+        />
+      </div>
       <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
         <span className="mr-2 flex items-center gap-2 text-sm">
           <span
@@ -63,6 +65,10 @@ export function Row({
     </div>
   )
 }
+
+export const RowPhoto = ({ src }: { src: string }) => (
+  <img src={src} alt="" loading="lazy" className="h-14 w-20 rounded-xl object-cover" />
+)
 
 /** On the last step of a form: whether visitors see it as soon as it is saved. */
 export function LiveChoice({

@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values"
 import { mutation, query } from "./_generated/server"
-import { adminOpen, requireAdmin } from "./access"
+import { requireAdmin } from "./access"
 
 const LIMIT = 5000
 
@@ -23,17 +23,14 @@ export const join = mutation({
   },
 })
 
-/** Everyone on the list, newest first. Null when the admin is locked. */
+/** Everyone on the list, newest first. */
 export const list = query({
   args: {},
-  returns: v.union(
-    v.null(),
-    v.array(
-      v.object({ id: v.id("subscribers"), email: v.string(), from: v.string(), at: v.number() }),
-    ),
+  returns: v.array(
+    v.object({ id: v.id("subscribers"), email: v.string(), from: v.string(), at: v.number() }),
   ),
   handler: async (ctx) => {
-    if (!adminOpen()) return null
+    requireAdmin()
     const rows = await ctx.db.query("subscribers").order("desc").take(LIMIT)
     return rows.map((s) => ({ id: s._id, email: s.email, from: s.from, at: s._creationTime }))
   },

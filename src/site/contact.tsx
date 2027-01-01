@@ -1,15 +1,14 @@
 import { useMutation } from "convex/react"
 import { useState } from "react"
 import { api } from "../../convex/_generated/api"
-import { useContent } from "./content"
-import { contact } from "./data"
+import { useContent, type Details } from "./content"
 import { edit, locked } from "./editing"
 import { FormHouse } from "./form-house"
 import { emptyInspection, Input, InspectionFields, Textarea, useSubmit } from "./forms"
 import { FaqSection } from "./home"
 import { EchoTitle, usePageMotion } from "./motion"
 import { drawings, Plan } from "./plans"
-import { Button, EmailLink, InfoGrid, PhoneLink } from "./shell"
+import { Button, EmailLink, InfoGrid, PhoneLink, type Info } from "./shell"
 import { Testimonials } from "./testimonials"
 
 const types = [
@@ -64,6 +63,13 @@ export function Contact() {
   const filled =
     kind === "inspection" ? parts.inspection(insp) : parts.message(msg, kind === "emergency")
   const done = filled.filter(Boolean).length
+  /** A fact about the business; the whole site follows what is saved here. */
+  const detail = (name: keyof Details, look: Partial<Info> = {}): Info => ({
+    id: `contact.${name}`,
+    label: t(`contact.${name}.label`),
+    value: t(`contact.${name}.value`),
+    ...look,
+  })
   const form = locked("The form works by itself, so it is not edited here.")
 
   return (
@@ -97,29 +103,17 @@ export function Contact() {
               <p data-reveal {...edit("contact.text")} className="mt-8 whitespace-pre-line text-lg">
                 {t("contact.text")}
               </p>
-              <div
-                {...locked("These details are shared by every page, so they are not edited here.")}
+              <InfoGrid
+                tone="dark"
                 className="mt-10 md:mt-14"
-              >
-                <InfoGrid
-                  tone="dark"
-                  valueClassName="[&>a]:whitespace-nowrap xl:max-2xl:!text-[15px] xl:max-2xl:!tracking-[0.03em] text-[min(0.875rem,3.3vw)] md:max-lg:!text-xs md:max-lg:!tracking-normal uppercase tracking-[0.08em] md:text-base md:tracking-[0.12em]"
-                  items={[
-                    {
-                      label: "Phone",
-                      value: <PhoneLink />,
-                      accent: true,
-                    },
-                    { label: "Hours", value: contact.hours },
-                    {
-                      label: "Email",
-                      value: <EmailLink />,
-                      wide: true,
-                    },
-                    { label: "Office", value: contact.address, wide: true },
-                  ]}
-                />
-              </div>
+                valueClassName="[&>a]:whitespace-nowrap xl:max-2xl:!text-[15px] xl:max-2xl:!tracking-[0.03em] text-[min(0.875rem,3.3vw)] md:max-lg:!text-xs md:max-lg:!tracking-normal uppercase tracking-[0.08em] md:text-base md:tracking-[0.12em]"
+                items={[
+                  detail("phone", { value: <PhoneLink />, accent: true }),
+                  detail("hours"),
+                  detail("email", { value: <EmailLink />, wide: true }),
+                  detail("address", { wide: true }),
+                ]}
+              />
             </div>
 
             {/* nudged down to the top of the title's letters, which sit a little inside its line */}

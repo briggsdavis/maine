@@ -6,6 +6,7 @@ import { isHeld, hold, onceThisVisit, useTrack } from "./track"
 
 export type BarLook = {
   text: string
+  /** Said right after the text, in bold. */
   bold: string
   link: string
   textColor: string
@@ -22,7 +23,6 @@ export function BarView({
   onOpen?: () => void
   onClose?: () => void
 }) {
-  const at = b.bold ? b.text.indexOf(b.bold) : -1
   return (
     <div
       className="relative flex min-h-10 items-center"
@@ -33,15 +33,8 @@ export function BarView({
         onClick={onOpen}
         className="flex-1 px-12 py-2.5 text-center text-[13px] leading-snug underline-offset-4 hover:underline md:text-sm"
       >
-        {at < 0 ? (
-          b.text
-        ) : (
-          <>
-            {b.text.slice(0, at)}
-            <strong className="font-bold">{b.bold}</strong>
-            {b.text.slice(at + b.bold.length)}
-          </>
-        )}
+        {b.text}
+        {b.bold && <strong className="font-bold"> {b.bold}</strong>}
       </TLink>
       <button
         type="button"
