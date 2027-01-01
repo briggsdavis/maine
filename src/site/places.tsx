@@ -156,7 +156,7 @@ export function Places({
       </h2>
       <div
         {...locked(
-          "This list comes from the map. Change the map and its stars under Service area.",
+          "This list comes from the map. Click the map to change the areas and their stars.",
         )}
         className="mt-6 min-h-60 border-b border-cream/25 md:mt-8"
       >

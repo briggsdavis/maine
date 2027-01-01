@@ -36,6 +36,25 @@ export function Preview({
   )
 }
 
+/** One of several previews, with a title and a line saying where on the site it is. */
+export function PreviewPart({
+  title,
+  text,
+  children,
+}: {
+  title: string
+  text: string
+  children: ReactNode
+}) {
+  return (
+    <section className="mt-10 border-t border-black/12 pt-8">
+      <h3 className="text-xl font-bold tracking-tight">{title}</h3>
+      <p className="mb-5 mt-1 text-black/65">{text}</p>
+      <Preview>{children}</Preview>
+    </section>
+  )
+}
+
 /** Something drawn `width` wide, then shrunk until the whole of it fits in its box. */
 export function Fit({
   width,

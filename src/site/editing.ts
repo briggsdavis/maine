@@ -18,16 +18,19 @@ export type EditKind = "text" | "line" | "button" | "label" | "image" | "item"
 export const edit = (id: string, kind: EditKind = "text") =>
   editing ? { "data-edit": id, "data-kind": kind } : {}
 
-/** Something from one of the admin's lists, which opens its form when it is clicked. */
+/** Something from one of the admin's lists, or the service area, which opens its form when it is clicked. */
 export type Item =
   | { list: "services" | "projects"; id: string }
   | { list: "faqs"; id: string; question?: string }
+  /** the map, of which there is only one */
+  | { list: "area"; id?: undefined }
 
 /** Marks an element as showing something from a list. */
 export const item = (it: Item) =>
   edit([it.list, it.id, it.list === "faqs" && it.question].filter(Boolean).join("/"), "item")
 export function itemOf(id: string): Item {
   const [list, itemId, question] = id.split("/")
+  if (list === "area") return { list }
   return list === "faqs" ? { list, id: itemId, question } : { list: list as "services", id: itemId }
 }
 

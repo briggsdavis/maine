@@ -7,7 +7,7 @@ import { ServicePhoto } from "../site/before-after"
 import { cardClass, ServiceCard, ServiceText } from "../site/services"
 import { LiveChoice, Row, RowPhoto } from "./lists"
 import { PhotoField, usePhotos, type Photo } from "./photos"
-import { Preview } from "./preview"
+import { PreviewPart } from "./preview"
 import { Sortable } from "./sortable"
 import { Steps } from "./steps"
 import { Button, Field, Heading, IconButton, icons, Problem, reason, TextArea } from "./ui"
@@ -136,7 +136,7 @@ function ServiceSteps({ service, onClose }: { service?: Service; onClose: () => 
             (!s.photo && (both ? "Add the before photo." : "Add a photo.")) ||
             (both && !s.after && "Add the after photo."),
           body: (
-            <div className="max-w-3xl">
+            <div>
               <div
                 role="radiogroup"
                 aria-label="Kind of photo"
@@ -184,7 +184,7 @@ function ServiceSteps({ service, onClose }: { service?: Service; onClose: () => 
             (s.facts.some((f) => !f.label.trim() || !f.value.trim()) &&
               "Fill in each detail, or remove it."),
           body: (
-            <div className="max-w-3xl space-y-8">
+            <div className="space-y-8">
               <Field
                 label="Title"
                 value={s.name}
@@ -202,7 +202,7 @@ function ServiceSteps({ service, onClose }: { service?: Service; onClose: () => 
             (!s.blurb.trim() && "Add the card sentence.") ||
             (!s.description.trim() && "Add the description."),
           body: (
-            <div className="max-w-3xl space-y-6">
+            <div className="space-y-6">
               <TextArea
                 label="Card sentence"
                 hint="One sentence, shown on the service's card."
@@ -225,9 +225,16 @@ function ServiceSteps({ service, onClose }: { service?: Service; onClose: () => 
           body: shown && (
             <div>
               <LiveChoice live={s.live} onChange={(live) => set({ live })} />
-              <Preview>
+              <PreviewPart title="Service card" text="On the home page and the Services page.">
+                <div className="bg-red-bright p-6 text-cream md:p-12" data-theme="dark">
+                  <div className={`${cardClass} mx-auto !h-auto max-w-md`}>
+                    <ServiceCard service={shown} as="h3" />
+                  </div>
+                </div>
+              </PreviewPart>
+              <PreviewPart title="Service page" text="What opens when someone clicks the card.">
                 <div
-                  className="grid gap-12 bg-red-bright p-12 text-cream md:grid-cols-2"
+                  className="grid gap-12 bg-red-bright p-6 text-cream md:p-12 md:grid-cols-2"
                   data-theme="dark"
                 >
                   <ServicePhoto
@@ -235,14 +242,9 @@ function ServiceSteps({ service, onClose }: { service?: Service; onClose: () => 
                     control
                     className="relative h-[40rem] overflow-hidden"
                   />
-                  <div>
-                    <ServiceText service={shown} />
-                    <div className={`${cardClass} mt-14 !h-auto max-w-sm`}>
-                      <ServiceCard service={shown} as="h3" />
-                    </div>
-                  </div>
+                  <ServiceText service={shown} />
                 </div>
-              </Preview>
+              </PreviewPart>
             </div>
           ),
         },

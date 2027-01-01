@@ -5,9 +5,10 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { monthName } from "../site/catalog"
 import { ProjectArticle } from "../site/project"
+import { ProjectRow } from "../site/work"
 import { LiveChoice, Row, RowPhoto } from "./lists"
 import { PhotoDrop, usePhotos } from "./photos"
-import { Preview } from "./preview"
+import { PreviewPart } from "./preview"
 import { Sortable } from "./sortable"
 import { Steps } from "./steps"
 import {
@@ -138,6 +139,11 @@ function ProjectSteps({ project, onClose }: { project?: Project; onClose: () => 
     onChange: (v: string) => set(key, v),
   })
   const empty = (key: keyof Draft) => !String(p[key]).trim()
+  const shown = {
+    ...p,
+    slug: project?.slug ?? "new",
+    serviceNames: p.services.flatMap((id) => services.find((s) => s.id === id)?.name ?? []),
+  }
 
   return (
     <Steps
@@ -240,7 +246,7 @@ function ProjectSteps({ project, onClose }: { project?: Project; onClose: () => 
             (empty("location") && "Say where it was.") ||
             (!p.services.length && "Pick at least one service."),
           body: (
-            <div className="grid max-w-3xl gap-6 sm:grid-cols-2">
+            <div className="grid gap-6 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Field
                   label="Title"
@@ -295,7 +301,7 @@ function ProjectSteps({ project, onClose }: { project?: Project; onClose: () => 
             (empty("solution") && "Describe the solution.") ||
             (empty("materials") && "Add the materials and color."),
           body: (
-            <div className="max-w-3xl space-y-6">
+            <div className="space-y-6">
               <TextArea
                 label="One line summary"
                 hint="Shown in the list of projects and in search results."
@@ -329,7 +335,7 @@ function ProjectSteps({ project, onClose }: { project?: Project; onClose: () => 
             p.extra.some((x) => !x.label.trim() || !x.value.trim()) &&
             "Give each extra field a title and text, or remove it.",
           body: (
-            <div className="max-w-3xl">
+            <div>
               <h2 className="text-xl font-bold">Anything else to add?</h2>
               <p className="mt-1 text-black/65">
                 Optional. Add your own parts, such as Warranty or What the owner said.
@@ -390,18 +396,24 @@ function ProjectSteps({ project, onClose }: { project?: Project; onClose: () => 
           body: (
             <div>
               <LiveChoice live={p.live} onChange={(live) => set("live", live)} />
-              <Preview>
-                <div className="bg-red-bright px-12 pb-16 pt-4 text-cream" data-theme="dark">
-                  <ProjectArticle
-                    project={{
-                      ...p,
-                      serviceNames: p.services.flatMap(
-                        (id) => services.find((s) => s.id === id)?.name ?? [],
-                      ),
-                    }}
-                  />
+              <PreviewPart
+                title="Past Work list"
+                text="Its row on the Past Work page, as it looks when someone points at it."
+              >
+                <div className="bg-red-bright px-6 md:px-12 py-10 text-cream" data-theme="dark">
+                  <div className="border-y border-cream/25">
+                    <ProjectRow project={shown} open />
+                  </div>
                 </div>
-              </Preview>
+              </PreviewPart>
+              <PreviewPart title="Project page" text="What opens when someone clicks the row.">
+                <div
+                  className="bg-red-bright px-6 md:px-12 pb-16 pt-4 text-cream"
+                  data-theme="dark"
+                >
+                  <ProjectArticle project={shown} />
+                </div>
+              </PreviewPart>
             </div>
           ),
         },

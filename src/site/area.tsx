@@ -5,7 +5,7 @@ import { useAction, useMutation, useQuery } from "convex/react"
 import { play } from "cuelume"
 import { api } from "../../convex/_generated/api"
 import { useContent } from "./content"
-import { edit, editing, locked } from "./editing"
+import { edit, editing, item, locked } from "./editing"
 import { defaultArea, insideArea, ZoneMap } from "./map"
 import { setScrollLocked } from "./motion"
 import { pickHouse, RisingHouse, type House } from "./houses"
@@ -44,7 +44,7 @@ export function AreaFinder({
     // the panel and the map come in as one piece, so their edges always line up
     <div
       data-reveal
-      {...locked("The address search works by itself. Draw the map under Service area.")}
+      {...locked("The address search works by itself. Click the map to change your service area.")}
       className={`grid gap-8 ${
         still
           ? "md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_min(40%,560px)]"
@@ -131,6 +131,7 @@ export function AreaFinder({
         </div>
       </div>
       <div
+        {...item({ list: "area" })}
         className={`relative min-w-0 ${
           still ? "aspect-square self-start" : "h-[520px] md:col-span-8 md:h-auto"
         }`}

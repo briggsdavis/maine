@@ -4,10 +4,11 @@ import { useDeferredValue, useEffect, useState } from "react"
 import { api } from "../../convex/_generated/api"
 import { defaultArea, isCircle, ZoneMap, type Poly, type Shape } from "../site/map"
 import { useServed } from "../site/places"
+import { FormDialog } from "./form-dialog"
 import { Button, Card, Heading, inputClass, Star, useDirty } from "./ui"
 
-/** Draw the service area. */
-export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+/** The service area being edited, which reaches the site once it is saved. */
+function useAreaDraft() {
   const saved = useQuery(api.serviceArea.get)
   const savedStars = useQuery(api.serviceArea.starred)
   const save = useMutation(api.serviceArea.save)
@@ -17,9 +18,6 @@ export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const [draft, setDraft] = useState<Poly | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [dirty, setDirty] = useState(false)
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle")
-
-  useDirty(dirty, onDirty)
 
   // load once from the server, then edit locally until Save
   useEffect(() => {
@@ -28,25 +26,49 @@ export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   useEffect(() => {
     if (savedStars && stars === null) setStars(savedStars)
   }, [savedStars, stars])
-  // dragging a corner changes the shapes many times a second; the list may lag a little behind
-  const served = useServed(useDeferredValue(shapes) ?? undefined)
 
   const change = (p: Shape[]) => {
     setShapes(p)
     setDirty(true)
-    setState("idle")
   }
-  const zones = shapes ?? []
-
-  const finishDraft = () => {
-    if (!draft || draft.length < 3) return
-    change([...zones, draft])
-    setSelected(zones.length)
-    setDraft(null)
+  return {
+    zones: shapes ?? [],
+    loaded: !!shapes,
+    change,
+    stars,
+    star: (names: string[]) => {
+      setStars(names)
+      setDirty(true)
+    },
+    placing,
+    setPlacing,
+    draft,
+    setDraft,
+    selected,
+    setSelected,
+    dirty,
+    /** Still adding a circle or drawing a shape, which has to be finished first. */
+    drawing: placing || !!draft,
+    discard: () => {
+      setShapes(saved ?? defaultArea)
+      setStars(savedStars ?? null)
+      setDraft(null)
+      setPlacing(false)
+      setSelected(null)
+      setDirty(false)
+    },
+    save: async () => {
+      await save({ polygons: shapes ?? [], starred: stars ?? undefined })
+      setDirty(false)
+    },
   }
+}
 
-  const picked = selected === null ? undefined : zones[selected]
-
+/** Draw the service area. */
+export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+  const area = useAreaDraft()
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle")
+  useDirty(area.dirty, onDirty)
   return (
     <div>
       <Heading
@@ -54,16 +76,15 @@ export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         text="Draw the areas you work in. Clients see them on the map and get told if their address is inside. The towns and zip codes listed on the site fill in from here too."
       >
         <div className="flex items-center gap-3">
-          {state === "saved" && <span className="text-sm opacity-70">Saved</span>}
+          {state === "saved" && !area.dirty && <span className="text-sm opacity-70">Saved</span>}
           {state === "error" && <span className="text-sm">Could not save. Please try again.</span>}
           <Button
             solid
-            disabled={!dirty || !!draft || placing || state === "saving"}
+            disabled={!area.dirty || area.drawing || state === "saving"}
             onClick={async () => {
               setState("saving")
               try {
-                await save({ polygons: zones, starred: stars ?? undefined })
-                setDirty(false)
+                await area.save()
                 setState("saved")
                 play("success")
               } catch {
@@ -77,7 +98,64 @@ export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         </div>
       </Heading>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <div className="mt-8">
+        <AreaFields area={area} />
+      </div>
+    </div>
+  )
+}
+
+/** The same in a window, opened by clicking the map in the site editor. */
+export function AreaForm({ onClose }: { onClose: () => void }) {
+  const area = useAreaDraft()
+  return (
+    <FormDialog
+      title="Edit service area"
+      changed={area.dirty || !!area.draft?.length}
+      missing={area.drawing && "Finish what you are drawing, or cancel it."}
+      onSave={area.save}
+      onClose={onClose}
+    >
+      <AreaFields area={area} mapClass="h-[60svh] lg:h-[max(28rem,calc(100svh-19rem))]" />
+    </FormDialog>
+  )
+}
+
+/** The drawing tools beside the map, with the areas it reaches under them. */
+function AreaFields({
+  area,
+  mapClass = "h-[70svh] lg:h-[max(34rem,calc(100svh-10rem))]",
+}: {
+  area: ReturnType<typeof useAreaDraft>
+  mapClass?: string
+}) {
+  const {
+    zones,
+    change,
+    stars,
+    star,
+    placing,
+    setPlacing,
+    draft,
+    setDraft,
+    selected,
+    setSelected,
+  } = area
+  // dragging a corner changes the shapes many times a second; the list may lag a little behind
+  const served = useServed(useDeferredValue(area.loaded ? zones : undefined))
+
+  const finishDraft = () => {
+    if (!draft || draft.length < 3) return
+    change([...zones, draft])
+    setSelected(zones.length)
+    setDraft(null)
+  }
+
+  const picked = selected === null ? undefined : zones[selected]
+
+  return (
+    <>
+      <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="grid content-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
           <Card>
             <h2 className="font-semibold">Draw</h2>
@@ -191,18 +269,7 @@ export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
               >
                 Delete zone
               </Button>
-              <Button
-                small
-                disabled={!dirty}
-                onClick={() => {
-                  setShapes(saved ?? defaultArea)
-                  setStars(savedStars ?? null)
-                  setDraft(null)
-                  setPlacing(false)
-                  setSelected(null)
-                  setDirty(false)
-                }}
-              >
+              <Button small disabled={!area.dirty} onClick={area.discard}>
                 Discard changes
               </Button>
             </div>
@@ -210,10 +277,10 @@ export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         </aside>
 
         <div
-          className="relative h-[70svh] min-h-96 w-full overflow-hidden rounded-2xl lg:h-[max(34rem,calc(100svh-10rem))]"
+          className={`relative min-h-96 w-full overflow-hidden rounded-2xl ${mapClass}`}
           data-theme="dark"
         >
-          {shapes && (
+          {area.loaded && (
             <ZoneMap
               className="absolute inset-0"
               shapes={zones}
@@ -251,11 +318,9 @@ export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
                     data-cuelume-tap=""
                     aria-pressed={on}
                     aria-label={`Show ${a.name} on the home page`}
-                    onClick={() => {
-                      setStars(on ? stars.filter((n) => n !== a.name) : [...stars, a.name])
-                      setDirty(true)
-                      setState("idle")
-                    }}
+                    onClick={() =>
+                      star(on ? stars.filter((n) => n !== a.name) : [...stars, a.name])
+                    }
                     className={`flex h-full w-full items-center gap-4 rounded-2xl border p-4 text-left transition-colors duration-300 ${
                       on ? "border-g-yellow bg-g-yellow/10" : "border-black/15 hover:bg-black/5"
                     }`}
@@ -275,7 +340,7 @@ export function AreaEditor({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         </ul>
         {served && !served.length && <p className="mt-6 text-sm opacity-60">No zones yet.</p>}
       </section>
-    </div>
+    </>
   )
 }
 

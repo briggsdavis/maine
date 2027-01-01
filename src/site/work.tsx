@@ -1,5 +1,5 @@
 import { useParams } from "react-router"
-import { monthName, projectAlt, useCatalog } from "./catalog"
+import { monthName, projectAlt, useCatalog, type Project } from "./catalog"
 import { useContent } from "./content"
 import { edit, editing, item } from "./editing"
 import { Rise, TLink, usePageMotion } from "./motion"
@@ -45,59 +45,68 @@ export function WorkPage() {
                 className="border-t border-cream/25"
                 {...item({ list: "projects", id: p.id })}
               >
-                <TLink
-                  to={`/past-work/${p.slug}`}
-                  className="group block py-5 transition-opacity duration-500 md:py-6"
-                  data-cuelume-tap=""
-                >
-                  <div className="grid grid-cols-12 items-baseline gap-x-2 gap-y-3 md:gap-4">
-                    <span className="col-span-12 font-display text-[1.6rem] leading-tight md:col-span-5 md:text-[2rem]">
-                      {p.name}
-                    </span>
-                    <span className="col-span-6 text-sm md:col-span-3 md:text-base">
-                      {p.serviceNames.join(", ")}
-                    </span>
-                    <span className="col-span-4 text-sm md:col-span-2 md:text-base">
-                      {p.location}
-                    </span>
-                    <span className="col-span-2 text-right text-sm md:text-base">
-                      {p.date.slice(0, 4)}
-                    </span>
-                  </div>
-                  <div
-                    className={`grid ${editing ? "grid-rows-[1fr]" : "grid-rows-[0fr]"} transition-[grid-template-rows] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]`}
-                  >
-                    <div className="overflow-hidden">
-                      <div className="grid grid-cols-12 items-start gap-4 pt-6 md:items-end">
-                        <div
-                          data-theme="dark"
-                          className="col-span-5 aspect-[4/3] overflow-hidden md:col-span-3"
-                        >
-                          <img
-                            src={p.photos[0].url}
-                            alt={projectAlt(p)}
-                            loading="lazy"
-                            className="h-full w-full scale-[1.08] object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-100"
-                          />
-                        </div>
-                        <div className="col-span-7 md:col-span-5 md:col-start-6">
-                          <p className="text-sm">{monthName(p.date)}</p>
-                          <p className="mt-2 text-lg leading-snug">{p.summary}</p>
-                        </div>
-                        <span className="col-span-12 flex items-center justify-end gap-3 text-sm md:col-span-2 md:col-start-11">
-                          View project
-                          <Arrow className="transition-transform duration-500 group-hover:translate-x-1.5" />
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </TLink>
+                <ProjectRow project={p} open={editing} />
               </li>
             ))}
           </ul>
         </div>
       </div>
     </div>
+  )
+}
+
+/** A project's row in that list. With `open` it shows its photo and summary without a hover. */
+export function ProjectRow({
+  project: p,
+  open,
+}: {
+  project: Omit<Project, "id" | "services" | "extra" | "starred" | "live">
+  open: boolean
+}) {
+  return (
+    <TLink
+      to={`/past-work/${p.slug}`}
+      className="group block py-5 transition-opacity duration-500 md:py-6"
+      data-cuelume-tap=""
+    >
+      <div className="grid grid-cols-12 items-baseline gap-x-2 gap-y-3 md:gap-4">
+        <span className="col-span-12 font-display text-[1.6rem] leading-tight md:col-span-5 md:text-[2rem]">
+          {p.name}
+        </span>
+        <span className="col-span-6 text-sm md:col-span-3 md:text-base">
+          {p.serviceNames.join(", ")}
+        </span>
+        <span className="col-span-4 text-sm md:col-span-2 md:text-base">{p.location}</span>
+        <span className="col-span-2 text-right text-sm md:text-base">{p.date.slice(0, 4)}</span>
+      </div>
+      <div
+        className={`grid ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"} transition-[grid-template-rows] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr]`}
+      >
+        <div className="overflow-hidden">
+          <div className="grid grid-cols-12 items-start gap-4 pt-6 md:items-end">
+            <div
+              data-theme="dark"
+              className="col-span-5 aspect-[4/3] overflow-hidden md:col-span-3"
+            >
+              <img
+                src={p.photos[0].url}
+                alt={projectAlt(p)}
+                loading="lazy"
+                className="h-full w-full scale-[1.08] object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-100"
+              />
+            </div>
+            <div className="col-span-7 md:col-span-5 md:col-start-6">
+              <p className="text-sm">{monthName(p.date)}</p>
+              <p className="mt-2 text-lg leading-snug">{p.summary}</p>
+            </div>
+            <span className="col-span-12 flex items-center justify-end gap-3 text-sm md:col-span-2 md:col-start-11">
+              View project
+              <Arrow className="transition-transform duration-500 group-hover:translate-x-1.5" />
+            </span>
+          </div>
+        </div>
+      </div>
+    </TLink>
   )
 }
 

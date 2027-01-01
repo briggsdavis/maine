@@ -49,7 +49,7 @@ const pages = {
   },
   area: {
     title: "Service Area",
-    text: "Click any text or button to change it. The map is drawn under Service area in the menu.",
+    text: "Click any text or button to change it, or the map to edit your service area.",
     address: "/service-area",
   },
   services: {
