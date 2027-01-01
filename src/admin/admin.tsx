@@ -9,6 +9,7 @@ import { Bars } from "./bars"
 import { Contacts } from "./contacts"
 import { FaqSections } from "./faq"
 import { PageOrList } from "./page-or-list"
+import { Icon, type IconName } from "./icons"
 import type { AdminPath } from "./paths"
 import { Popups } from "./popups"
 import { Projects } from "./projects"
@@ -56,7 +57,7 @@ export function Admin() {
     if (dirty.current && !window.confirm("Leave without saving your changes?")) e.preventDefault()
   }
 
-  const item = (to: string, children: ReactNode) => {
+  const item = (to: string, icon: IconName, name: string, badge?: ReactNode) => {
     const here = pathname === to
     return (
       <li>
@@ -64,9 +65,11 @@ export function Admin() {
           to={to}
           aria-current={here ? "page" : undefined}
           onClick={(e) => (here ? e.preventDefault() : leave(e))}
-          className={`flex items-center justify-between gap-3 rounded-full px-4 py-2 transition-colors duration-200 ${here ? "bg-g-blue/12 font-semibold text-[#0b57d0]" : "hover:bg-black/5"}`}
+          className={`flex items-center gap-3 rounded-full px-4 py-2 transition-colors duration-200 ${here ? "bg-g-blue/12 font-semibold text-[#0b57d0]" : "hover:bg-black/5"}`}
         >
-          {children}
+          <Icon name={icon} />
+          <span className="flex-1">{name}</span>
+          {badge}
         </Link>
       </li>
     )
@@ -105,37 +108,38 @@ export function Admin() {
           className={`grid transition-[grid-template-rows,visibility] duration-300 ease-out motion-reduce:transition-none lg:visible lg:grid-rows-[1fr] ${menu ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr]"}`}
         >
           <ul className="min-h-0 space-y-0.5 overflow-hidden">
-            {item("/admin/analytics", "Analytics")}
-            {item("/admin/service-area", "Service area")}
-            <Group name="Site editor" at="/admin/site" pathname={pathname}>
-              {item("/admin/site/home", "Home")}
-              <li className="flex justify-between gap-3 px-4 py-2 text-black/50">
-                About <span>Coming later</span>
+            {item("/admin/analytics", "chart", "Analytics")}
+            {item("/admin/service-area", "map", "Service area")}
+            <Group name="Site editor" icon="layout" at="/admin/site" pathname={pathname}>
+              {item("/admin/site/home", "home", "Home")}
+              <li className="flex items-center gap-3 px-4 py-2 text-black/50">
+                <Icon name="info" />
+                <span className="flex-1">About</span>
+                <span>Coming later</span>
               </li>
-              {item("/admin/site/services", "Services")}
-              {item("/admin/site/past-work", "Past Work")}
-              {item("/admin/site/service-area", "Service Area")}
-              {item("/admin/site/contact", "Contact")}
-              {item("/admin/site/faq", "FAQ")}
+              {item("/admin/site/services", "hammer", "Services")}
+              {item("/admin/site/past-work", "photo", "Past Work")}
+              {item("/admin/site/service-area", "pin", "Service Area")}
+              {item("/admin/site/contact", "phone", "Contact")}
+              {item("/admin/site/faq", "question", "FAQ")}
             </Group>
             {item(
               "/admin/contacts",
-              <>
-                Contacts
-                {!!unread && (
-                  <span className="min-w-6 rounded-full bg-[#d93025] px-1.5 text-center text-xs font-semibold leading-6 tabular-nums text-white">
-                    {unread > 99 ? "99+" : unread}
-                    <span className="sr-only"> new</span>
-                  </span>
-                )}
-              </>,
+              "inbox",
+              "Contacts",
+              !!unread && (
+                <span className="min-w-6 rounded-full bg-[#d93025] px-1.5 text-center text-xs font-semibold leading-6 tabular-nums text-white">
+                  {unread > 99 ? "99+" : unread}
+                  <span className="sr-only"> new</span>
+                </span>
+              ),
             )}
-            <Group name="Marketing" at="/admin/marketing" pathname={pathname}>
-              {item("/admin/marketing/popups", "Pop-ups")}
-              {item("/admin/marketing/bars", "Announcement bars")}
+            <Group name="Marketing" icon="megaphone" at="/admin/marketing" pathname={pathname}>
+              {item("/admin/marketing/popups", "window", "Pop-ups")}
+              {item("/admin/marketing/bars", "bar", "Announcement bars")}
             </Group>
-            {item("/admin/emails", "Email capture")}
-            {item("/admin/tutorial", "Tutorial")}
+            {item("/admin/emails", "mail", "Email capture")}
+            {item("/admin/tutorial", "book", "Tutorial")}
           </ul>
         </div>
       </nav>
@@ -149,11 +153,13 @@ export function Admin() {
 /** A part of the menu that folds open and closed. */
 function Group({
   name,
+  icon,
   at,
   pathname,
   children,
 }: {
   name: string
+  icon: IconName
   /** Open to begin with on addresses that start like this. */
   at: string
   pathname: string
@@ -165,9 +171,10 @@ function Group({
       <button
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between rounded-full px-4 py-2 text-left transition-colors duration-200 hover:bg-black/5"
+        className="flex w-full items-center gap-3 rounded-full px-4 py-2 text-left transition-colors duration-200 hover:bg-black/5"
       >
-        {name}
+        <Icon name={icon} />
+        <span className="flex-1">{name}</span>
         <Chevron className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
       {/* unfolds by growing its one grid row from nothing to the height of the list */}

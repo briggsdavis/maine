@@ -17,6 +17,7 @@ import {
   whole,
   yellow,
 } from "./charts"
+import { Icon, type IconName } from "./icons"
 import { Card, Heading } from "./ui"
 
 type Report = NonNullable<FunctionReturnType<typeof api.analytics.report>>
@@ -40,6 +41,16 @@ const hourName = (h: number) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`
 /** Today's date in Pittsburgh, which is how the days are counted. */
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" })
 
+const deviceIcons: Record<string, IconName> = {
+  Phone: "mobile",
+  Tablet: "tablet",
+  Computer: "computer",
+}
+const checkIcons: Record<string, IconName> = {
+  inside: "check",
+  outside: "cross",
+  missing: "question",
+}
 const checkNames: Record<string, string> = {
   inside: "Inside the area",
   outside: "Outside the area",
@@ -95,8 +106,11 @@ export function Analytics() {
   )
 }
 
-const Title = ({ children }: { children: string }) => (
-  <h2 className="mb-4 mt-12 text-xl font-bold tracking-tight">{children}</h2>
+const Title = ({ icon, children }: { icon: IconName; children: string }) => (
+  <h2 className="mb-4 mt-12 flex items-center gap-2.5 text-xl font-bold tracking-tight">
+    <Icon name={icon} className="h-6 w-6" />
+    {children}
+  </h2>
 )
 
 function Overview({ r, days }: { r: Report; days: number }) {
@@ -113,14 +127,23 @@ function Overview({ r, days }: { r: Report; days: number }) {
       <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Tile
           name="Contact inquiries"
+          icon="inbox"
           now={now.contacts}
           before={before.contacts}
           days={days}
           color={red}
         />
-        <Tile name="Page views" now={now.views} before={before.views} days={days} color={blue} />
+        <Tile
+          name="Page views"
+          icon="eye"
+          now={now.views}
+          before={before.views}
+          days={days}
+          color={blue}
+        />
         <Tile
           name="Visitors"
+          icon="people"
           now={now.visitors}
           before={before.visitors}
           days={days}
@@ -128,6 +151,7 @@ function Overview({ r, days }: { r: Report; days: number }) {
         />
         <Tile
           name="Pages per visitor"
+          icon="pages"
           now={per(now.views, now.visitors)}
           before={per(before.views, before.visitors)}
           days={days}
@@ -135,7 +159,8 @@ function Overview({ r, days }: { r: Report; days: number }) {
           format={decimal}
         />
         <Tile
-          name="Visitor to contact"
+          name="Contact rate"
+          icon="target"
           now={per(now.contacts, now.visitors)}
           before={per(before.contacts, before.visitors)}
           days={days}
@@ -144,7 +169,7 @@ function Overview({ r, days }: { r: Report; days: number }) {
         />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Panel title="Page views per day">
+        <Panel title="Page views per day" icon="eye" color={blue}>
           <Line
             cols={r.daily.map((d) => ({ label: dayName(d.day), n: d.views }))}
             unit={["page view", "page views"]}
@@ -152,7 +177,7 @@ function Overview({ r, days }: { r: Report; days: number }) {
             empty="No pages viewed in these dates yet."
           />
         </Panel>
-        <Panel title="Visitors per day">
+        <Panel title="Visitors per day" icon="people" color={green}>
           <Line
             cols={r.daily.map((d) => ({ label: dayName(d.day), n: d.visitors }))}
             unit={["visitor", "visitors"]}
@@ -162,7 +187,7 @@ function Overview({ r, days }: { r: Report; days: number }) {
         </Panel>
       </div>
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Panel title="Pages" className="md:row-span-2 xl:row-span-1">
+        <Panel title="Pages" icon="pages" color={blue} className="md:row-span-2 xl:row-span-1">
           <div className="-mr-3 max-h-96 overflow-y-auto overscroll-contain pr-3">
             <Bars
               rows={r.pages.map((p) => ({ key: pageName(p.key), n: p.n }))}
@@ -171,23 +196,28 @@ function Overview({ r, days }: { r: Report; days: number }) {
             />
           </div>
         </Panel>
-        <Panel title="Where visits come from">
+        <Panel title="Where visits come from" icon="globe" color={yellow}>
           <Bars rows={r.sources} color={yellow} empty="No visits yet." />
         </Panel>
         <div className="grid gap-4">
-          <Panel title="Activity" note="Each counted once per visit">
+          <Panel title="Activity" icon="activity" color={red} note="Each counted once per visit">
             <Bars
               rows={[
-                { key: "Browsed services", n: r.activity.services },
-                { key: "Used the quick roof check", n: r.activity.roofCheck },
-                { key: "Submitted a contact form", n: r.activity.contact },
+                { key: "Browsed services", icon: "hammer", n: r.activity.services },
+                { key: "Used the quick roof check", icon: "home", n: r.activity.roofCheck },
+                { key: "Submitted a contact form", icon: "mail", n: r.activity.contact },
               ]}
               color={red}
               empty="Nothing yet."
             />
           </Panel>
-          <Panel title="Devices">
-            <Bars share rows={r.devices} color={green} empty="No visits yet." />
+          <Panel title="Devices" icon="devices" color={green}>
+            <Bars
+              share
+              rows={r.devices.map((d) => ({ ...d, icon: deviceIcons[d.key] }))}
+              color={green}
+              empty="No visits yet."
+            />
           </Panel>
         </div>
       </div>
@@ -200,14 +230,14 @@ type Promo = Report["popups"][number]
 function Marketing({ r }: { r: Report }) {
   return (
     <>
-      <Title>Pop-ups</Title>
+      <Title icon="window">Pop-ups</Title>
       <Promos
         rows={r.popups}
         name="Pop-up"
         emails
         empty="No pop-up has been seen in these dates."
       />
-      <Title>Announcement bars</Title>
+      <Title icon="bar">Announcement bars</Title>
       <Promos rows={r.bars} name="Bar" empty="No announcement bar has been seen in these dates." />
     </>
   )
@@ -228,11 +258,11 @@ function Promos({
   const sum = (key: "views" | "clicks" | "closed" | "emails") =>
     rows.reduce((total, p) => total + p[key], 0)
   if (!rows.length) return <Card className="text-sm text-black/65">{empty}</Card>
-  const totals: [string, number][] = [
-    ["Views", sum("views")],
-    ["Clicks", sum("clicks")],
-    ["Closed", sum("closed")],
-    ...(emails ? [["Emails", sum("emails")] as [string, number]] : []),
+  const totals: [string, number, IconName][] = [
+    ["Views", sum("views"), "eye"],
+    ["Clicks", sum("clicks"), "click"],
+    ["Closed", sum("closed"), "cross"],
+    ...(emails ? [["Emails", sum("emails"), "mail"] as [string, number, IconName]] : []),
   ]
   const number = "px-3 py-3 text-right tabular-nums"
   return (
@@ -240,9 +270,12 @@ function Promos({
       <dl
         className={`grid grid-cols-2 gap-px overflow-hidden rounded-t-2xl bg-black/8 ${emails ? "md:grid-cols-4" : "md:grid-cols-3"}`}
       >
-        {totals.map(([label, n]) => (
+        {totals.map(([label, n, icon]) => (
           <div key={label} className="grow bg-white px-5 py-4 max-md:last:odd:col-span-2">
-            <dt className="text-sm text-black/65">{label}</dt>
+            <dt className="flex items-center gap-2 text-sm text-black/65">
+              <Icon name={icon} className="h-4 w-4" />
+              {label}
+            </dt>
             <dd className="mt-1 text-2xl font-bold">{whole(n)}</dd>
           </div>
         ))}
@@ -284,9 +317,9 @@ function More({ r }: { r: Report }) {
   const missing = r.jobs.filter((j) => !j).length
   return (
     <>
-      <Title>More detail</Title>
+      <Title icon="more">More detail</Title>
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="Contact inquiries per day">
+        <Panel title="Contact inquiries per day" icon="inbox" color={red}>
           <Columns
             cols={r.daily.map((d) => ({ label: dayName(d.day), n: d.contacts }))}
             unit={["inquiry", "inquiries"]}
@@ -294,7 +327,12 @@ function More({ r }: { r: Report }) {
             empty="No contact inquiries in these dates yet."
           />
         </Panel>
-        <Panel title="Busiest hours" note="When visits start, Pittsburgh time">
+        <Panel
+          title="Busiest hours"
+          icon="clock"
+          color={yellow}
+          note="When visits start, Pittsburgh time"
+        >
           <Columns
             cols={Array.from({ length: 24 }, (_, h) => ({
               label: hourName(h),
@@ -307,28 +345,53 @@ function More({ r }: { r: Report }) {
         </Panel>
       </div>
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
-        <Panel title="What people ask for">
+        <Panel title="What people ask for" icon="question" color={red}>
           <Bars rows={r.services} color={red} empty="No contact inquiries yet." />
         </Panel>
-        <Panel title="Zip codes searched" note="From the service area search">
+        <Panel
+          title="Zip codes searched"
+          icon="search"
+          color={yellow}
+          note="From the service area search"
+        >
           <Bars rows={r.zips} color={yellow} empty="No zip codes searched yet." />
         </Panel>
-        <Panel title="Job locations" note="Contact inquiries against your current service area">
+        <Panel
+          title="Job locations"
+          icon="pin"
+          color={green}
+          note="Contact inquiries against your current service area"
+        >
           <Bars
             share
             rows={[
-              { key: checkNames.inside, n: inside },
-              { key: checkNames.outside, n: r.jobs.length - inside - missing },
-              ...(missing ? [{ key: checkNames.missing, n: missing }] : []),
+              { key: checkNames.inside, icon: checkIcons.inside, n: inside },
+              {
+                key: checkNames.outside,
+                icon: checkIcons.outside,
+                n: r.jobs.length - inside - missing,
+              },
+              ...(missing
+                ? [{ key: checkNames.missing, icon: checkIcons.missing, n: missing }]
+                : []),
             ]}
             color={green}
             empty="No jobs with an address yet."
           />
         </Panel>
-        <Panel title="Address checks" note="Results people got from the service area search">
+        <Panel
+          title="Address checks"
+          icon="map"
+          color={blue}
+          note="Results people got from the service area search"
+        >
           <Bars
             share
-            rows={r.checks.map((c) => ({ key: checkNames[c.key] ?? c.key, n: c.n }))}
+            rows={r.checks.map((c) => ({
+              key: checkNames[c.key] ?? c.key,
+              n: c.n,
+              icon: checkIcons[c.key],
+            }))}
             color={blue}
             empty="No one has checked an address yet."
           />

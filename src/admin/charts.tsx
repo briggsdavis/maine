@@ -1,6 +1,7 @@
 import { curveMonotoneX, line } from "d3"
 import gsap from "gsap"
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Icon, IconBadge, type IconName } from "./icons"
 import { Card } from "./ui"
 
 /* The pieces the analytics page is drawn with. Each chart shows one thing, in one color. */
@@ -10,7 +11,7 @@ export const red = "var(--color-g-red)"
 export const yellow = "var(--color-g-yellow)"
 export const green = "var(--color-g-green)"
 
-export type Count = { key: string; n: number }
+export type Count = { key: string; n: number; icon?: IconName }
 export const whole = (n: number) => Math.round(n).toLocaleString("en-US")
 export const percent = (n: number) => `${(n * 100).toFixed(n > 0 && n < 0.1 ? 1 : 0)}%`
 export const decimal = (n: number) => n.toFixed(1)
@@ -79,9 +80,11 @@ export function Tile({
   before,
   days,
   color,
+  icon,
   format = whole,
 }: {
   name: string
+  icon: IconName
   now: number
   before: number
   days: number
@@ -92,8 +95,8 @@ export function Tile({
   const change = before ? Math.round(((now - before) / before) * 100) : 0
   return (
     <div ref={ref} className="rounded-2xl border border-black/12 p-5">
-      <h2 className="flex items-center gap-2 text-sm">
-        <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
+      <h2 className="flex items-center gap-2.5 text-sm">
+        <IconBadge name={icon} color={color} />
         {name}
       </h2>
       <p className="mt-2 text-4xl font-bold tracking-tight">
@@ -113,19 +116,29 @@ export function Tile({
 /** A chart in its box. */
 export function Panel({
   title,
+  icon,
+  color,
   note,
   className = "",
   children,
 }: {
   title: string
+  icon: IconName
+  /** The same as its chart's. */
+  color: string
   note?: string
   className?: string
   children: ReactNode
 }) {
   return (
     <Card className={className}>
-      <h2 className="font-bold">{title}</h2>
-      {note && <p className="mt-0.5 text-sm text-black/65">{note}</p>}
+      <div className="flex items-center gap-3">
+        <IconBadge name={icon} color={color} />
+        <div className="min-w-0">
+          <h2 className="font-bold">{title}</h2>
+          {note && <p className="text-sm text-black/65">{note}</p>}
+        </div>
+      </div>
       <div className="mt-5">{children}</div>
     </Card>
   )
@@ -156,7 +169,10 @@ export function Bars({
           {rows.map((r, i) => (
             <li key={r.key}>
               <div className="flex justify-between gap-4 text-sm">
-                <span className="truncate">{r.key}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  {r.icon && <Icon name={r.icon} className="h-4 w-4 text-black/60" />}
+                  <span className="truncate">{r.key}</span>
+                </span>
                 <span className="shrink-0 font-semibold tabular-nums">
                   <CountUp to={r.n} run={seen} delay={Math.min(i, 8) * 0.06} />
                   {share && (
